@@ -4,13 +4,13 @@ import { useGame } from "@/components/GameProvider";
 import { CharCard } from "@/components/CharCard";
 import { useOwned } from "@/lib/useOwned";
 import { rpc, supabase } from "@/lib/supabase";
-import { charPower, fmt, timeLeft } from "@/lib/game";
+import { STAT_LABEL, charPower, charStat, fmt, timeLeft, type Character, type StatKey } from "@/lib/game";
 import { Stat } from "@/components/Icon";
 
-type Arc = { id: string; name: string; description: string; duration_minutes: number; coins_per_power: number; min_power: number };
-type Exp = { id: string; arc_id: string; character_ids: number[]; power: number; reward_coins: number; ends_at: string; loan_owner_id: string | null };
+type Arc = { id: string; name: string; description: string; duration_minutes: number; coins_per_power: number; min_power: number; focus: StatKey[] };
+type Exp = { id: string; arc_id: string; character_ids: number[]; power: number; bonus: number; reward_coins: number; ends_at: string; loan_owner_id: string | null };
 type Friend = { id: string; username: string; status: string; loan_available: boolean;
-  showcase: { id: number; name: string; power: number } | null };
+  showcase: (Character & { power: number; level: number }) | null };
 
 export default function Arcos() {
   const { act } = useGame();
@@ -40,6 +40,11 @@ export default function Arcos() {
   const power = useMemo(() => pick.reduce((s, id) => {
     const c = owned.find((o) => o.id === id); return s + (c ? charPower(c.base_power, c.level) : 0);
   }, 0) + (loanFriend?.showcase?.power ?? 0), [pick, owned, loanFriend]);
+  // Bônus do arco: média dos status que ele favorece, somada por personagem (igual ao banco, arc_bonus)
+  const bonusOf = (c: Character, level: number) => !arc?.focus.length ? 0
+    : Math.floor(arc.focus.reduce((t, k) => t + charStat(c, k, level), 0) / arc.focus.length);
+  const bonus = pick.reduce((s, id) => { const c = owned.find((o) => o.id === id); return s + (c ? bonusOf(c, c.level) : 0); }, 0)
+    + (loanFriend?.showcase ? bonusOf(loanFriend.showcase, loanFriend.showcase.level) : 0);
 
   async function start() {
     if (!arc) return;
@@ -69,7 +74,7 @@ export default function Arcos() {
               <div key={e.id} className="panel flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{arcs.find((a) => a.id === e.arc_id)?.name}</p>
-                  <p className="truncate text-sm text-zinc-400">{e.character_ids.map(name).join(", ")}{e.loan_owner_id ? " + emprestado" : ""} · <Stat icon="poder">{e.power}</Stat></p>
+                  <p className="truncate text-sm text-zinc-400">{e.character_ids.map(name).join(", ")}{e.loan_owner_id ? " + emprestado" : ""} · <Stat icon="poder">{e.power}{e.bonus ? ` +${e.bonus}` : ""}</Stat></p>
                 </div>
                 <Stat icon="moeda" className="text-sm text-amber-300">{fmt(e.reward_coins)}</Stat>
                 <button className="btn" disabled={!done} onClick={() => claim(e)}>{done ? "Coletar" : timeLeft(e.ends_at)}</button>
@@ -89,6 +94,11 @@ export default function Arcos() {
               <Stat icon="tempo">{a.duration_minutes >= 60 ? `${a.duration_minutes / 60}h` : `${a.duration_minutes}min`}</Stat> · <Stat icon="moeda">{a.coins_per_power}× poder</Stat>
               {a.min_power ? <> · requer <Stat icon="poder">{a.min_power}</Stat></> : null}
             </p>
+            {a.focus.length > 0 && (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">Favorece
+                {a.focus.map((k) => <Stat key={k} icon={k} className="rounded-full bg-zinc-800 px-2 py-0.5 text-zinc-200">{STAT_LABEL[k]}</Stat>)}
+              </p>
+            )}
           </button>
         ))}
       </div>
@@ -98,7 +108,8 @@ export default function Arcos() {
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-bold">Equipe para {arc.name}</h2>
             <span className={`text-sm ${power >= arc.min_power ? "text-emerald-300" : "text-rose-300"}`}><Stat icon="poder">{power} / {arc.min_power}</Stat></span>
-            <span className="text-sm text-zinc-400">Recompensa: <Stat icon="moeda">{fmt(Math.floor(power * arc.coins_per_power))}</Stat></span>
+            {bonus > 0 && <span className="text-sm text-emerald-300">+{fmt(bonus)} de bônus ({arc.focus.map((k) => STAT_LABEL[k]).join(" e ")})</span>}
+            <span className="text-sm text-zinc-400">Recompensa: <Stat icon="moeda">{fmt(Math.floor((power + bonus) * arc.coins_per_power))}</Stat></span>
             <button className="btn ml-auto" disabled={pick.length === 0 || power < arc.min_power} onClick={start}>Partir</button>
           </div>
           {friends.length > 0 && (

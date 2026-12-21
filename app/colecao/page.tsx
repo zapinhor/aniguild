@@ -6,6 +6,8 @@ import { useOwned } from "@/lib/useOwned";
 import { rpc } from "@/lib/supabase";
 import { RARITY, charPower, type Owned, type Rarity } from "@/lib/game";
 import { Icon, Stat } from "@/components/Icon";
+import { StatBars } from "@/components/StatBars";
+import { ARCHETYPE, STATS, charStat } from "@/lib/game";
 
 export default function Colecao() {
   const { state, act } = useGame();
@@ -70,6 +72,8 @@ export default function Colecao() {
             <p className="text-center text-sm text-zinc-400">
               {RARITY[open.rarity].label} · Nível {open.level} · <Stat icon="poder">{charPower(open.base_power, open.level)}</Stat> · <Stat icon="fragmento">{open.shards}</Stat>
             </p>
+            {open.archetype && <p className="text-center text-sm font-semibold text-fuchsia-300">{ARCHETYPE[open.archetype]}</p>}
+            <StatBars values={Object.fromEntries(STATS.map((s) => [s.key, charStat(open, s.key, open.level)]))} />
             {open.level < 10 ? (
               <button className="btn w-full" disabled={open.shards < open.level * 3} onClick={() => levelUp(open)}>
                 <Icon name="subir" size={16} className="mr-1 align-[-3px]" />Subir para nível {open.level + 1} · <Stat icon="fragmento">{open.level * 3}</Stat>

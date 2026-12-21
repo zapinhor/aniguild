@@ -1,13 +1,14 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useGame } from "@/components/GameProvider";
 import { rpc, supabase } from "@/lib/supabase";
-import { fmt, timeLeft } from "@/lib/game";
+import { STAT_LABEL, fmt, timeLeft, type StatKey } from "@/lib/game";
 import { Icon, Stat } from "@/components/Icon";
 
 type Guild = { id: string; name: string; tag: string; owner_id: string };
 type Raid = {
   id: string; hp: number; max_hp: number; defeated_at: string | null; ends_at: string; next_attack_at: string | null;
+  weakness: StatKey; expected_damage: number;
   boss: { name: string; image_url: string | null; anime_title: string | null };
   ranking: { username: string; damage: number }[];
 };
@@ -21,19 +22,24 @@ export default function Guilda() {
   const [hit, setHit] = useState<number | null>(null);
 
   const gid = state?.guild_id;
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    const my = ++seq.current; // respostas de uma carga antiga (ex.: antes de criar a guilda) são descartadas
     const sb = supabase();
     const [{ data: gs }, { data: ps }] = await Promise.all([
       sb.from("guilds").select("*").order("created_at"),
       sb.from("profiles").select("guild_id").not("guild_id", "is", null),
     ]);
+    if (my !== seq.current) return;
     const count = new Map<string, number>();
     ((ps as { guild_id: string }[]) ?? []).forEach((p) => count.set(p.guild_id, (count.get(p.guild_id) ?? 0) + 1));
     setGuilds(((gs as Guild[]) ?? []).map((g) => ({ ...g, members: count.get(g.id) ?? 0 })));
     if (gid) {
       const { data } = await sb.from("profiles").select("username").eq("guild_id", gid).order("username");
+      const r = await rpc<Raid>("current_raid").catch(() => null);
+      if (my !== seq.current) return;
       setMembers((data as { username: string }[]) ?? []);
-      setRaid(await rpc<Raid>("current_raid").catch(() => null));
+      setRaid(r);
     } else setRaid(null);
   }, [gid]);
 
@@ -109,16 +115,19 @@ export default function Guilda() {
               <p className="text-xs uppercase tracking-wider text-rose-300">Raid da semana · termina em {timeLeft(raid.ends_at)}</p>
               <p className="text-2xl font-black">{raid.boss.name}</p>
               <p className="text-sm text-zinc-400">{raid.boss.anime_title}</p>
+              <p className="flex items-center gap-2 text-sm">Fraqueza da semana:
+                <Stat icon={raid.weakness} className="rounded-full bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-200">{STAT_LABEL[raid.weakness]}</Stat>
+              </p>
               <div className="h-4 overflow-hidden rounded-full bg-zinc-800">
                 <div className="h-full bg-gradient-to-r from-rose-600 to-orange-400 transition-all duration-700" style={{ width: `${pct}%` }} />
               </div>
               <p className="text-sm"><Stat icon="vida" className="text-rose-300">{fmt(raid.hp)} / {fmt(raid.max_hp)}</Stat></p>
               {raid.defeated_at ? <p className="font-bold text-emerald-300">Derrotado! Toda a guilda recebeu 2.500 moedas. Novo chefe na segunda.</p> : (
                 <button className="btn bg-rose-600 hover:bg-rose-500" disabled={!canAttack} onClick={attack}>
-                  {canAttack ? `Atacar (≈ ${fmt((state?.team_power ?? 0) * 10 + 50)} de dano)` : `Time descansando · ${timeLeft(raid.next_attack_at!)}`}
+                  {canAttack ? `Atacar (≈ ${fmt(raid.expected_damage)} de dano)` : `Time descansando · ${timeLeft(raid.next_attack_at!)}`}
                 </button>
               )}
-              <p className="text-xs text-zinc-500">Cada membro ataca a cada 4h. O dano vem do poder do seu time.</p>
+              <p className="text-xs text-zinc-500">Cada membro ataca a cada 4h. O dano vem do poder do seu time, mais a soma do status que é a fraqueza do chefe.</p>
             </div>
           </div>
           <style>{`@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}

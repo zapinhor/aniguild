@@ -8,15 +8,16 @@ Personagens e imagens vêm da [AniList](https://anilist.co) (API GraphQL públic
 
 | Sistema | Regra |
 |---|---|
-| **Renda idle** | Seu time de até 5 personagens gera `poder × 2 + 20` moedas por hora, acumulando até 12h. |
+| **Renda idle** | Seu time de até 5 personagens gera `poder ÷ 2 + 20` moedas por hora, acumulando até 12h. |
 | **Sinergia** | Cada aliado extra do mesmo anime no time dá +10% de poder para o grupo daquele anime. |
 | **Invocação simples** | 1 grátis por dia; depois 100 moedas. Chances: Lendário 2%, Épico 8%, Raro 30%, Comum 60%. |
 | **Pacotes de 5** | Aventureiro (450): chances normais, 5ª carta Rara ou melhor. Herói (1.200): L 5%, E 20%, R 45%, C 30%, 5ª carta Épica ou melhor. Lenda (3.500): L 12%, E 33%, R 55%, sem Comuns, 5ª carta Épica ou melhor. A abertura tem animação: o pacote brilha na cor da melhor carta, rasga, e as cartas caem viradas da pior para a melhor. |
 | **Raridade** | Vem dos favoritos na AniList: 10 mil+ Lendário, 2,5 mil+ Épico, 500+ Raro (50+ para entrar no catálogo). |
-| **Nível** | Repetidos viram 💠 fragmentos. Do nível N para N+1 custa N×3 fragmentos; cada nível dá +25% de poder (máx. 10). |
-| **Arcos** | Até 3 personagens fora do time em uma missão de 1h a 12h. Recompensa = poder × multiplicador do arco. Até 3 arcos ao mesmo tempo. |
+| **Status** | Cada carta tem força física, força mágica, inteligência e resistência. O total vem da raridade (Comum 40, Raro 100, Épico 240, Lendário 600) e o arquétipo decide a divisão: Lutador, Mago, Estrategista, Tanque ou Equilibrado. Os Lendários e Épicos foram classificados à mão (`supabase/data/archetypes.txt`); os demais recebem um arquétipo fixo pelo id. **Poder = soma dos 4 status.** |
+| **Nível** | Repetidos viram fragmentos. Do nível N para N+1 custa N×3 fragmentos; cada nível dá +25% em todos os status (máx. 10). |
+| **Arcos** | Até 3 personagens fora do time em uma missão de 1h a 12h. Cada arco favorece status (Treino: resistência; Torneio: força física; Masmorra: força mágica; Guerra: inteligência e resistência). Recompensa = (poder + bônus dos status favorecidos) × multiplicador do arco. Até 3 arcos ao mesmo tempo. |
 | **Empréstimo** | Leve o personagem de vitrine de um amigo no arco; ele ganha 10% da recompensa. 1 empréstimo por amigo a cada 24h. |
-| **Guilda e raid** | Até 20 membros. Toda segunda nasce um chefe (um personagem Épico ou Lendário) com 30 mil de vida por membro. Cada membro ataca a cada 4h com dano ≈ poder do time × 10. Se o chefe cai, todos ganham 🪙 2.500. |
+| **Guilda e raid** | Até 20 membros. Toda segunda nasce um chefe (um personagem Épico ou Lendário) com 30 mil de vida por membro e uma fraqueza (um dos 4 status, rodando a cada semana). Cada membro ataca a cada 4h com dano ≈ (poder do time + status da fraqueza no time) × 2. Se o chefe cai, todos ganham 2.500 moedas. |
 | **Ranking** | Os 50 times mais fortes. |
 
 Toda a lógica roda no banco (funções RPC `security definer` no Postgres), então o jogador não consegue trapacear mexendo no navegador.

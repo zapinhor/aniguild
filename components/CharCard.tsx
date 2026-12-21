@@ -1,6 +1,7 @@
 "use client";
 import { RARITY, charPower, type Character } from "@/lib/game";
 import { Stat } from "@/components/Icon";
+import { StatRow } from "@/components/StatBars";
 
 type Props = {
   c: Character & { level?: number; shards?: number };
@@ -38,6 +39,7 @@ export function CharCard({ c, onClick, selected, dim, badge, isNew }: Props) {
       <div className="flex flex-1 flex-col gap-0.5 p-2">
         <span className="line-clamp-1 text-sm font-semibold">{c.name}</span>
         <span className="line-clamp-1 text-[11px] text-zinc-400">{c.anime_title ?? "—"}</span>
+        <StatRow c={c} level={level} />
         <span className="mt-auto text-[11px] text-zinc-300">
           Nv {level} · <Stat icon="poder">{charPower(c.base_power, level)}</Stat>
           {c.shards ? <> · <Stat icon="fragmento" className="text-sky-300">{c.shards}</Stat></> : null}

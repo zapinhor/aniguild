@@ -8,7 +8,31 @@ export type Character = {
   anime_title: string | null;
   rarity: Rarity;
   base_power: number;
+  archetype?: Archetype | null;
+  forca?: number;
+  magia?: number;
+  intel?: number;
+  resist?: number;
 };
+
+export type StatKey = "forca" | "magia" | "intel" | "resist";
+export type Archetype = "lutador" | "mago" | "estrategista" | "tanque" | "equilibrado";
+
+/** Os 4 status: rótulo, ícone e cor (texto e barra). */
+export const STATS: { key: StatKey; label: string; short: string; text: string; bar: string }[] = [
+  { key: "forca", label: "Força física", short: "FOR", text: "text-orange-300", bar: "bg-orange-400" },
+  { key: "magia", label: "Força mágica", short: "MAG", text: "text-violet-300", bar: "bg-violet-400" },
+  { key: "intel", label: "Inteligência", short: "INT", text: "text-sky-300", bar: "bg-sky-400" },
+  { key: "resist", label: "Resistência", short: "RES", text: "text-emerald-300", bar: "bg-emerald-400" },
+];
+export const STAT_LABEL: Record<StatKey, string> = { forca: "Força física", magia: "Força mágica", intel: "Inteligência", resist: "Resistência" };
+
+export const ARCHETYPE: Record<Archetype, string> = {
+  lutador: "Lutador", mago: "Mago", estrategista: "Estrategista", tanque: "Tanque", equilibrado: "Equilibrado",
+};
+
+/** Mesmo cálculo do banco (char_stat): +25% por nível. */
+export const charStat = (c: Character, k: StatKey, level = 1) => Math.floor((c[k] ?? 0) * (1 + 0.25 * (level - 1)));
 
 export type Owned = Character & { level: number; shards: number };
 

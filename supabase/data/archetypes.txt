@@ -1,0 +1,531 @@
+# Arquétipo dos Lendários e Épicos (classificados à mão).
+# F = Lutador (força física) · M = Mago (força mágica) · I = Estrategista (inteligência) · T = Tanque (resistência) · B = Equilibrado
+141061 I Vladilena Milizé
+174873 B Kurena Kukumila
+141060 F Shinei Nouzen
+80243 B Shouko Nishimiya
+80491 B Shouya Ishida
+124026 B Naoka Ueno
+89335 B Yuzuru Nishimiya
+63351 F Akame
+65239 M Esdeath
+65229 F Mine
+22369 T Kanade Tachibana
+22370 I Yuri Nakamura
+41402 I Mei Misaki
+71933 I Karma Akabane
+65643 I Koro-sensei
+65645 F Nagisa Shiota
+90107 M Kusuo Saiki
+18769 I Tetsuya Kuroko
+45627 F Levi
+40882 T Eren Yeager
+40881 F Mikasa Ackerman
+46494 I Armin Arlert
+71121 I Hange Zoe
+46496 I Erwin Smith
+45887 F Sasha Blouse
+46484 T Reiner Braun
+46498 B Jean Kirstein
+46490 T Annie Leonhart
+62481 B Krista Lenz
+71479 T Ymir
+125659 F Gabi Braun
+125603 T Pieck Finger
+125661 I Zeke
+22037 I Hitagi Senjougahara
+23602 M Shinobu Oshino
+22036 T Koyomi Araragi
+22055 I Tsubasa Hanekawa
+22050 M Nadeko Sengoku
+22052 B Mayoi Hachikuji
+22054 F Suruga Kanbaru
+22552 M Meme Oshino
+13580 I Ash Lynx
+21928 B Eiji Okumura
+125168 F Legoshi
+81751 M Mirai Kuriyama
+10863 M Sebastian Michaelis
+12531 I Ciel Phantomhive
+124440 F Yami Sukehiro
+123285 F Asta
+123283 M Noelle Silva
+123284 M Yuno
+124522 F Mereoleona Vermillion
+124435 M Julius Novachrono
+124449 M Luck Voltia
+5 F Ichigo Kurosaki
+210 I Kisuke Urahara
+6 M Rukia Kuchiki
+908 F Yoruichi Shihouin
+1086 I Sousuke Aizen
+909 F Kenpachi Zaraki
+1081 T Ulquiorra Cifer
+1080 F Grimmjow Jaegerjaquez
+7 M Orihime Inoue
+245 M Toushirou Hitsugaya
+907 M Byakuya Kuchiki
+1088 B Shunsui Kyouraku
+1084 B Shinji Hirako
+24482 M Rin Okumura
+162213 F Meguru Bachira
+162969 B Seishirou Nagi
+140856 I Yoichi Isagi
+167444 F Hyouma Chigiri
+257562 B Hitori Gotou
+261674 B Nijika Ijichi
+264529 B Ryou Yamada
+266041 B Ikuyo Kita
+291639 B Kikuri Hiroi
+89198 I Osamu Dazai
+89201 I Ranpo Edogawa
+89853 F Chuuya Nakahara
+89199 M Ryuunosuke Akutagawa
+89197 T Atsushi Nakajima
+132222 M Lucy Montgomery
+168774 M Nazuna Nanakusa
+137080 I Makima
+130102 T Denji
+137079 F Power
+137081 F Aki Hayakawa
+148740 M Reze
+170266 T Pochita
+144594 B Kobeni Higashiyama
+152231 M Tenshi no Akuma
+144596 M Himeno
+144593 F Kishibe
+88951 I Nao Tomori
+88950 M Yuu Otosaka
+4606 B Tomoya Okazaki
+4604 B Nagisa Furukawa
+123212 I Kiyotaka Ayanokouji
+123213 I Suzune Horikita
+141122 B Kei Karuizawa
+417 I Lelouch Lamperouge
+1111 T C.C.
+1120 B Shirley Fenette
+558 F Kallen Stadtfeld
+1 F Spike Spiegel
+2 B Faye Valentine
+16 I Edward Wong
+284157 I Lucy (Edgerunners)
+284158 T David Martinez
+284163 F Rebecca
+222594 M Momo Ayase
+245466 M Aira Shiratori
+222593 F Ken Takakura
+124382 B Ichigo (FRANXX)
+124381 F Zero Two
+71 I L Lawliet
+80 I Light Yagami
+75 M Ryuk
+835 B Misa Amane
+464 I Nate River
+463 I Mihael Keehl
+81853 I Decim
+141694 F Akaza
+126071 T Tanjirou Kamado
+127518 T Nezuko Kamado
+129130 F Inosuke Hashibira
+129131 F Zenitsu Agatsuma
+130050 B Giyuu Tomioka
+129133 F Kyoujurou Rengoku
+136070 I Shinobu Kochou
+136071 F Tengen Uzui
+136072 F Mitsuri Kanroji
+139038 B Kanao Tsuyuri
+136069 I Muichirou Tokitou
+137777 B Obanai Iguro
+137774 F Sanemi Shinazugawa
+2456 T Akira Fudou
+4092 I Ryou Asuka
+124696 B Hayase Nagatoro
+14864 F Hyakkimaru
+124142 I Senkuu Ishigami
+127445 I Gen Asagiri
+124143 F Kohaku
+124145 I Chrome
+246 F Gokuu Son
+913 F Vegeta
+2707 F Trunks
+2093 B Gohan Son
+914 I Piccolo
+24596 I Izaya Orihara
+24595 F Shizuo Heiwajima
+28331 T Celty Sturluson
+89275 I Satoru Fujinuma
+5189 T Erza Scarlet
+5187 M Natsu Dragneel
+5186 M Lucy Heartfilia
+4839 M Gray Fullbuster
+9719 M Juvia Lockser
+496 B Shirou Emiya
+2087 B Archer
+500 M Sakura Matou
+498 M Rin Toosaka
+497 F Artoria Pendragon
+2514 M Gilgamesh
+10010 I Kiritsugu Emiya
+506 F Kirei Kotomine
+16021 T Iskandar
+503 M Illyasviel von Einzbern
+130848 M Benimaru Shinmon
+130716 M Iris
+120462 F Shinra Kusakabe
+130715 F Arthur Boyle
+130713 T Maki Oze
+130751 F Tamaki Kotatsu
+135385 I Joker
+75216 B Souma Yukihira
+75284 I Erina Nakiri
+88956 I Alice Nakiri
+176754 M Frieren
+183965 M Fern
+184313 T Stark
+184311 F Himmel
+209 F Kyou Souma
+207 B Tooru Honda
+208 B Yuki Souma
+369 F Hatsuharu Souma
+11 M Edward Elric
+68 M Roy Mustang
+12 T Alphonse Elric
+63 I Winry Rockbell
+70 F Riza Hawkeye
+3293 F Ling Yao
+351 T Greed
+69 I Maes Hughes
+66 F Scar
+266438 F Enjin
+672 F Gintoki Sakata
+674 T Kagura
+1533 I Kotarou Katsura
+2650 F Toushirou Hijikata
+2282 F Sougo Okita
+2948 I Shinsuke Takasugi
+126458 T Goblin Slayer
+2075 F Kamina
+2257 B Simon
+2063 F Youko Littner
+64769 F Shouyou Hinata
+64771 B Tobio Kageyama
+67327 T Yuu Nishinoya
+71267 I Kenma Kozume
+71611 I Tooru Oikawa
+67329 I Kei Tsukishima
+71269 T Tetsurou Kuroo
+67321 I Koushi Sugawara
+67325 F Ryuunosuke Tanaka
+71609 B Tadashi Yamaguchi
+67689 B Kiyoko Shimizu
+88937 F Koutarou Bokuto
+88938 I Keiji Akaashi
+126073 I Satori Tendou
+139486 B Atsumu Miya
+137260 F Gabimaru
+137263 F Sagiri
+50389 M Rias Gremory
+51347 M Akeno Himejima
+6044 F Rei Miyamoto
+66173 B Izumi Miyamura
+66171 B Kyouko Hori
+66963 B Yuki Yoshikawa
+507 M Howl
+6752 M Calcifer
+27 F Killua Zoldyck
+28 I Kurapika
+30 F Gon Freecss
+31 B Hisoka Morow
+58 I Chrollo Lucilfer
+23277 T Meruem
+29 B Leorio Paradinight
+3195 F Feitan Portor
+14489 F Isaac Netero
+5833 B Shizuku Murasaki
+12300 F Neferpitou
+57 I Illumi Zoldyck
+55131 I Houtarou Oreki
+55133 I Eru Chitanda
+127118 B Sakura Yamauchi
+87655 F Ais Wallenstein
+88860 F Bell Cranel
+87654 M Hestia
+88890 F Ryuu Lion
+6356 I Joseph Joestar
+4003 T Joutarou Kuujou
+4004 B Dio Brando
+8087 T Jonathan Joestar
+21959 F Caesar Zeppeli
+21938 B Robert E. O. Speedwagon
+13085 T Jousuke Higashikata
+12055 I Yoshikage Kira
+12659 I Rohan Kishibe
+28991 F Okuyasu Nijimura
+10529 M Giorno Giovanna
+13045 B Bruno Bucciarati
+13084 F Guido Mista
+11895 F Narancia Ghirga
+8945 I Noriaki Kakyouin
+4368 F Jean-Pierre Polnareff
+127691 M Satoru Gojou
+127212 F Yuuji Itadori
+126635 M Megumi Fushiguro
+133704 T Kento Nanami
+133700 M Nobara Kugisaki
+134167 F Maki Zenin
+133701 M Sukuna
+129571 M Yuuta Okkotsu
+157115 M Toge Inumaki
+133699 M Suguru Getou
+137975 F Aoi Toudou
+157116 T Chousou
+133702 M Mahito
+156848 F Kasumi Miwa
+137974 T Panda
+162722 F Touji Fushiguro
+19565 B Yui Hirasawa
+19566 B Mio Akiyama
+21173 B Azusa Nakano
+19568 B Tsumugi Kotobuki
+19567 B Ritsu Tainaka
+120649 I Kaguya Shinomiya
+121103 B Chika Fujiwara
+125886 I Miko Iino
+121102 B Yuu Ishigami
+121104 I Ai Hayasaka
+121101 I Miyuki Shirogane
+205579 F Soushirou Hoshina
+121889 I Yumeko Jabami
+122687 I Mary Saotome
+122691 B Midari Ikishima
+83797 F Ryuuko Matoi
+87511 T Mako Mankanshoku
+83799 F Satsuki Kiryuuin
+121956 B Shouko Komi
+78093 I Hitohito Tadano
+89361 M Megumin
+89364 I Kazuma Satou
+89362 M Aqua
+89363 T Darkness
+36820 F Daiki Aomine
+42038 I Seijuurou Akashi
+21332 F Ryouta Kise
+65865 M Rikka Takanashi
+122445 I Nanachi
+122463 I Bondrewd
+122444 T Reg
+14523 I Takumi Usui
+14941 F Misaki Ayuzawa
+158734 F Mash Burnedead
+120974 M Kanna Kamui
+120970 M Tohru
+120969 I Kobayashi
+89334 I Arataka Reigen
+89616 M Shigeo Kageyama
+89617 M Ekubo
+719 I Johan Liebert
+718 I Kenzou Tenma
+3096 T Wolfgang Grimmer
+88350 M Roxy Migurdia
+88348 M Rudeus Greyrat
+88349 F Eris Boreas Greyrat
+88346 M Sylphiette
+206604 F Sara
+133676 B Marin Kitagawa
+133678 B Wakana Gojou
+89220 M Shouto Todoroki
+88892 F Katsuki Bakugou
+89028 F Izuku Midoriya
+89225 I Shouta Aizawa
+89224 F Toshinori Yagi
+89243 T Eijirou Kirishima
+89221 M Ochako Uraraka
+89226 M Tomura Shigaraki
+89249 M Denki Kaminari
+89223 B Tsuyu Asui
+89897 B Kyouka Jirou
+89898 M Fumikage Tokoyami
+89241 I Momo Yaoyorozu
+89247 B Mina Ashido
+125619 F Himiko Toga
+126378 M Dabi
+89242 I Hitoshi Shinsou
+123527 T Mirio Toogata
+125934 T Tamaki Amajiki
+128299 F Keigo Takami
+148985 F Rumi Usagiyama
+67065 I Hachiman Hikigaya
+67067 I Yukino Yukinoshita
+67069 B Yui Yuigahama
+88727 B Iroha Isshiki
+14 M Itachi Uchiha
+85 I Kakashi Hatake
+17 T Naruto Uzumaki
+13 M Sasuke Uchiha
+2007 I Shikamaru Nara
+1662 T Gaara
+2423 M Jiraiya
+2535 F Minato Namikaze
+1555 B Hinata Hyuuga
+3180 M Pain
+306 F Rock Lee
+145 F Sakura Haruno
+307 F Guy Might
+1694 F Neji Hyuuga
+2767 T Tsunade Senju
+53901 M Madara Uchiha
+3149 I Tobi
+94 F Asuka Langley Souryuu
+86 T Rei Ayanami
+89 B Shinji Ikari
+1259 I Misato Katsuragi
+1261 M Kaworu Nagisa
+52723 B Kosaki Onodera
+48391 B Chitoge Kirisaki
+82525 I Shiro
+82523 I Sora
+87887 M Jibril
+84677 F Yato
+84679 B Hiyori Iki
+84681 T Yukine
+88239 F Bishamon
+40 T Luffy Monkey
+62 F Zoro Roronoa
+305 F Sanji
+61 I Robin Nico
+13767 M Law Trafalgar
+723 I Nami
+2072 M Ace Portgas
+309 I Chopper Tony Tony
+724 I Usopp
+727 F Shanks
+5627 B Brook
+16342 M Hancock Boa
+2754 I Doflamingo Donquixote
+2751 T Newgate Edward
+64 T Franky
+18938 T Jinbe
+120536 B Rosinante Donquixote
+124077 F Katakuri Charlotte
+73935 F Saitama
+81929 M Tatsumaki
+73979 T Genos
+89277 F Garou
+81931 M Fubuki
+188783 B Kana Arima
+203384 I Akane Kurokawa
+172759 B Ai Hoshino
+183885 I Aquamarine Hoshino
+183884 B Ruby Hoshino
+19 B Tamaki Suou
+18 I Haruhi Fujioka
+89122 T Albedo
+89103 M Momonga
+89121 F Shalltear Bloodfallen
+12323 F Shinichi Izumi
+13773 I Migi
+88753 B Isla
+2727 F San
+68315 F Shinya Kougami
+69725 I Shougo Makishima
+68583 I Akane Tsunemori
+38005 I Homura Akemi
+37832 M Madoka Kaname
+38395 T Sayaka Miki
+40006 F Kyouko Sakura
+127222 B Mai Sakurajima
+127221 I Sakuta Azusagawa
+127633 I Rio Futaba
+127613 B Kaede Azusagawa
+127840 B Tomoe Koga
+88572 M Emilia
+88575 F Rem
+88573 T Subaru Natsuki
+90181 M Beatrice
+88576 M Ram
+129330 I Echidna
+154224 B Mami Nanami
+128106 B Chizuru Ichinose
+144665 B Sumi Sakurasawa
+147005 B Ruka Sarashina
+121052 M Tanya Degurechaff
+390 F Mugen
+391 B Jin
+83017 I Shinoa Hiiragi
+87287 F Mikaela Hyakuya
+88993 I Guren Ichinose
+83015 F Yuuichirou Hyakuya
+2219 I Lain Iwakura
+129928 F Jin-U Seong
+138789 F Hae-In Cha
+8455 B Death the Kid
+8439 B Maka Albarn
+8456 F Soul Eater Evans
+11919 T Crona
+8464 F Black Star
+385 M Haku
+138102 F Yor Forger
+138100 I Anya Forger
+138101 I Loid Forger
+34470 I Kurisu Makise
+35252 I Rintarou Okabe
+35253 B Mayuri Shiina
+35255 F Suzuha Amane
+36828 F Asuna Yuuki
+36765 F Kazuto Kirigaya
+55147 F Shino Asada
+75450 T Alice Zuberg
+123962 M Rimuru Tempest
+128036 F Milim Nava
+128033 F Shion
+126824 I Maomao
+127278 I Jinshi
+90112 B Shun Kaidou
+136837 F Cid Kagenou
+162248 F Delta
+4963 F Yuno Gasai
+124136 F Mo-Ri Jin
+138595 M Anos Voldigoad
+61371 B Mashiro Shiina
+121724 I Ray
+121700 I Norman
+121725 B Emma
+126375 B Itsuki Nakano
+126373 B Miku Nakano
+126372 B Nino Nakano
+126374 B Yotsuba Nakano
+126371 B Ichika Nakano
+88889 F Raphtalia
+88817 T Naofumi Iwatani
+77605 T Ban
+72921 F Meliodas
+90202 F Escanor
+136548 T Fushi
+87275 T Ken Kaneki
+87277 F Touka Kirishima
+88412 F Juuzou Suzuya
+88421 I Hideyoshi Nagachika
+145341 F Manjirou Sano
+145344 B Chifuyu Matsuno
+145345 T Ken Ryuuguji
+145343 F Keisuke Baji
+167841 B Takashi Mitsuya
+145342 T Takemichi Hanagaki
+12064 F Taiga Aisaka
+12295 B Ryuuji Takasu
+84781 I Aguero Agnis Khun
+84769 M Twenty-Fifth Baam
+10138 F Thorfinn Karlsefni
+13020 I Askeladd
+17440 T Thorkell
+17438 I Canute Svenson
+90169 F Violet Evergarden
+199892 B Ai Ooto
+199890 B Rika Kawai
+122189 B Hirotaka Nifuji
+122191 B Hanako Koyanagi
+122190 B Narumi Momose
+69411 B Kaori Miyazono
+69407 B Kousei Arima
+121514 B Mitsuha Miyamizu
+121516 B Taki Tachibana
