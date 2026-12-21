@@ -2,8 +2,8 @@
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Avatar } from "@/components/ui";
-import { RANKS, age, until, type Resident } from "@/lib/kv";
+import { Item, NinjaPicker } from "@/components/ui";
+import { RANKS, until } from "@/lib/kv";
 
 export default function Missoes() {
   const { state, act, now } = useGame();
@@ -11,9 +11,6 @@ export default function Missoes() {
   const torre = s.buildings.torre?.level ?? 1;
   const [code, setCode] = useState<string>("d_gato");
   const [team, setTeam] = useState<number[]>([]);
-  const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
-  const free = (r: Resident) => (!r.busy_until || new Date(r.busy_until).getTime() < now) && (!r.injured_until || new Date(r.injured_until).getTime() < now);
-  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && age(r) >= 12);
   const md = s.defs.missions[code];
   const power = useMemo(() => team.reduce((a, id) => a + (s.residents.find((r) => r.id === id)?.power ?? 0), 0) * (s.village.country === "raio" ? 1.1 : 1), [team, s]);
   const chance = Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75)) * 100);
@@ -50,13 +47,13 @@ export default function Missoes() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          {Object.entries(s.defs.missions).sort(([, a], [, b]) => a.rank.localeCompare(b.rank) || a.minutes - b.minutes).map(([k, d]) => {
+          {Object.entries(s.defs.missions).sort(([, a], [, b]) => "DCBAS".indexOf(a.rank) - "DCBAS".indexOf(b.rank) || a.minutes - b.minutes).map(([k, d]) => {
             const locked = d.torre > torre;
             return (
               <button key={k} disabled={locked} onClick={() => setCode(k)}
                 className={`w-full rounded-xl border p-3 text-left transition ${code === k ? "border-red-600 bg-red-950/40" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"} disabled:opacity-40`}>
                 <div className="flex items-center gap-2">
-                  <span className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-black ${d.rank === "D" ? "bg-emerald-900 text-emerald-200" : "bg-amber-900 text-amber-200"}`}>{d.rank}</span>
+                  <span className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-black ${({ D: "bg-emerald-900 text-emerald-200", C: "bg-amber-900 text-amber-200", B: "bg-orange-900 text-orange-200", A: "bg-red-900 text-red-200", S: "bg-fuchsia-900 text-fuchsia-200" } as Record<string, string>)[d.rank]}`}>{d.rank}</span>
                   <span className="font-semibold">{d.name}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-stone-400">
@@ -66,6 +63,8 @@ export default function Missoes() {
                   <span>+{d.xp} XP</span>
                   <span>dificuldade {d.diff}</span>
                   {d.risk > 0 && <span className="text-red-400">risco de morte {Math.round(d.risk * 100)}% se falhar</span>}
+                  {d.prestige > 0 && <span className="text-amber-200">+{d.prestige} prestígio</span>}
+                  {d.min_rank > 0 && <span>{RANKS[d.min_rank]}+</span>}
                   {locked && <span>Torre nível {d.torre}</span>}
                 </div>
               </button>
@@ -76,20 +75,10 @@ export default function Missoes() {
         <div className="panel h-fit space-y-3 md:sticky md:top-20">
           <div className="flex items-center justify-between"><h2 className="font-bold">Equipe ({team.length}/4)</h2>
             <span className={`text-sm font-bold ${chance >= 70 ? "text-emerald-400" : chance >= 40 ? "text-amber-300" : "text-red-400"}`}>{team.length ? `${chance}% de sucesso` : ""}</span></div>
-          {ninjas.length === 0 && <p className="text-sm text-stone-500">Nenhum ninja. Transforme um jovem em ninja na aba Moradores.</p>}
-          <div className="space-y-1.5">
-            {ninjas.map((r) => {
-              const on = team.includes(r.id); const ok = free(r);
-              return (
-                <button key={r.id} disabled={!ok} onClick={() => setTeam(on ? team.filter((x) => x !== r.id) : team.length < 4 ? [...team, r.id] : team)}
-                  className={`flex w-full items-center gap-2 rounded-lg border p-2 text-left text-sm ${on ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
-                  <Avatar r={r} clan={clan(r.clan_id)} size={30} />
-                  <div className="flex-1"><div className="font-semibold">{r.name}</div><div className="text-[11px] text-stone-500">{r.is_kage ? "Kage" : RANKS[r.rank]} · {Math.floor(r.age)}a{!ok ? (r.busy_until && new Date(r.busy_until).getTime() > now ? " · em missão" : " · ferido") : ""}</div></div>
-                  <span className="flex items-center gap-1 text-xs text-stone-400"><Icon name="sword" size={12} />{r.power}</span>
-                </button>
-              );
-            })}
-          </div>
+          {md.min_rank > 0 && <p className="text-xs text-amber-300">Exige patente mínima: {RANKS[md.min_rank]} (o Kage sempre pode ir).</p>}
+          {md.rank !== "D" && <p className="text-[11px] text-stone-500">Só missões rank D aceitam crianças.</p>}
+          {md.items && <div className="flex flex-wrap gap-2 text-sm">Leva: {Object.entries(md.items).map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}</div>}
+          <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={md.rank === "D" ? 12 : 16} />
           <button className="btn w-full" disabled={!team.length} onClick={send}>Enviar equipe</button>
         </div>
       </div>

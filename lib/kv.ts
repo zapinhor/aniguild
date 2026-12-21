@@ -10,7 +10,7 @@ export const ATTR_COLOR: Record<Attr, string> = {
 };
 
 export type Resident = {
-  id: number; village_id: string; status: "morador" | "viajante" | "morto" | "desertor";
+  id: number; village_id: string; status: "morador" | "viajante" | "morto" | "desertor" | "capturado";
   name: string; sex: "M" | "F"; born_at: string; lifespan: number; died_at: string | null; death_cause: string | null;
   father_id: number | null; mother_id: number | null; spouse_id: number | null; clan_id: number | null; kekkei: string | null;
   generation: number; inbreeding: number;
@@ -18,6 +18,7 @@ export type Resident = {
   traits: string[]; role: "civil" | "ninja"; job: string | null; rank: number; xp: number;
   happiness: number; mood: number; busy_until: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
+  char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
 };
 export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string };
 export type Village = {
@@ -25,49 +26,69 @@ export type Village = {
   food: number; wood: number; stone: number; ryo: number; approval: number;
   low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number;
   record: { births?: number }; created_at: string;
+  items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
+  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; region_id: number | null;
+  region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string;
 };
+export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
+export type Expedition = { id: number; region_id: number; region: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
+  result: { ok: boolean; chance: number; loot: Record<string, number>; refugee: string | null; clue: string | null; fates: { name: string; fate: string }[]; peril: string } | null };
+export type Council = { id: number; code: string; text: string; data: Record<string, unknown>; expires_at: string };
+export type Incoming = { id: number; from: string; objective: string; arrives_at: string; n: number };
+export type ItemDef = { name: string; price: number; kind: "basico" | "regional" | "produzido" | "raro"; country?: string };
+export type RegionDef = { danger: number; name: string; peril: string; fail: string; loot: string[] };
 export type Mission = { id: number; code: string; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; result: { ok: boolean; chance: number; casualty: string | null } | null };
 export type LogEntry = { id: number; at: string; kind: string; text: string };
-export type JobDef = { res: "food" | "wood" | "stone" | null; base: number; attr: Attr; need?: string };
-export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number };
-export type MissionDef = { rank: "D" | "C"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number };
+export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
+export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number; items?: Record<string, number> };
+export type MissionDef = { rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; items?: Record<string, number> };
 export type GameState = {
   now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef> };
+  expeditions: Expedition[]; incoming: Incoming[]; council: Council[];
+  defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };
 };
 export type Fallen = {
   id: string; name: string; ended_at: string; created_at: string; record: { births?: number };
-  generations: number; population: number; survivors: { id: number; name: string; clan: string | null; age: number; power: number }[];
+  generations: number; population: number; kage_level?: number; prestige?: number; legends?: string[];
+  survivors: { id: number; name: string; clan: string | null; age: number; power: number; image?: string | null }[];
 };
 
 export type Country = "fogo" | "vento" | "agua" | "terra" | "raio";
 export const COUNTRIES: Record<Country, { name: string; color: string; bonus: string; weak: string; res: string }> = {
-  fogo: { name: "País do Fogo", color: "#f97316", bonus: "+10% comida", weak: "Sem ferro (Fase 2)", res: "Ervas medicinais, arroz extra" },
-  vento: { name: "País do Vento", color: "#eab308", bonus: "Missões 10% mais rápidas", weak: "Comida −20% (deserto)", res: "Pólvora, vidro" },
-  agua: { name: "País da Água", color: "#38bdf8", bonus: "+10% pesca", weak: "Pouca madeira", res: "Peixe raro, sal" },
-  terra: { name: "País da Terra", color: "#a16207", bonus: "+10% mineração", weak: "Comida −10%", res: "Ferro, pedra, aço" },
-  raio: { name: "País do Raio", color: "#a78bfa", bonus: "+10% poder em missões", weak: "Pouca erva medicinal", res: "Metal condutor, cristais" },
+  fogo: { name: "País do Fogo", color: "#f97316", bonus: "+10% comida", weak: "Sem ferro", res: "Ervas medicinais" },
+  vento: { name: "País do Vento", color: "#eab308", bonus: "Missões 10% mais rápidas", weak: "Comida −20% (deserto)", res: "Pólvora" },
+  agua: { name: "País da Água", color: "#38bdf8", bonus: "+10% pesca", weak: "Pouca madeira", res: "Sal" },
+  terra: { name: "País da Terra", color: "#a16207", bonus: "+10% mineração", weak: "Comida −10%", res: "Ferro" },
+  raio: { name: "País do Raio", color: "#a78bfa", bonus: "+10% poder em missões", weak: "Pouca erva medicinal", res: "Metal condutor" },
 };
 
 export const JOB_LABEL: Record<string, string> = {
   agricultor: "Agricultor", pescador: "Pescador", lenhador: "Lenhador", mineiro: "Mineiro",
   construtor: "Construtor", policial: "Policial", medico: "Médico", professor: "Professor",
+  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante",
 };
 export const JOB_DESC: Record<string, string> = {
   agricultor: "Produz comida. Resistência ajuda.", pescador: "Produz comida. Velocidade ajuda.",
   lenhador: "Produz madeira. Resistência ajuda.", mineiro: "Produz pedra. Resistência ajuda.",
   construtor: "Cada construtor toca uma obra; mais construtores aceleram.", policial: "Segurança: 1 para cada 50 moradores.",
-  medico: "Cuida dos feridos (Fase 2).", professor: "Ensina as crianças (Fase 2).",
+  medico: "Cada médico acelera a cura dos feridos em 25%.", professor: "Crianças nascem com atributos melhores.",
+  coletor: "Coleta o recurso típico do seu país (ervas, ferro, sal...).", ferreiro: "Forja kunais e shurikens com ferro. Precisa de Ferraria.",
+  comerciante: "Baixa a taxa do mercado para 2% e o preço dos comerciantes.",
 };
 export const BUILD_LABEL: Record<string, string> = {
   casa: "Casas", fazenda: "Fazenda", templo: "Templo", torre: "Torre do Kage", academia: "Academia", hospital: "Hospital", delegacia: "Delegacia",
+  ferraria: "Ferraria", mercado: "Mercado", dojo: "Dojo", muralha: "Muralha",
 };
 export const BUILD_DESC: Record<string, string> = {
   casa: "Cada casa abriga 10 moradores. Superlotação deixa todos infelizes.",
   fazenda: "+20% na comida dos agricultores por nível.",
   templo: "+5 de felicidade para toda a vila por nível.",
-  torre: "Patente do Kage. Libera construções e missões novas.",
+  torre: "Patente do Kage. Nível 2: mercado · 3: expedições e rotas · 4: ataques e Exame Chunin · 5: alianças e lendários · 6: conquistar regiões.",
+  ferraria: "Libera ferreiros, que transformam ferro em armas (+0,5% de poder por arma, até +30%).",
+  mercado: "Libera comerciantes (taxa menor no mercado).",
+  dojo: "+25% de experiência em missões por nível.",
+  muralha: "+15% de defesa da vila por nível.",
   academia: "Filhos nascem com +2 em todos os atributos por nível. Libera professores.",
   hospital: "Feridos se recuperam em metade do tempo. Libera médicos.",
   delegacia: "Libera policiais, que mantêm a segurança.",
@@ -82,8 +103,35 @@ export const TRAIT: Record<string, { label: string; desc: string; good: boolean 
   doente: { label: "Doente", desc: "Consanguinidade: vive 20 anos a menos", good: false },
   sangue_lendario: { label: "Sangue de lendário", desc: "Filhos nascem 20% mais fortes", good: true },
 };
-export const RANKS = ["Genin", "Chunin", "Jounin"];
-export const KAGE_TITLES = ["", "Acampamento", "Aldeia", "Vila"];
+export const RANKS = ["Genin", "Chunin", "Jounin", "ANBU", "Sannin"];
+export const KAGE_TITLES = ["", "Acampamento", "Aldeia", "Vila", "Vila oculta", "Grande vila", "Nação ninja"];
+export const REGION_KIND: Record<string, { label: string; color: string }> = {
+  campo: { label: "Campo", color: "#65a30d" }, vila: { label: "Vila", color: "#dc2626" }, floresta: { label: "Floresta", color: "#15803d" },
+  montanha: { label: "Montanha", color: "#78716c" }, ruinas: { label: "Ruínas", color: "#a16207" }, fronteira: { label: "Fronteira", color: "#7c2d12" },
+  covil: { label: "Covil", color: "#581c87" }, ilha: { label: "Ilha", color: "#0369a1" }, ruina_vila: { label: "Vila caída", color: "#44403c" },
+};
+export const COUNTRY_NAME: Record<string, string> = {
+  fogo: "País do Fogo", vento: "País do Vento", agua: "País da Água", terra: "País da Terra", raio: "País do Raio",
+  chuva: "País da Chuva", grama: "País da Grama", cachoeira: "País da Cachoeira", ondas: "País das Ondas",
+};
+export const METHOD: Record<string, { label: string; desc: string }> = {
+  duelo: { label: "Duelo", desc: "Mande 1 ninja. O mais poderoso (com equipamento) vence." },
+  estrategia: { label: "Enigma", desc: "Responda ao enigma. A primeira vila que acertar leva." },
+  cura: { label: "Cura", desc: "Ele está ferido. Mande até 4 ninjas inteligentes; hospital e médicos ajudam." },
+  felicidade: { label: "Felicidade", desc: "Inscreva a vila. Ele escolhe a vila mais feliz quando o evento acabar." },
+  comboio: { label: "Comboio", desc: "Escolte-o com até 4 ninjas resistentes; a muralha ajuda." },
+};
+export const BONUS: Record<string, string> = {
+  ataque: "+20% de ataque", defesa: "+20% de defesa", expedicao: "+25% de sucesso em expedições", cura: "Feridos curam 2× mais rápido",
+  missao: "+15% de sucesso em missões", producao: "+15% de produção", aprovacao: "Aprovação nunca cai abaixo de 30%",
+};
+export const OBJECTIVE: Record<string, string> = { saque: "Saque", sequestro: "Sequestro", conquista: "Conquista" };
+export const itemName = (s: { defs: { items: Record<string, ItemDef> } } | null, k: string) =>
+  ({ ryo: "Ryō", food: "Comida", wood: "Madeira", stone: "Pedra" } as Record<string, string>)[k] ?? s?.defs.items[k]?.name ?? k;
+export function stock(v: Village, k: string) {
+  if (k === "ryo" || k === "food" || k === "wood" || k === "stone") return v[k];
+  return v.items?.[k] ?? 0;
+}
 
 export const fmt = (n: number) => Math.floor(n).toLocaleString("pt-BR");
 export const age = (r: { born_at: string }, now = Date.now()) => (now - new Date(r.born_at).getTime()) / 86400000;
@@ -110,6 +158,7 @@ export function happyColor(h: number) { return h >= 60 ? "#4ade80" : h >= 40 ? "
 export function roleLabel(r: Resident) {
   if (age(r) < 16) return age(r) < 6 ? "Bebê" : "Criança";
   if (r.is_kage) return "Kage";
+  if (r.is_legend) return "Lendário · " + (RANKS[r.rank] ?? "Ninja");
   if (r.role === "ninja") return RANKS[r.rank] ?? "Ninja";
   return r.job ? JOB_LABEL[r.job] : "Desocupado";
 }

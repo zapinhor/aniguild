@@ -1,10 +1,10 @@
 "use client";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Res } from "@/components/ui";
+import { Item, Res } from "@/components/ui";
 import { BUILD_DESC, BUILD_LABEL, KAGE_TITLES, age, until } from "@/lib/kv";
 
-const ORDER = ["torre", "casa", "fazenda", "templo", "academia", "hospital", "delegacia"];
+const ORDER = ["torre", "casa", "fazenda", "templo", "academia", "ferraria", "mercado", "hospital", "delegacia", "dojo", "muralha"];
 
 export default function Construcoes() {
   const { state, act, now } = useGame();
@@ -17,13 +17,15 @@ export default function Construcoes() {
   return (
     <div>
       <h1 className="h1">Construções</h1>
-      <p className="sub">Torre do Kage nível {torre} ({KAGE_TITLES[torre]}). Construtores: {builders} ({busy} em obra). Cada construtor toca uma obra; os livres aceleram.</p>
+      <p className="sub">Materiais regionais (ferro, sal, seda...) vêm do mercado, de expedições ou de coletores. Torre do Kage nível {torre} ({KAGE_TITLES[torre]}). Construtores: {builders} ({busy} em obra). Cada construtor toca uma obra; os livres aceleram.</p>
       {builders === 0 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">Coloque pelo menos um morador como <b>construtor</b> na aba Moradores.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {ORDER.map((k) => {
           const d = s.defs.buildings[k]; const b = s.buildings[k]; const lvl = b?.level ?? 0;
           const n = k === "casa" ? 1 : lvl + 1;
           const cost = { wood: d.wood * n, stone: d.stone * n, ryo: d.ryo * n };
+          const im = k === "torre" ? Math.max(0, n - 2) : n;
+          const itemCost = Object.entries(d.items ?? {}).map(([it, q]) => [it, q * (k === "torre" && it === "metal_condutor" ? Math.max(0, n - 3) : im)] as const).filter(([, q]) => q > 0);
           const locked = d.torre > torre;
           const max = lvl >= d.max;
           const building = b?.building_until;
@@ -42,6 +44,7 @@ export default function Construcoes() {
                   {cost.wood > 0 && <Res k="wood" v={v.wood} need={cost.wood} />}
                   {cost.stone > 0 && <Res k="stone" v={v.stone} need={cost.stone} />}
                   {cost.ryo > 0 && <Res k="ryo" v={v.ryo} need={cost.ryo} />}
+                  {itemCost.map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}
                   <span className="text-xs text-stone-500">~{(d.hours * n).toFixed(0)}h base</span>
                   <button className="btn btn-sm ml-auto" disabled={!!building || builders === 0}
                     onClick={() => act("kv_build", { p_kind: k }, `Obra iniciada: ${BUILD_LABEL[k]}.`)}>

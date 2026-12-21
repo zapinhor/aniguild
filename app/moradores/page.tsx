@@ -63,7 +63,8 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
   const c = clan(r.clan_id);
   const adult = age(r) >= 16;
   const st = statusOf(r as Resident, now);
-  const xpNext = r.rank === 0 ? 400 : r.rank === 1 ? 1500 : null;
+  const xpNext = r.rank === 0 ? null : r.rank === 1 ? 1500 : r.rank === 2 ? 4000 : r.rank === 3 ? 9000 : null;
+  const items = s.village.items ?? {};
 
   async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? `${r!.name} agora é ninja.` : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
 
@@ -72,6 +73,8 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
       <div className="flex items-start gap-3">
         <Avatar r={r} clan={c} size={56} />
         <div className="min-w-0 flex-1 space-y-1">
+          {(r as Resident).is_legend && <div className="text-xs font-bold text-amber-300">LENDÁRIO do anime · não deserta · filhos com sangue lendário</div>}
+          {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs text-sky-300">Personagem do anime</div>}
           <div className="text-sm text-stone-400">{Math.floor(age(r))} anos · {roleLabel(r as Resident)} · {r.generation}ª geração{st ? ` · ${st}` : ""}</div>
           <ClanTag clan={c} kekkei={r.kekkei} />
           <Traits traits={r.traits} />
@@ -98,11 +101,24 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           {r.role === "ninja" && (
             <div className="text-sm text-stone-300">
               {r.is_kage ? "Kage" : RANKS[r.rank]} · {r.xp} XP
-              {xpNext && <div className="mt-1"><Bar value={r.xp} max={xpNext} color="#dc2626" /><div className="text-[10px] text-stone-500">{xpNext - r.xp} XP para {RANKS[r.rank + 1]} (missões)</div></div>}
+              {xpNext && <div className="mt-1"><Bar value={r.xp} max={xpNext} color="#dc2626" /><div className="text-[10px] text-stone-500">{Math.max(0, xpNext - r.xp)} XP para {RANKS[r.rank + 1]} (missões)</div></div>}
+              {r.rank === 0 && <div className="text-[10px] text-stone-500">Genin só vira Chunin passando no Exame Chunin (aba Exame).</div>}
+              <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={!!(r as Resident).defender} onChange={(e) => act("kv_set_defender", { p_id: r.id, p_on: e.target.checked }, e.target.checked ? `${r.name} vai defender a vila.` : `${r.name} saiu da defesa.`)} className="accent-sky-500" />
+                <Icon name="shield" size={13} />Escalar na defesa da vila (fica em casa quando atacarem)</label>
             </div>
           )}
+          {(items.pergaminho || items.cristal_chakra || items.metal_meteoro) ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-stone-500">Treinar com item:</span>
+              {items.pergaminho ? (["atk", "def", "chakra", "intel", "speed", "charisma"] as const).map((a) => (
+                <button key={a} className="btn-ghost btn-sm" onClick={() => act("kv_use_item", { p_id: r.id, p_item: "pergaminho", p_attr: a }, `${r.name} estudou o pergaminho.`)}>Pergaminho +6 {ATTR_LABEL[a]}</button>
+              )) : null}
+              {items.cristal_chakra ? <button className="btn-ghost btn-sm" onClick={() => act("kv_use_item", { p_id: r.id, p_item: "cristal_chakra", p_attr: "chakra" }, "Chakra fortalecido.")}>Cristal +8 Chakra</button> : null}
+              {items.metal_meteoro ? <button className="btn-ghost btn-sm" onClick={() => act("kv_use_item", { p_id: r.id, p_item: "metal_meteoro", p_attr: "atk" }, "Arma lendária forjada.")}>Meteoro +8 Ataque</button> : null}
+            </div>
+          ) : null}
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {!r.is_kage && ["agricultor", "pescador", "lenhador", "mineiro", "construtor", "policial", "medico", "professor"].filter((j) => s.defs.jobs[j]).map((j) => {
+            {!r.is_kage && ["agricultor", "pescador", "lenhador", "mineiro", "coletor", "construtor", "policial", "medico", "professor", "ferreiro", "comerciante"].filter((j) => s.defs.jobs[j]).map((j) => {
               const need = s.defs.jobs[j].need; const locked = need && !(s.buildings[need]?.level);
               return (
                 <button key={j} disabled={!!locked} title={locked ? `Precisa de ${need}` : JOB_DESC[j]} onClick={() => setJob("civil", j)}

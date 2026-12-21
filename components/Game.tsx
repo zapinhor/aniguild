@@ -43,8 +43,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (lastLog.current !== null && top > lastLog.current) {
           const fresh = s.log.filter((l) => l.id > lastLog.current!).reverse();
           fresh.slice(-3).forEach((l) => {
-            if (l.kind === "nascimento") sfx.birth(); else if (l.kind === "morte") sfx.drum(); else sfx.bell();
-            toast(l.text, l.kind === "morte" || l.kind === "desercao" ? "err" : "info");
+            if (l.kind === "nascimento") sfx.birth(); else if (l.kind === "morte" || l.kind === "guerra") sfx.drum(); else sfx.bell();
+            toast(l.text, l.kind === "morte" || l.kind === "desercao" || (l.kind === "guerra" && l.text.startsWith("ALERTA")) ? "err" : "info");
           });
         }
         lastLog.current = top;
@@ -83,6 +83,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       ...state.missions.filter((m) => !m.done).map((m) => m.ends_at),
       ...Object.values(state.buildings).map((b) => b.building_until),
       ...state.residents.map((r) => r.pregnant_until),
+      ...(state.expeditions ?? []).filter((e) => !e.done).map((e) => e.ends_at),
+      ...(state.incoming ?? []).map((a) => a.arrives_at),
       state.village.next_traveler_at,
     ].filter(Boolean).map((t) => new Date(t!).getTime());
     const next = Math.min(...times.filter((t) => t > Date.now() - 1000));

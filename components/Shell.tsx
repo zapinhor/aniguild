@@ -8,21 +8,33 @@ import { Found } from "./Found";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
 import { isMuted, onMuteChange, setMuted } from "@/lib/sfx";
-import { COUNTRIES, KAGE_TITLES, happyColor } from "@/lib/kv";
+import { COUNTRIES, KAGE_TITLES, happyColor, until } from "@/lib/kv";
 
 const NAV = [
-  { href: "/", label: "Vila", icon: "vila" },
-  { href: "/moradores/", label: "Moradores", icon: "moradores" },
-  { href: "/casamentos/", label: "Casamentos", icon: "casamentos" },
-  { href: "/construcoes/", label: "Construções", icon: "construcoes" },
-  { href: "/missoes/", label: "Missões", icon: "missoes" },
+  { href: "/", label: "Vila", icon: "vila", group: "Vila" },
+  { href: "/moradores/", label: "Moradores", icon: "moradores", group: "Vila" },
+  { href: "/casamentos/", label: "Casamentos", icon: "casamentos", group: "Vila" },
+  { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
+  { href: "/missoes/", label: "Missões", icon: "missoes", group: "Vila" },
+  { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },
+  { href: "/expedicoes/", label: "Expedições", icon: "expedicao", group: "Mundo" },
+  { href: "/mercado/", label: "Mercado", icon: "mercado", group: "Mundo" },
+  { href: "/diplomacia/", label: "Diplomacia", icon: "diplomacia", group: "Conflito" },
+  { href: "/guerra/", label: "Guerra", icon: "guerra", group: "Conflito" },
+  { href: "/exame/", label: "Exame Chunin", icon: "scroll", group: "Conflito" },
+  { href: "/lendarios/", label: "Lendários", icon: "lendario", group: "Lendas" },
+  { href: "/ranking/", label: "Ranking", icon: "ranking", group: "Lendas" },
+  { href: "/mundo/", label: "Notícias", icon: "feed", group: "Lendas" },
 ];
+const MOBILE = ["/", "/moradores/", "/missoes/", "/mapa/"];
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { session, ready, state, fallen, loaded } = useGame();
+  const { session, ready, state, fallen, loaded, now } = useGame();
   const path = usePathname();
   const router = useRouter();
   const [muted, setM] = useState(false);
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
   useEffect(() => { setM(isMuted()); return onMuteChange(() => setM(isMuted())); }, []);
   const onLogin = path?.startsWith("/login");
 
@@ -42,12 +54,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen pb-20 md:pb-0 md:pl-56">
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-1 border-r border-stone-800 bg-stone-950 p-3 md:flex">
         <Link href="/" className="mb-3 px-2 pt-2 text-xl font-black tracking-tight">Kage<span className="text-red-500">Village</span></Link>
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${active(n.href) ? "bg-red-950/60 text-red-100" : "text-stone-400 hover:bg-stone-900"}`}>
-            <Icon name={n.icon} />{n.label}
-          </Link>
-        ))}
-        <div className="mt-auto space-y-1">
+        <div className="-mx-1 flex-1 overflow-y-auto px-1">
+          {NAV.map((n, i) => (
+            <div key={n.href}>
+              {(i === 0 || NAV[i - 1].group !== n.group) && <div className="mt-3 mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-stone-600">{n.group}</div>}
+              <Link href={n.href} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-red-950/60 text-red-100" : "text-stone-400 hover:bg-stone-900"}`}>
+                <Icon name={n.icon} />{n.label}
+                {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
+                {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
+              </Link>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-1 border-t border-stone-800 pt-2">
           <button onClick={() => setMuted(!muted)} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name={muted ? "mute" : "sound"} className="mr-2" />{muted ? "Som desligado" : "Som ligado"}</button>
           <button onClick={() => supabase().auth.signOut()} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="logout" className="mr-2" />Sair</button>
         </div>
@@ -57,24 +76,50 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="min-w-0">
             <div className="truncate font-bold leading-tight">{v.name}</div>
-            <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}</div>
+            <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <Res k="ryo" v={v.ryo} /><Res k="food" v={v.food} /><Res k="wood" v={v.wood} /><Res k="stone" v={v.stone} />
             <span title="População / capacidade das casas" className={`flex items-center gap-1 ${pop > cap ? "text-red-400" : "text-stone-300"}`}><Icon name="pop" size={15} />{pop}/{cap}</span>
+            <span title="Prestígio da temporada" className="flex items-center gap-1 text-amber-200"><Icon name="lendario" size={14} />{v.prestige}</span>
             <span title="Aprovação do Kage" className="flex items-center gap-1 font-semibold" style={{ color: happyColor(v.approval) }}><Icon name="crown" size={15} />{Math.round(v.approval)}%</span>
           </div>
         </div>
+        {state.incoming.length > 0 && (
+          <Link href="/guerra/" className="kv-pulse mt-2 flex items-center gap-2 rounded-lg border border-red-700 bg-red-950/70 px-3 py-1.5 text-sm text-red-100">
+            <Icon name="alert" size={16} />
+            {state.incoming.map((a) => `${a.from} ataca (${a.n} ninja${a.n > 1 ? "s" : ""}) em ${until(a.arrives_at, now)}`).join(" · ")} — escale a defesa!
+          </Link>
+        )}
       </header>
 
       <main className="mx-auto max-w-5xl p-3 md:p-6">{children}</main>
 
+      {more && (
+        <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>
+          <div className="kv-pop absolute inset-x-0 bottom-14 grid grid-cols-3 gap-2 rounded-t-2xl border-t border-stone-800 bg-stone-950 p-3" onClick={(e) => e.stopPropagation()}>
+            {NAV.filter((n) => !MOBILE.includes(n.href)).map((n) => (
+              <Link key={n.href} href={n.href} className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] ${active(n.href) ? "text-red-400" : "text-stone-300"}`}>
+                <Icon name={n.icon} size={22} />{n.label}
+                {n.href === "/guerra/" && state.incoming.length > 0 && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-red-500" />}
+              </Link>
+            ))}
+            <button onClick={() => setMuted(!muted)} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name={muted ? "mute" : "sound"} size={22} />{muted ? "Som off" : "Som on"}</button>
+            <button onClick={() => supabase().auth.signOut()} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="logout" size={22} />Sair</button>
+          </div>
+        </div>
+      )}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-stone-800 bg-stone-950/95 backdrop-blur md:hidden">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 py-2 text-[10px] ${active(n.href) ? "text-red-400" : "text-stone-500"}`}>
+        {NAV.filter((n) => MOBILE.includes(n.href)).map((n) => (
+          <Link key={n.href} href={n.href} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${active(n.href) ? "text-red-400" : "text-stone-500"}`}>
             <Icon name={n.icon} size={20} />{n.label}
+            {n.href === "/" && state.council.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-amber-500" />}
           </Link>
         ))}
+        <button onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || NAV.some((n) => !MOBILE.includes(n.href) && active(n.href)) ? "text-red-400" : "text-stone-500"}`}>
+          <Icon name="mais" size={20} />Mais
+          {state.incoming.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-red-500" />}
+        </button>
       </nav>
     </div>
   );

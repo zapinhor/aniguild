@@ -33,7 +33,7 @@ function production(s: GameState) {
   const farm = s.buildings.fazenda?.level ?? 0;
   for (const r of adults) {
     if (r.role !== "civil" || !r.job) continue;
-    const j = s.defs.jobs[r.job]; if (!j?.res) continue;
+    const j = s.defs.jobs[r.job]; if (j?.res !== "food" && j?.res !== "wood" && j?.res !== "stone") continue;
     let m = (1 + r[j.attr] / 100) * (0.7 + (0.6 * r.happiness) / 100);
     if (r.traits.includes("preguicoso")) m *= 0.7;
     if (r.traits.includes("prodigio")) m *= 1.1;
@@ -56,7 +56,7 @@ const TUTORIAL = [
 ];
 
 export default function Vila() {
-  const { state, act, now } = useGame();
+  const { state, act, now, toast } = useGame();
   const [showFx, setShowFx] = useState(false);
   const s = state!;
   const v = s.village;
@@ -79,6 +79,24 @@ export default function Vila() {
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-700 text-sm font-black">{step + 1}</span>
           <div className="text-sm"><div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Primeiros passos</div>{tut.text}</div>
         </Link>
+      )}
+      {s.council.length > 0 && (
+        <div className="panel space-y-2 border-amber-800/70">
+          <h2 className="flex items-center gap-2 font-bold"><Icon name="conselho" />Conselho da vila <span className="text-xs font-normal text-stone-500">pedidos expiram em 1 dia</span></h2>
+          {s.council.map((c) => (
+            <div key={c.id} className="kv-pop rounded-xl border border-stone-700 bg-stone-950 p-3">
+              <p className="text-sm">{c.text}</p>
+              <div className="mt-2 flex items-center gap-2">
+                <button className="btn btn-sm" onClick={() => act("kv_council_answer", { p_id: c.id, p_accept: true }).then((r) => r && toast(String(r), "ok"))}>Atender</button>
+                <button className="btn-ghost btn-sm" onClick={() => act("kv_council_answer", { p_id: c.id, p_accept: false }).then((r) => r && toast(String(r), "info"))}>Recusar</button>
+                <span className="ml-auto text-[11px] text-stone-500">{until(c.expires_at, now)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {v.protected_until && new Date(v.protected_until).getTime() > now && (
+        <p className="flex items-center gap-2 text-xs text-sky-300"><Icon name="shield" size={14} />Vila protegida contra ataques por mais {until(v.protected_until, now)}.</p>
       )}
       {!kage && (
         <Link href="/moradores/" className="panel block border-red-800 bg-red-950/40 text-sm">A vila está sem Kage. Abra um morador adulto e nomeie o sucessor.</Link>
