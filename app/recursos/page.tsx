@@ -29,8 +29,6 @@ const working = (r: Resident, now: number) => !r.injured_until || new Date(r.inj
 type Res = { k: string; jobs: string[]; how: string; get: string[] };
 function resources(m: Mods, s: GameState): Res[] {
   const reg = m.regional;
-  const rare = ["cristal_chakra", "metal_meteoro", "pergaminho"];
-  const foreign = Object.entries(s.defs.items).filter(([k, d]) => d.kind === "regional" && k !== reg).map(([k]) => k);
   return [
     { k: "food", jobs: ["agricultor", "pescador"], how: "Agricultores (Resistência) e pescadores (Velocidade) colhem comida. Cada adulto come 1 por dia e cada criança 0,5. Sem comida, a felicidade despenca.",
       get: ["Agricultores: +20% por nível de Fazenda", "Pescadores: +10% no País da Água", "Missões rank D de colheita", "Mercado, rotas comerciais e presentes de amigos"] },
@@ -44,10 +42,6 @@ function resources(m: Mods, s: GameState): Res[] {
       get: ["Coletores", "Expedições", "Mercado: venda o excedente caro"] },
     { k: "armas", jobs: ["ferreiro"], how: "Ferreiros (Inteligência) forjam kunais e shurikens. Cada arma gasta 1 ferro. Armas aumentam o poder em missões, ataques e defesa (+0,5% cada, até 30%).",
       get: ["Ferreiros (precisa de Ferraria; +25% por nível acima do 1)", "Expedições a fronteiras e covis", "Saques e mercado"] },
-    ...rare.map((k) => ({ k, jobs: [], how: `${itemName(s, k)} é raro: ninguém produz. Serve para treinar moradores, construir e para as missões mais difíceis.`,
-      get: ["Expedições perigosas: ruínas, covis, montanhas", "Missões rank A e S", "Mercado (comerciantes não vendem itens raros)"] })),
-    ...foreign.map((k) => ({ k, jobs: [], how: `${itemName(s, k)} é produzido em outro país (${s.defs.items[k].country}). Sua vila não produz.`,
-      get: ["Comprar no mercado", "Rota comercial com uma vila daquele país", "Presentes de amigos e aliados", "Às vezes em expedições"] })),
   ];
 }
 
@@ -81,14 +75,14 @@ export default function Recursos() {
 
   const eat = (adults.length + (living.length - adults.length) * 0.5) * m.food_per_resident / 24;
   const net = (k: string) => (rate[k]?.h ?? 0) - (k === "food" ? eat : 0) - (k === "ferro" ? rate.armas.h : 0);
-  const cur = list.find((x) => x.k === sel) ?? list[0];
-  const produced = list.filter((x) => x.jobs.length || x.k === "ryo");
-  const others = list.filter((x) => !x.jobs.length && x.k !== "ryo");
+  // só o que a vila consegue produzir sozinha (armas só com Ferraria)
+  const produced = list.filter((x) => (x.jobs.length || x.k === "ryo") && (x.k !== "armas" || m.ferraria > 0));
+  const cur = produced.find((x) => x.k === sel) ?? produced[0];
 
   return (
     <div>
       <h1 className="h1">Recursos</h1>
-      <p className="sub">Quanto a vila produz por hora, quem produz e como conseguir cada recurso. Toque num recurso para ver os detalhes e colocar moradores para trabalhar nele.</p>
+      <p className="sub">Os recursos que a sua vila consegue produzir: quanto rende por hora, quem produz e como conseguir mais. Toque num recurso para ver os detalhes e colocar moradores para trabalhar nele.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {produced.map((x) => {
           const n = net(x.k); const who = rate[x.k]?.who.length ?? 0;
@@ -101,11 +95,6 @@ export default function Recursos() {
           );
         })}
       </div>
-      <details className="mt-2 text-sm"><summary className="cursor-pointer text-stone-400">Outros itens (raros e de outros países)</summary>
-        <div className="mt-2 flex flex-wrap gap-1.5">{others.map((x) => (
-          <button key={x.k} onClick={() => setSel(x.k)} className={`rounded-lg border px-2 py-1 text-xs ${sel === x.k ? "border-red-500 bg-red-950/30" : "border-stone-800"}`}><Item k={x.k} bare s={s} /> <span className="text-stone-500">{fmt(stock(v, x.k))}</span></button>
-        ))}</div>
-      </details>
 
       {cur && (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -117,7 +106,6 @@ export default function Recursos() {
             {cur.k === "food" && eat > (rate.food?.h ?? 0) && <p className="text-sm text-red-400">A vila come mais do que produz! Estoque dura {(() => { const h = v.food / (eat - rate.food.h); return h > 48 ? `${Math.floor(h / 24)} dia(s)` : `${Math.floor(h)} hora(s)`; })()}.</p>}
             {cur.k === "armas" && <p className="text-xs text-amber-300">Ferro em estoque: {fmt(stock(v, "ferro"))} — sem ferro os ferreiros param.</p>}
             {cur.k === "ryo" && <Link href="/" className="btn-ghost btn-sm">Ajustar imposto na Vila</Link>}
-            {cur.k !== "ryo" && !cur.jobs.length && <div className="flex gap-2"><Link href="/mercado/" className="btn-ghost btn-sm">Mercado</Link><Link href="/expedicoes/" className="btn-ghost btn-sm">Expedições</Link></div>}
           </div>
           {cur.jobs.length > 0 && (
             <div className="panel space-y-2">
