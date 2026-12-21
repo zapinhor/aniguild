@@ -1,60 +1,18 @@
 @import "tailwindcss";
 :root { color-scheme: dark; }
-body { @apply bg-zinc-950 text-zinc-100 antialiased; }
+body { @apply bg-stone-950 text-stone-100 antialiased; }
 @layer components {
-.btn { @apply rounded-xl bg-fuchsia-600 px-4 py-2 font-semibold transition hover:bg-fuchsia-500 disabled:cursor-not-allowed disabled:opacity-40; }
-.btn-ghost { @apply rounded-xl border border-zinc-700 px-4 py-2 transition hover:bg-zinc-800 disabled:opacity-40; }
-.panel { @apply rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4; }
-.input { @apply w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 outline-none focus:border-fuchsia-500; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2 font-semibold transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-40; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-stone-700 px-4 py-2 transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40; }
+.btn-sm { @apply px-3 py-1 text-sm; }
+.panel { @apply rounded-2xl border border-stone-800 bg-stone-900/60 p-4; }
+.input { @apply w-full rounded-xl border border-stone-700 bg-stone-900 px-3 py-2 outline-none focus:border-red-500; }
 .h1 { @apply mb-1 text-2xl font-black; }
-.sub { @apply mb-5 text-sm text-zinc-400; }
+.sub { @apply mb-5 text-sm text-stone-400; }
+.chip { @apply rounded-full border border-stone-700 px-3 py-1 text-xs text-stone-400; }
+.chip-on { @apply border-red-500 bg-red-950/60 text-red-100; }
 }
-
-/* ===== Pacotes e abertura ===== */
-.gem{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.shard{clip-path:polygon(50% 0,92% 34%,74% 100%,26% 100%,8% 34%)}
-.facet{clip-path:polygon(50% 0,92% 34%,50% 46%,8% 34%)}
-.card-shine{background-size:200% 200% !important;animation:ag-sheen 4s linear infinite}
-@keyframes ag-sheen{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-@keyframes ag-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes ag-quake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-3px,1px) rotate(-3deg)}40%{transform:translate(3px,-1px) rotate(3deg)}60%{transform:translate(-2px,2px) rotate(-2deg)}80%{transform:translate(2px,-2px) rotate(2deg)}}
-@keyframes ag-converge{to{transform:translate(var(--tx),0) scale(.35);opacity:0}}
-@keyframes ag-portal{0%{transform:scale(.05,.02);opacity:0}35%{transform:scale(.08,1);opacity:1}100%{transform:scale(1,1);opacity:1}}
-@keyframes ag-out{0%{transform:translate(var(--fx),var(--fy)) scale(.2);opacity:0}100%{transform:translate(0,0) scale(1);opacity:1}}
-@keyframes ag-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
-@keyframes ag-ring{0%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}75%,100%{transform:rotate(0)}}
-.ag-float{animation:ag-float 3s ease-in-out infinite}
-.ag-quake{animation:ag-quake .22s linear infinite}
-.ag-converge{animation:ag-converge .65s ease-in forwards}
-.ag-portal{animation:ag-portal .9s cubic-bezier(.2,.8,.2,1) forwards}
-.ag-out{animation:ag-out .55s cubic-bezier(.2,.9,.3,1.15) both}
-.ag-pop{animation:ag-pop .5s ease-out both}
-.ag-ring{animation:ag-ring .9s ease-in-out}
-.ag-spin{animation:ag-spin 2.4s linear infinite}
-.card-back{background:repeating-linear-gradient(45deg,#18181b 0 10px,#1f1f24 10px 20px)}
-@keyframes ag-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-@keyframes ag-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) scale(1.03)}40%{transform:rotate(4deg) scale(1.05)}60%{transform:rotate(-5deg) scale(1.07)}80%{transform:rotate(5deg) scale(1.08)}}
-@keyframes ag-lid{to{transform:translate(-90px,-220px) rotate(-38deg);opacity:0}}
-@keyframes ag-sink{to{transform:translateY(120px) scale(.9);opacity:0}}
-@keyframes ag-burst{from{transform:scale(.2);opacity:1}to{transform:scale(2.8);opacity:0}}
-@keyframes ag-deal{from{transform:translateY(-160px) scale(.6) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
-@keyframes ag-spin{to{transform:rotate(360deg)}}
-@keyframes ag-pulse{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes ag-flash{from{opacity:.7}to{opacity:0}}
-@keyframes ag-fade{from{opacity:0}to{opacity:1}}
-.ag-bob{animation:ag-bob 2.6s ease-in-out infinite}
-.ag-shake{animation:ag-shake .9s ease-in-out}
-.ag-lid{animation:ag-lid .6s cubic-bezier(.3,.7,.4,1) forwards}
-.ag-sink{animation:ag-sink .6s ease-in forwards}
-.ag-burst{animation:ag-burst .7s ease-out forwards}
-.ag-deal{animation:ag-deal .55s cubic-bezier(.2,.9,.3,1.15) both}
-.ag-rays{animation:ag-spin 6s linear infinite}
-.ag-glow{animation:ag-pulse 1.6s ease-in-out infinite}
-.ag-flash{animation:ag-flash .8s ease-out forwards}
-.ag-fade{animation:ag-fade .25s ease-out both}
-.ag-flip{transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
-.ag-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-@media (prefers-reduced-motion: reduce){
-  .card-shine,.ag-float,.ag-quake,.ag-converge,.ag-portal,.ag-out,.ag-pop,.ag-ring,.ag-spin,.ag-bob,.ag-shake,.ag-lid,.ag-sink,.ag-burst,.ag-deal,.ag-rays,.ag-glow,.ag-flash,.ag-fade{animation:none}
-  .ag-flip{transition:none}
-}
+@keyframes kv-pop { 0% { transform: translateY(8px) scale(.97); opacity: 0 } 100% { transform: none; opacity: 1 } }
+.kv-pop { animation: kv-pop .25s ease-out both; }
+@keyframes kv-pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+.kv-pulse { animation: kv-pulse 1.6s ease-in-out infinite; }

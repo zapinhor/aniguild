@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { useGame } from "@/components/GameProvider";
+import { useGame } from "@/components/Game";
 
 export default function Login() {
   const [mode, setMode] = useState<"entrar" | "criar">("entrar");
@@ -29,16 +29,16 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,#4a1d6b_0%,#09090b_60%)] p-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm space-y-4 bg-zinc-950/80">
+    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,#451a1a_0%,#0c0a09_60%)] p-4">
+      <form onSubmit={submit} className="panel w-full max-w-sm space-y-4 bg-stone-950/80">
         <div className="text-center">
-          <h1 className="text-4xl font-black">Ani<span className="text-fuchsia-400">Guild</span></h1>
-          <p className="mt-1 text-sm text-zinc-400">Monte seu time, mande em arcos e derrube chefes com a sua guilda.</p>
+          <h1 className="text-4xl font-black">Kage<span className="text-red-500">Village</span></h1>
+          <p className="mt-1 text-sm text-stone-400">Funde uma vila ninja, case seus moradores e passe a linhagem adiante. O povo decide se você continua Kage.</p>
         </div>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-900 p-1 text-sm">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-900 p-1 text-sm">
           {(["entrar", "criar"] as const).map((m) => (
             <button key={m} type="button" onClick={() => setMode(m)}
-              className={`rounded-lg py-2 ${mode === m ? "bg-fuchsia-600" : "text-zinc-400"}`}>
+              className={`rounded-lg py-2 ${mode === m ? "bg-red-700" : "text-stone-400"}`}>
               {m === "entrar" ? "Entrar" : "Criar conta"}
             </button>
           ))}
@@ -52,7 +52,7 @@ export default function Login() {
           onChange={(e) => setPassword(e.target.value)} required />
         <button className="btn w-full" disabled={busy}>{busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta"}</button>
         {msg && <p className="text-center text-sm text-amber-300">{msg}</p>}
-        <p className="text-center text-[11px] text-zinc-500">Fan game sem fins lucrativos. Personagens e imagens via AniList.</p>
+        <p className="text-center text-[11px] text-stone-500">Fan game sem fins lucrativos, inspirado em animes ninja.</p>
       </form>
     </div>
   );

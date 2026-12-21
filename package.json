@@ -1,12 +1,11 @@
 {
-  "name": "aniguild",
+  "name": "kagevillage",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "seed": "node scripts/seed-characters.mjs"
+    "start": "next start"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",

@@ -1,0 +1,58 @@
+"use client";
+import { useGame } from "@/components/Game";
+import { Icon } from "@/components/Icon";
+import { Res } from "@/components/ui";
+import { BUILD_DESC, BUILD_LABEL, KAGE_TITLES, age, until } from "@/lib/kv";
+
+const ORDER = ["torre", "casa", "fazenda", "templo", "academia", "hospital", "delegacia"];
+
+export default function Construcoes() {
+  const { state, act, now } = useGame();
+  const s = state!;
+  const v = s.village;
+  const torre = s.buildings.torre?.level ?? 1;
+  const builders = s.residents.filter((r) => r.status === "morador" && r.role === "civil" && r.job === "construtor" && age(r) >= 16).length;
+  const busy = Object.values(s.buildings).filter((b) => b.building_until).length;
+
+  return (
+    <div>
+      <h1 className="h1">Construções</h1>
+      <p className="sub">Torre do Kage nível {torre} ({KAGE_TITLES[torre]}). Construtores: {builders} ({busy} em obra). Cada construtor toca uma obra; os livres aceleram.</p>
+      {builders === 0 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">Coloque pelo menos um morador como <b>construtor</b> na aba Moradores.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {ORDER.map((k) => {
+          const d = s.defs.buildings[k]; const b = s.buildings[k]; const lvl = b?.level ?? 0;
+          const n = k === "casa" ? 1 : lvl + 1;
+          const cost = { wood: d.wood * n, stone: d.stone * n, ryo: d.ryo * n };
+          const locked = d.torre > torre;
+          const max = lvl >= d.max;
+          const building = b?.building_until;
+          return (
+            <div key={k} className={`panel space-y-2 ${locked ? "opacity-50" : ""}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-bold">{BUILD_LABEL[k]}</div>
+                  <div className="text-xs text-stone-500">{k === "casa" ? `${lvl} casa(s) · ${lvl * (s.config.house_capacity ?? 10)} vagas` : `nível ${lvl}/${d.max}`}</div>
+                </div>
+                {building && <span className="flex items-center gap-1 rounded-full bg-amber-950 px-2 py-0.5 text-xs text-amber-300"><Icon name="clock" size={13} />{until(building, now)}</span>}
+              </div>
+              <p className="text-xs text-stone-400">{BUILD_DESC[k]}</p>
+              {locked ? <p className="text-xs text-stone-500">Precisa da Torre do Kage nível {d.torre}.</p> : max ? <p className="text-xs text-emerald-400">Nível máximo.</p> : (
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  {cost.wood > 0 && <Res k="wood" v={v.wood} need={cost.wood} />}
+                  {cost.stone > 0 && <Res k="stone" v={v.stone} need={cost.stone} />}
+                  {cost.ryo > 0 && <Res k="ryo" v={v.ryo} need={cost.ryo} />}
+                  <span className="text-xs text-stone-500">~{(d.hours * n).toFixed(0)}h base</span>
+                  <button className="btn btn-sm ml-auto" disabled={!!building || builders === 0}
+                    onClick={() => act("kv_build", { p_kind: k }, `Obra iniciada: ${BUILD_LABEL[k]}.`)}>
+                    {k === "casa" ? "Construir" : lvl === 0 ? "Construir" : "Melhorar"}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
