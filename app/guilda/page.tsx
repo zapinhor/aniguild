@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useGame } from "@/components/GameProvider";
 import { rpc, supabase } from "@/lib/supabase";
 import { fmt, timeLeft } from "@/lib/game";
+import { Icon, Stat } from "@/components/Icon";
 
 type Guild = { id: string; name: string; tag: string; owner_id: string };
 type Raid = {
@@ -101,7 +102,7 @@ export default function Guilda() {
             <div className="relative w-36 shrink-0 self-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {raid.boss.image_url ? <img src={raid.boss.image_url} alt={raid.boss.name}
-                className={`w-full rounded-xl ring-2 ring-rose-500 ${raid.defeated_at ? "grayscale" : ""} ${hit ? "animate-[shake_.4s]" : ""}`} /> : <div className="grid aspect-[3/4] place-items-center rounded-xl bg-rose-950 text-5xl ring-2 ring-rose-500">👹</div>}
+                className={`w-full rounded-xl ring-2 ring-rose-500 ${raid.defeated_at ? "grayscale" : ""} ${hit ? "animate-[shake_.4s]" : ""}`} /> : <div className="grid aspect-[3/4] place-items-center rounded-xl bg-rose-950 text-rose-300 ring-2 ring-rose-500"><Icon name="chefe" size={64} strokeWidth={1.5} /></div>}
               {hit && <span className="absolute inset-x-0 top-1/3 text-center text-3xl font-black text-rose-400 drop-shadow animate-[pop_1.2s_ease_forwards]">-{fmt(hit)}</span>}
             </div>
             <div className="flex-1 space-y-2">
@@ -111,7 +112,7 @@ export default function Guilda() {
               <div className="h-4 overflow-hidden rounded-full bg-zinc-800">
                 <div className="h-full bg-gradient-to-r from-rose-600 to-orange-400 transition-all duration-700" style={{ width: `${pct}%` }} />
               </div>
-              <p className="text-sm">❤️ {fmt(raid.hp)} / {fmt(raid.max_hp)}</p>
+              <p className="text-sm"><Stat icon="vida" className="text-rose-300">{fmt(raid.hp)} / {fmt(raid.max_hp)}</Stat></p>
               {raid.defeated_at ? <p className="font-bold text-emerald-300">Derrotado! Toda a guilda recebeu 2.500 moedas. Novo chefe na segunda.</p> : (
                 <button className="btn bg-rose-600 hover:bg-rose-500" disabled={!canAttack} onClick={attack}>
                   {canAttack ? `Atacar (≈ ${fmt((state?.team_power ?? 0) * 10 + 50)} de dano)` : `Time descansando · ${timeLeft(raid.next_attack_at!)}`}

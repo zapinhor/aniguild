@@ -4,6 +4,7 @@ import { useGame } from "@/components/GameProvider";
 import { CharCard } from "@/components/CharCard";
 import { rpc, supabase } from "@/lib/supabase";
 import { fmt, type Rarity } from "@/lib/game";
+import { Stat } from "@/components/Icon";
 
 type Friend = {
   id: string; username: string; status: "pending" | "accepted"; incoming: boolean; team_power: number; loan_available: boolean;
@@ -83,7 +84,7 @@ export default function Amigos() {
                 </div>
                 <div className="flex flex-1 flex-col">
                   <p className="font-bold">{f.username}</p>
-                  <p className="text-sm text-zinc-400">Time ⚡ {fmt(f.team_power)}</p>
+                  <p className="text-sm text-zinc-400">Time <Stat icon="poder">{fmt(f.team_power)}</Stat></p>
                   <p className="mt-1 text-xs text-zinc-500">{f.loan_available ? "Empréstimo disponível nos Arcos" : "Já emprestado hoje"}</p>
                   <button className="mt-auto self-start text-xs text-rose-400 hover:underline" onClick={() => remove(f)}>Remover</button>
                 </div>

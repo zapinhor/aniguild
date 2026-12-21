@@ -1,5 +1,6 @@
 "use client";
 import { RARITY, charPower, type Character } from "@/lib/game";
+import { Stat } from "@/components/Icon";
 
 type Props = {
   c: Character & { level?: number; shards?: number };
@@ -13,11 +14,10 @@ type Props = {
 export function CharCard({ c, onClick, selected, dim, badge, isNew }: Props) {
   const r = RARITY[c.rarity];
   const level = c.level ?? 1;
+  const Tag = onClick ? "button" : "div";
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick}
+    <Tag
+      {...(onClick ? { type: "button" as const, onClick } : {})}
       className={`group relative flex flex-col overflow-hidden rounded-xl bg-zinc-900 text-left ring-2 transition
         ${r.ring} ${selected ? "scale-[0.97] ring-4 ring-emerald-400" : ""} ${dim ? "opacity-40" : ""}
         ${onClick ? "hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40" : "cursor-default"}`}
@@ -39,10 +39,10 @@ export function CharCard({ c, onClick, selected, dim, badge, isNew }: Props) {
         <span className="line-clamp-1 text-sm font-semibold">{c.name}</span>
         <span className="line-clamp-1 text-[11px] text-zinc-400">{c.anime_title ?? "—"}</span>
         <span className="mt-auto text-[11px] text-zinc-300">
-          Nv {level} · ⚡ {charPower(c.base_power, level)}
-          {c.shards ? ` · 💠 ${c.shards}` : ""}
+          Nv {level} · <Stat icon="poder">{charPower(c.base_power, level)}</Stat>
+          {c.shards ? <> · <Stat icon="fragmento" className="text-sky-300">{c.shards}</Stat></> : null}
         </span>
       </div>
-    </button>
+    </Tag>
   );
 }

@@ -10,7 +10,8 @@ Personagens e imagens vêm da [AniList](https://anilist.co) (API GraphQL públic
 |---|---|
 | **Renda idle** | Seu time de até 5 personagens gera `poder × 2 + 20` moedas por hora, acumulando até 12h. |
 | **Sinergia** | Cada aliado extra do mesmo anime no time dá +10% de poder para o grupo daquele anime. |
-| **Invocação** | 1 grátis por dia; depois 🪙 100 (ou 🪙 900 por 10, com a última carta no mínimo Rara). Chances: Lendário 2%, Épico 8%, Raro 30%, Comum 60%. |
+| **Invocação simples** | 1 grátis por dia; depois 100 moedas. Chances: Lendário 2%, Épico 8%, Raro 30%, Comum 60%. |
+| **Pacotes de 5** | Aventureiro (450): chances normais, 5ª carta Rara ou melhor. Herói (1.200): L 5%, E 20%, R 45%, C 30%, 5ª carta Épica ou melhor. Lenda (3.500): L 12%, E 33%, R 55%, sem Comuns, 5ª carta Épica ou melhor. A abertura tem animação: o pacote brilha na cor da melhor carta, rasga, e as cartas caem viradas da pior para a melhor. |
 | **Raridade** | Vem dos favoritos na AniList: 10 mil+ Lendário, 2,5 mil+ Épico, 500+ Raro (50+ para entrar no catálogo). |
 | **Nível** | Repetidos viram 💠 fragmentos. Do nível N para N+1 custa N×3 fragmentos; cada nível dá +25% de poder (máx. 10). |
 | **Arcos** | Até 3 personagens fora do time em uma missão de 1h a 12h. Recompensa = poder × multiplicador do arco. Até 3 arcos ao mesmo tempo. |

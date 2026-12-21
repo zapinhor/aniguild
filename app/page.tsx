@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "@/components/GameProvider";
 import { rpc, supabase } from "@/lib/supabase";
 import { fmt } from "@/lib/game";
+import { Icon, Stat } from "@/components/Icon";
 
 type FeedItem = { id: number; message: string; created_at: string };
 
@@ -34,7 +35,7 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wider text-fuchsia-300">Renda do time</p>
-            <p className="text-3xl font-black">🪙 {fmt(state.idle_pending)}</p>
+            <p className="flex items-center gap-2 text-3xl font-black"><Icon name="moeda" size={30} className="text-amber-300" />{fmt(state.idle_pending)}</p>
             <p className="text-sm text-zinc-400">{fmt(state.idle_rate)} moedas por hora</p>
           </div>
           <button className="btn" disabled={state.idle_pending < 1}
@@ -50,24 +51,24 @@ export default function Home() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Link href="/invocar" className="panel hover:border-fuchsia-600">
-          <p className="text-2xl">✨</p>
+          <Tile icon="invocar" />
           <p className="font-bold">Invocar</p>
-          <p className="text-sm text-zinc-400">{state.free_summon ? "Invocação grátis disponível!" : "100 moedas por invocação"}</p>
+          <p className="text-sm text-zinc-400">{state.free_summon ? "Invocação grátis disponível!" : "Pacotes de 5 a partir de 450 moedas"}</p>
         </Link>
         <Link href="/time" className="panel hover:border-fuchsia-600">
-          <p className="text-2xl">⚔️</p>
-          <p className="font-bold">Time · ⚡ {fmt(state.team_power)}</p>
+          <Tile icon="time" />
+          <p className="font-bold">Time · <Stat icon="poder">{fmt(state.team_power)}</Stat></p>
           <p className="text-sm text-zinc-400">Mesmo anime no time = sinergia</p>
         </Link>
         <Link href="/colecao" className="panel hover:border-fuchsia-600">
-          <p className="text-2xl">📚</p>
+          <Tile icon="colecao" />
           <p className="font-bold">{fmt(state.collection)} personagens</p>
           <p className="text-sm text-zinc-400">Repetidos viram fragmentos</p>
         </Link>
       </div>
 
       <section className="panel">
-        <h2 className="mb-3 font-bold">📰 O que está rolando</h2>
+        <h2 className="mb-3 flex items-center gap-2 font-bold"><Icon name="feed" className="text-fuchsia-300" />O que está rolando</h2>
         {feed.length === 0 ? <p className="text-sm text-zinc-500">Nada ainda. Seja o primeiro a invocar um Lendário!</p> : (
           <ul className="space-y-2 text-sm">
             {feed.map((f) => (
@@ -80,5 +81,13 @@ export default function Home() {
         )}
       </section>
     </div>
+  );
+}
+
+function Tile({ icon }: { icon: "invocar" | "time" | "colecao" }) {
+  return (
+    <span className="mb-2 grid size-10 place-items-center rounded-xl bg-fuchsia-500/15 text-fuchsia-300">
+      <Icon name={icon} size={22} />
+    </span>
   );
 }

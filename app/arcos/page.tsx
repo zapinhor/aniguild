@@ -5,6 +5,7 @@ import { CharCard } from "@/components/CharCard";
 import { useOwned } from "@/lib/useOwned";
 import { rpc, supabase } from "@/lib/supabase";
 import { charPower, fmt, timeLeft } from "@/lib/game";
+import { Stat } from "@/components/Icon";
 
 type Arc = { id: string; name: string; description: string; duration_minutes: number; coins_per_power: number; min_power: number };
 type Exp = { id: string; arc_id: string; character_ids: number[]; power: number; reward_coins: number; ends_at: string; loan_owner_id: string | null };
@@ -68,9 +69,9 @@ export default function Arcos() {
               <div key={e.id} className="panel flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{arcs.find((a) => a.id === e.arc_id)?.name}</p>
-                  <p className="truncate text-sm text-zinc-400">{e.character_ids.map(name).join(", ")}{e.loan_owner_id ? " + emprestado" : ""} · ⚡ {e.power}</p>
+                  <p className="truncate text-sm text-zinc-400">{e.character_ids.map(name).join(", ")}{e.loan_owner_id ? " + emprestado" : ""} · <Stat icon="poder">{e.power}</Stat></p>
                 </div>
-                <span className="text-sm">🪙 {fmt(e.reward_coins)}</span>
+                <Stat icon="moeda" className="text-sm text-amber-300">{fmt(e.reward_coins)}</Stat>
                 <button className="btn" disabled={!done} onClick={() => claim(e)}>{done ? "Coletar" : timeLeft(e.ends_at)}</button>
               </div>
             );
@@ -85,8 +86,8 @@ export default function Arcos() {
             <p className="font-bold">{a.name}</p>
             <p className="text-sm text-zinc-400">{a.description}</p>
             <p className="mt-2 text-xs text-zinc-300">
-              ⏱ {a.duration_minutes >= 60 ? `${a.duration_minutes / 60}h` : `${a.duration_minutes}min`} · 🪙 {a.coins_per_power}× poder
-              {a.min_power ? ` · requer ⚡ ${a.min_power}` : ""}
+              <Stat icon="tempo">{a.duration_minutes >= 60 ? `${a.duration_minutes / 60}h` : `${a.duration_minutes}min`}</Stat> · <Stat icon="moeda">{a.coins_per_power}× poder</Stat>
+              {a.min_power ? <> · requer <Stat icon="poder">{a.min_power}</Stat></> : null}
             </p>
           </button>
         ))}
@@ -96,14 +97,14 @@ export default function Arcos() {
         <section className="panel mt-5 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-bold">Equipe para {arc.name}</h2>
-            <span className={`text-sm ${power >= arc.min_power ? "text-emerald-300" : "text-rose-300"}`}>⚡ {power} / {arc.min_power}</span>
-            <span className="text-sm text-zinc-400">Recompensa: 🪙 {fmt(Math.floor(power * arc.coins_per_power))}</span>
+            <span className={`text-sm ${power >= arc.min_power ? "text-emerald-300" : "text-rose-300"}`}><Stat icon="poder">{power} / {arc.min_power}</Stat></span>
+            <span className="text-sm text-zinc-400">Recompensa: <Stat icon="moeda">{fmt(Math.floor(power * arc.coins_per_power))}</Stat></span>
             <button className="btn ml-auto" disabled={pick.length === 0 || power < arc.min_power} onClick={start}>Partir</button>
           </div>
           {friends.length > 0 && (
             <select className="input max-w-sm" value={loan} onChange={(e) => setLoan(e.target.value)}>
               <option value="">Sem empréstimo de amigo</option>
-              {friends.map((f) => <option key={f.id} value={f.id}>{f.username}: {f.showcase!.name} (⚡ {f.showcase!.power})</option>)}
+              {friends.map((f) => <option key={f.id} value={f.id}>{f.username}: {f.showcase!.name} (poder {f.showcase!.power})</option>)}
             </select>
           )}
           {free.length === 0 ? <p className="text-sm text-zinc-400">Todos os seus personagens estão no time ou em arcos. Invoque mais!</p> : (

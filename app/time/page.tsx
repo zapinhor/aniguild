@@ -5,6 +5,7 @@ import { CharCard } from "@/components/CharCard";
 import { useOwned } from "@/lib/useOwned";
 import { rpc } from "@/lib/supabase";
 import { fmt, teamPower } from "@/lib/game";
+import { Stat } from "@/components/Icon";
 
 export default function Time() {
   const { act } = useGame();
@@ -22,7 +23,7 @@ export default function Time() {
     setPick((p) => p.includes(id) ? p.filter((x) => x !== id) : p.length >= 5 ? p : [...p, id]);
   }
   async function save() {
-    const r = await act(() => rpc<number>("set_team", { p_characters: pick }), (pw) => `Time salvo! Poder ⚡ ${fmt(pw)}. A renda acumulada foi coletada antes da troca.`);
+    const r = await act(() => rpc<number>("set_team", { p_characters: pick }), (pw) => `Time salvo! Poder ${fmt(pw)}. A renda acumulada foi coletada antes da troca.`);
     if (r !== undefined) reload();
   }
 
@@ -36,8 +37,8 @@ export default function Time() {
 
       <section className="panel mb-5">
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <p className="text-lg font-bold">⚡ {fmt(total)}</p>
-          <p className="text-sm text-zinc-400">Renda: 🪙 {fmt(total * 2 + 20)}/h</p>
+          <p className="text-lg font-bold"><Stat icon="poder" className="text-fuchsia-300">{fmt(total)}</Stat></p>
+          <p className="text-sm text-zinc-400">Renda: <Stat icon="moeda" className="text-amber-300">{fmt(total * 2 + 20)}/h</Stat></p>
           {synergies.map((s) => (
             <span key={s.anime} className="rounded-full bg-emerald-600/20 px-3 py-1 text-xs text-emerald-300">
               {s.anime} ×{s.count} · +{Math.round(s.bonus * 100)}%

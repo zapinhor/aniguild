@@ -9,3 +9,34 @@ body { @apply bg-zinc-950 text-zinc-100 antialiased; }
 .h1 { @apply mb-1 text-2xl font-black; }
 .sub { @apply mb-5 text-sm text-zinc-400; }
 }
+
+/* ===== Pacotes e abertura ===== */
+.pack-edge{clip-path:polygon(0 3%,4% 0,8% 3%,12% 0,16% 3%,20% 0,24% 3%,28% 0,32% 3%,36% 0,40% 3%,44% 0,48% 3%,52% 0,56% 3%,60% 0,64% 3%,68% 0,72% 3%,76% 0,80% 3%,84% 0,88% 3%,92% 0,96% 3%,100% 0,100% 97%,96% 100%,92% 97%,88% 100%,84% 97%,80% 100%,76% 97%,72% 100%,68% 97%,64% 100%,60% 97%,56% 100%,52% 97%,48% 100%,44% 97%,40% 100%,36% 97%,32% 100%,28% 97%,24% 100%,20% 97%,16% 100%,12% 97%,8% 100%,4% 97%,0 100%)}
+.pack-sheen{background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.07) 22px 26px)}
+.card-back{background:repeating-linear-gradient(45deg,#18181b 0 10px,#1f1f24 10px 20px)}
+@keyframes ag-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes ag-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) scale(1.03)}40%{transform:rotate(4deg) scale(1.05)}60%{transform:rotate(-5deg) scale(1.07)}80%{transform:rotate(5deg) scale(1.08)}}
+@keyframes ag-lid{to{transform:translate(-90px,-220px) rotate(-38deg);opacity:0}}
+@keyframes ag-sink{to{transform:translateY(120px) scale(.9);opacity:0}}
+@keyframes ag-burst{from{transform:scale(.2);opacity:1}to{transform:scale(2.8);opacity:0}}
+@keyframes ag-deal{from{transform:translateY(-160px) scale(.6) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes ag-spin{to{transform:rotate(360deg)}}
+@keyframes ag-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes ag-flash{from{opacity:.7}to{opacity:0}}
+@keyframes ag-fade{from{opacity:0}to{opacity:1}}
+.ag-bob{animation:ag-bob 2.6s ease-in-out infinite}
+.ag-shake{animation:ag-shake .9s ease-in-out}
+.ag-lid{animation:ag-lid .6s cubic-bezier(.3,.7,.4,1) forwards}
+.ag-sink{animation:ag-sink .6s ease-in forwards}
+.ag-burst{animation:ag-burst .7s ease-out forwards}
+.ag-deal{animation:ag-deal .55s cubic-bezier(.2,.9,.3,1.15) both}
+.ag-rays{animation:ag-spin 6s linear infinite}
+.ag-glow{animation:ag-pulse 1.6s ease-in-out infinite}
+.ag-flash{animation:ag-flash .8s ease-out forwards}
+.ag-fade{animation:ag-fade .25s ease-out both}
+.ag-flip{transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.ag-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+@media (prefers-reduced-motion: reduce){
+  .ag-bob,.ag-shake,.ag-lid,.ag-sink,.ag-burst,.ag-deal,.ag-rays,.ag-glow,.ag-flash,.ag-fade{animation:none}
+  .ag-flip{transition:none}
+}

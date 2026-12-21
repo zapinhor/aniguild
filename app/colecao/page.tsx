@@ -5,6 +5,7 @@ import { CharCard } from "@/components/CharCard";
 import { useOwned } from "@/lib/useOwned";
 import { rpc } from "@/lib/supabase";
 import { RARITY, charPower, type Owned, type Rarity } from "@/lib/game";
+import { Icon, Stat } from "@/components/Icon";
 
 export default function Colecao() {
   const { state, act } = useGame();
@@ -67,12 +68,12 @@ export default function Colecao() {
           <div className="panel w-full max-w-sm space-y-3 bg-zinc-950" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto w-40"><CharCard c={open} /></div>
             <p className="text-center text-sm text-zinc-400">
-              {RARITY[open.rarity].label} · Nível {open.level} · ⚡ {charPower(open.base_power, open.level)} · 💠 {open.shards}
+              {RARITY[open.rarity].label} · Nível {open.level} · <Stat icon="poder">{charPower(open.base_power, open.level)}</Stat> · <Stat icon="fragmento">{open.shards}</Stat>
             </p>
             {open.level < 10 ? (
               <button className="btn w-full" disabled={open.shards < open.level * 3} onClick={() => levelUp(open)}>
-                Subir para nível {open.level + 1} · 💠 {open.level * 3}
-                <span className="block text-xs font-normal opacity-80">⚡ {charPower(open.base_power, open.level)} → {charPower(open.base_power, open.level + 1)}</span>
+                <Icon name="subir" size={16} className="mr-1 align-[-3px]" />Subir para nível {open.level + 1} · <Stat icon="fragmento">{open.level * 3}</Stat>
+                <span className="block text-xs font-normal opacity-80"><Stat icon="poder">{charPower(open.base_power, open.level)} → {charPower(open.base_power, open.level + 1)}</Stat></span>
               </button>
             ) : <p className="text-center text-amber-300">Nível máximo!</p>}
             <button className="btn-ghost w-full" onClick={() => showcase(open)}>Colocar na vitrine</button>

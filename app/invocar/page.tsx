@@ -1,24 +1,33 @@
 "use client";
 import { useState } from "react";
 import { useGame } from "@/components/GameProvider";
-import { CharCard } from "@/components/CharCard";
+import { PackArt } from "@/components/PackArt";
+import { PackOpening, type Pulled } from "@/components/PackOpening";
+import { Icon, Stat } from "@/components/Icon";
 import { rpc } from "@/lib/supabase";
-import { RARITY, fmt, type Character } from "@/lib/game";
+import { RARITY, fmt } from "@/lib/game";
+import { PACKS, RARITY_COLOR, type Pack } from "@/lib/packs";
 
-type Pulled = Character & { new: boolean; shards: number };
 type SummonResult = { cost: number; cards: Pulled[] };
-
-const RATES: [keyof typeof RARITY, string][] = [["L", "2%"], ["E", "8%"], ["R", "30%"], ["C", "60%"]];
+const ORDER = ["L", "E", "R", "C"] as const;
 
 export default function Invocar() {
   const { state, act } = useGame();
-  const [cards, setCards] = useState<Pulled[]>([]);
+  const [opening, setOpening] = useState<{ pack: Pack | null; cards: Pulled[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const coins = state?.coins ?? 0;
 
-  async function summon(n: 1 | 10) {
+  async function summonOne() {
     setBusy(true);
-    const r = await act(() => rpc<SummonResult>("summon", { p_count: n }));
-    if (r) setCards(r.cards.map((c) => ({ ...c, base_power: { C: 10, R: 25, E: 60, L: 150 }[c.rarity], anime_id: null })));
+    const r = await act(() => rpc<SummonResult>("summon", { p_count: 1 }));
+    if (r) setOpening({ pack: null, cards: r.cards });
+    setBusy(false);
+  }
+
+  async function buy(pack: Pack) {
+    setBusy(true);
+    const r = await act(() => rpc<SummonResult>("open_pack", { p_pack: pack.id }));
+    if (r) setOpening({ pack, cards: r.cards });
     setBusy(false);
   }
 
@@ -26,32 +35,50 @@ export default function Invocar() {
   return (
     <div>
       <h1 className="h1">Invocar</h1>
-      <p className="sub">Personagens mais favoritados na AniList são mais raros. Repetidos viram 💠 fragmentos para subir de nível.</p>
+      <p className="sub">
+        Personagens mais favoritados na AniList são mais raros. Repetidos viram <Stat icon="fragmento" className="text-sky-300">fragmentos</Stat> para subir de nível.
+      </p>
 
-      <div className="panel mb-5 flex flex-wrap items-center gap-3">
-        <button className="btn" disabled={busy} onClick={() => summon(1)}>
-          {free ? "Invocar 1 (grátis hoje)" : "Invocar 1 · 🪙 100"}
-        </button>
-        <button className="btn bg-amber-500 text-zinc-950 hover:bg-amber-400" disabled={busy || (state?.coins ?? 0) < 900} onClick={() => summon(10)}>
-          Invocar 10 · 🪙 900
-        </button>
-        <span className="text-sm text-zinc-400">Você tem 🪙 {fmt(state?.coins ?? 0)}</span>
-        <div className="ml-auto flex gap-3 text-xs">
-          {RATES.map(([r, p]) => <span key={r} className={RARITY[r].text}>{RARITY[r].label} {p}</span>)}
+      <section className="panel mb-6 flex flex-wrap items-center gap-4">
+        <span className="grid size-11 place-items-center rounded-xl bg-fuchsia-500/15 text-fuchsia-300"><Icon name="invocar" size={24} /></span>
+        <div className="mr-auto">
+          <p className="font-bold">Invocação simples</p>
+          <p className="text-sm text-zinc-400">1 personagem · 1 grátis por dia, depois 100 moedas</p>
         </div>
-      </div>
-      <p className="mb-4 text-xs text-zinc-500">No pacote de 10, a última carta é no mínimo Rara.</p>
+        <button className="btn" disabled={busy || (!free && coins < 100)} onClick={summonOne}>
+          {free ? "Invocar grátis" : <Stat icon="moeda">Invocar · 100</Stat>}
+        </button>
+      </section>
 
-      {cards.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {cards.map((c, i) => (
-            <div key={i} className="animate-[fadeIn_.4s_ease_both]" style={{ animationDelay: `${i * 90}ms` }}>
-              <CharCard c={c} isNew={c.new} badge={c.new ? undefined : `+${c.shards} 💠`} />
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Icon name="pacote" className="text-fuchsia-300" />Pacotes de 5 personagens</h2>
+      <div className="grid gap-4 md:grid-cols-3">
+        {PACKS.map((p) => (
+          <div key={p.id} className="panel flex flex-col gap-4">
+            <button type="button" className="mx-auto transition hover:-translate-y-1 disabled:opacity-60" disabled={busy || coins < p.price}
+              onClick={() => buy(p)} aria-label={`Comprar e abrir o Pacote ${p.name}`}>
+              <PackArt pack={p} className="w-36" />
+            </button>
+            <div className="flex items-baseline justify-between">
+              <span className="font-bold">Pacote {p.name}</span>
+              <Stat icon="moeda" className="font-bold text-amber-300">{fmt(p.price)}</Stat>
             </div>
-          ))}
-        </div>
-      )}
-      <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}`}</style>
+            <div>
+              <div className="flex h-2 overflow-hidden rounded-full bg-zinc-800">
+                {ORDER.map((r) => <div key={r} style={{ width: `${p.odds[r]}%`, background: RARITY_COLOR[r] }} />)}
+              </div>
+              <div className="mt-2 grid grid-cols-4 gap-1 text-[11px] text-zinc-400">
+                {ORDER.map((r) => <span key={r}><span className={`block font-semibold ${RARITY[r].text}`}>{RARITY[r].label}</span>{p.odds[r]}%</span>)}
+              </div>
+            </div>
+            <p className="rounded-lg bg-zinc-800/60 px-3 py-2 text-sm text-zinc-300">{p.rule}</p>
+            <button className="btn mt-auto" disabled={busy || coins < p.price} onClick={() => buy(p)}>
+              {coins < p.price ? `Faltam ${fmt(p.price - coins)} moedas` : "Abrir pacote"}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {opening && <PackOpening pack={opening.pack} cards={opening.cards} onClose={() => setOpening(null)} />}
     </div>
   );
 }
