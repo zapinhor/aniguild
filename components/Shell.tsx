@@ -7,6 +7,7 @@ import { useGame } from "./Game";
 import { Found } from "./Found";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 import { Tutorial, restartTutorial } from "./Tutorial";
 import { useRpc } from "./useRpc";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
@@ -57,7 +58,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen pb-20 md:pb-0 md:pl-56">
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-1 border-r border-stone-800 bg-stone-950 p-3 md:flex">
-        <Link href="/" className="mb-3 px-2 pt-2 text-xl font-black tracking-tight">Kage<span className="text-red-500">Village</span></Link>
+        <Link href="/" className="mb-3 px-2 pt-2"><Logo /></Link>
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
           {NAV.map((n, i) => (
             <div key={n.href}>

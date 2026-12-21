@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useGame } from "@/components/Game";
@@ -32,7 +33,7 @@ export default function Login() {
     <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,#451a1a_0%,#0c0a09_60%)] p-4">
       <form onSubmit={submit} className="panel w-full max-w-sm space-y-4 bg-stone-950/80">
         <div className="text-center">
-          <h1 className="text-4xl font-black">Kage<span className="text-red-500">Village</span></h1>
+          <h1><Logo size={52} text="text-4xl" /></h1>
           <p className="mt-1 text-sm text-stone-400">Funde uma vila ninja, case seus moradores e passe a linhagem adiante. O povo decide se você continua Kage.</p>
         </div>
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-900 p-1 text-sm">

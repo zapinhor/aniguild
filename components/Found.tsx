@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Logo } from "./Logo";
 import { useGame } from "./Game";
 import { COUNTRIES, type Country, type Fallen } from "@/lib/kv";
 import { supabase } from "@/lib/supabase";
@@ -24,7 +25,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#451a1a_0%,#0c0a09_55%)] p-4">
       <form onSubmit={go} className="mx-auto max-w-3xl space-y-5 py-6">
         <div className="text-center">
-          <h1 className="text-4xl font-black">Kage<span className="text-red-500">Village</span></h1>
+          <h1><Logo size={52} text="text-4xl" /></h1>
           <p className="mt-1 text-sm text-stone-400">Funde uma vila ninja e faça ela atravessar gerações. Você é o Kage — e o povo julga cada decisão.</p>
         </div>
 
