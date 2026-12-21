@@ -1,5 +1,10 @@
 // Ícones de traço simples (24×24), no lugar de emojis.
 const P: Record<string, React.ReactNode> = {
+  convocar: <><path d="M5 5h12a2 2 0 012 2v10a2 2 0 01-2 2H5" /><path d="M5 5a2 2 0 00-2 2v10a2 2 0 002 2 2 2 0 002-2V7a2 2 0 00-2-2z" /><circle cx="13" cy="12" r="3" /><path d="M13 9v-1M13 16v-1M10 12H9M17 12h-1" /></>,
+  codigo: <><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z" /><path d="M10 6v12" strokeDasharray="2 2" /><path d="M13.5 10.5h4M13.5 13.5h3" /></>,
+  convidar: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M18 8v6M15 11h6" /></>,
+  shuriken: <><path d="M12 2l2 7 8-1-6 4 4 8-8-5-8 5 4-8-6-4 8 1z" /><circle cx="12" cy="12" r="1.6" /></>,
+  kunai: <><path d="M12 2l3 8-3 4-3-4z" /><path d="M12 14v6" /><circle cx="12" cy="21" r="1.2" /></>,
   vila: <><path d="M3 8h18M5 5h14M7 8v12M17 8v12M4 20h16" /><path d="M10 13h4v7h-4z" /></>,
   moradores: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.4" /><path d="M16 14.2c2.8.3 5 2.7 5 5.8" /></>,
   casamentos: <><circle cx="9" cy="14" r="5" /><circle cx="15" cy="14" r="5" /><path d="M10 5l2-2 2 2-2 2z" /></>,

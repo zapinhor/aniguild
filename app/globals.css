@@ -1,13 +1,20 @@
 @import "tailwindcss";
-:root { color-scheme: dark; }
+:root { color-scheme: dark; --font-ninja: "Shojumaru", "Space Grotesk", system-ui, sans-serif; }
 body { @apply bg-stone-950 text-stone-100 antialiased; }
+/* fundo: espirais e shurikens bem apagados, como estampa de tecido ninja */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23fb923c' stroke-width='2'%3E%3Cpath d='M40 40m-14 0a14 14 0 1 0 28 0a10 10 0 1 0-20 0a6 6 0 1 0 12 0a2 2 0 1 0-4 0'/%3E%3Cpath d='M120 116l4 10 10-2-7 7 5 9-9-5-8 6 2-10-9-5 10-1z'/%3E%3C/svg%3E");
+  background-size: 160px 160px; }
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at top, rgba(234,88,12,.10), transparent 55%), radial-gradient(ellipse at bottom right, rgba(185,28,28,.08), transparent 50%); }
 @layer components {
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2 font-semibold transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-40; }
-.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-stone-700 px-4 py-2 transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-orange-600 to-red-700 px-4 py-2 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_2px_10px_rgba(220,38,38,.25)] transition hover:from-orange-500 hover:to-red-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-stone-700 px-4 py-2 transition hover:border-orange-800 hover:bg-stone-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40; }
 .btn-sm { @apply px-3 py-1 text-sm; }
-.panel { @apply rounded-2xl border border-stone-800 bg-stone-900/60 p-4; }
+.panel { @apply rounded-2xl border border-stone-800 bg-stone-900/70 p-4 shadow-[inset_0_1px_0_rgba(251,146,60,.07)]; }
 .input { @apply w-full rounded-xl border border-stone-700 bg-stone-900 px-3 py-2 outline-none focus:border-red-500; }
-.h1 { @apply mb-1 text-2xl font-black; }
+.h1 { @apply mb-1 flex items-center gap-3 text-2xl tracking-wide; font-family: var(--font-ninja); font-weight: 400; }
+.h1::before { content: "忍"; @apply grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-red-700 text-lg text-stone-50 shadow-[0_0_0_2px_#7f1d1d,0_0_14px_rgba(220,38,38,.35)]; font-family: serif; transform: rotate(-4deg); }
 .sub { @apply mb-5 text-sm text-stone-400; }
 .chip { @apply rounded-full border border-stone-700 px-3 py-1 text-xs text-stone-400; }
 .chip-on { @apply border-red-500 bg-red-950/60 text-red-100; }
@@ -18,3 +25,26 @@ body { @apply bg-stone-950 text-stone-100 antialiased; }
 .kv-pulse { animation: kv-pulse 1.6s ease-in-out infinite; }
 @keyframes kv-tut { 0%,100% { box-shadow: 0 0 0 3px #f59e0b, 0 0 18px 4px rgba(245,158,11,.45) } 50% { box-shadow: 0 0 0 3px #fcd34d, 0 0 30px 10px rgba(245,158,11,.7) } }
 .kv-tut-glow { position: relative; z-index: 35; border-radius: 14px; animation: kv-tut 1.3s ease-in-out infinite; }
+
+/* ganhos flutuando no topo */
+@keyframes kv-float { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(-22px); opacity: 0 } }
+.kv-float { animation: kv-float 1.5s ease-out both; }
+@keyframes kv-bump { 0% { transform: scale(1) } 30% { transform: scale(1.15); filter: brightness(1.5) } 100% { transform: scale(1) } }
+.kv-bump { animation: kv-bump .6s ease-out; }
+/* selo da convocação */
+@keyframes kv-spin { to { transform: rotate(360deg) } }
+.kv-seal-spin { animation: kv-spin 1.2s linear infinite; border-top-color: transparent; }
+.kv-seal-spin-rev { animation: kv-spin 1.8s linear infinite reverse; }
+@keyframes kv-seal-idle { 0%,100% { box-shadow: 0 0 0 0 rgba(249,115,22,.0) } 50% { box-shadow: 0 0 30px 4px rgba(249,115,22,.25) } }
+.kv-seal-idle { animation: kv-seal-idle 2.6s ease-in-out infinite; }
+/* fumaça do "poof" */
+@keyframes kv-smoke { 0% { opacity: .95; transform: scale(.4) } 100% { opacity: 0; transform: scale(1.8) } }
+.kv-smoke { background: radial-gradient(circle at 50% 45%, rgba(231,229,228,.9), rgba(214,211,209,.55) 25%, rgba(168,162,158,.15) 45%, transparent 60%); animation: kv-smoke .9s ease-out both; }
+@keyframes kv-reveal { 0% { opacity: 0; transform: scale(.7) translateY(20px) } 60% { opacity: 1; transform: scale(1.04) } 100% { transform: none } }
+.kv-reveal { animation: kv-reveal .6s cubic-bezier(.2,.9,.3,1.2) .15s both; }
+/* faixa metálica como a placa da bandana, embaixo do cabeçalho */
+.kv-headband { background: linear-gradient(90deg, #7f1d1d, #ea580c 30%, #d6d3d1 50%, #ea580c 70%, #7f1d1d); height: 2px; opacity: .7; }
+@media (prefers-reduced-motion: reduce) {
+  .kv-float, .kv-bump, .kv-seal-spin, .kv-seal-spin-rev, .kv-seal-idle, .kv-smoke, .kv-reveal, .kv-pop, .kv-pulse { animation: none !important; }
+  .kv-smoke { opacity: 0; }
+}

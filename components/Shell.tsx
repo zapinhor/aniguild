@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useGame } from "./Game";
 import { Found } from "./Found";
@@ -11,8 +11,8 @@ import { Logo } from "./Logo";
 import { Tutorial, restartTutorial } from "./Tutorial";
 import { useRpc } from "./useRpc";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
-import { isMuted, onMuteChange, setMuted } from "@/lib/sfx";
-import { COUNTRIES, KAGE_TITLES, happyColor, until } from "@/lib/kv";
+import { isMuted, onMuteChange, setMuted, sfx } from "@/lib/sfx";
+import { COUNTRIES, KAGE_TITLES, fmt, happyColor, until } from "@/lib/kv";
 
 const NAV = [
   { href: "/", label: "Vila", icon: "vila", group: "Vila" },
@@ -21,6 +21,7 @@ const NAV = [
   { href: "/casamentos/", label: "Casamentos", icon: "casamentos", group: "Vila" },
   { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
   { href: "/missoes/", label: "Missões", icon: "missoes", group: "Vila" },
+  { href: "/convocar/", label: "Convocar", icon: "convocar", group: "Vila" },
   { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },
   { href: "/expedicoes/", label: "Expedições", icon: "expedicao", group: "Mundo" },
   { href: "/mercado/", label: "Mercado", icon: "mercado", group: "Mundo" },
@@ -30,6 +31,8 @@ const NAV = [
   { href: "/lendarios/", label: "Lendários", icon: "lendario", group: "Lendas" },
   { href: "/ranking/", label: "Ranking", icon: "ranking", group: "Lendas" },
   { href: "/mundo/", label: "Notícias", icon: "feed", group: "Lendas" },
+  { href: "/convidar/", label: "Convidar amigos", icon: "convidar", group: "Recompensas" },
+  { href: "/codigos/", label: "Códigos", icon: "codigo", group: "Recompensas" },
 ];
 const MOBILE = ["/", "/moradores/", "/missoes/", "/mapa/"];
 
@@ -63,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {NAV.map((n, i) => (
             <div key={n.href}>
               {(i === 0 || NAV[i - 1].group !== n.group) && <div className="mt-3 mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-stone-600">{n.group}</div>}
-              <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-red-950/60 text-red-100" : "text-stone-400 hover:bg-stone-900"}`}>
+              <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
                 <Icon name={n.icon} />{n.label}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
                 {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
@@ -78,7 +81,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-stone-800 bg-stone-950/90 px-3 py-2 backdrop-blur md:px-6">
+      <header className="sticky top-0 z-30 bg-stone-950/90 px-3 py-2 backdrop-blur md:px-6">
+        <div className="kv-headband absolute inset-x-0 bottom-0" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="min-w-0">
             <div className="truncate font-bold leading-tight">{v.name}</div>
@@ -140,17 +144,40 @@ function TopResources() {
   const { data: mods } = useRpc<Mods>("kv_production");
   const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);
   const v = s.village;
+  // ganhos desde a última leitura: número sobe flutuando e o recurso pisca
+  const prev = useRef<Record<string, number> | null>(null);
+  const [gains, setGains] = useState<{ id: number; k: string; d: number }[]>([]);
+  useEffect(() => {
+    const cur: Record<string, number> = { ryo: v.ryo, food: v.food, wood: v.wood, stone: v.stone, scrolls: v.scrolls ?? 0 };
+    if (prev.current) {
+      const fresh = Object.keys(cur).map((k) => ({ id: Math.random(), k, d: cur[k] - prev.current![k] })).filter((g) => Math.abs(g.d) >= 1);
+      if (fresh.length) {
+        setGains((x) => [...x, ...fresh]);
+        if (fresh.some((g) => g.k === "scrolls" && g.d > 0)) sfx.scroll(); else if (fresh.some((g) => g.d >= 100)) sfx.coin();
+        setTimeout(() => setGains((x) => x.filter((g) => !fresh.includes(g))), 1600);
+      }
+    }
+    prev.current = cur;
+  }, [v.ryo, v.food, v.wood, v.stone, v.scrolls]);
+  const float = (k: string) => gains.filter((g) => g.k === k).map((g) => (
+    <span key={g.id} className={`kv-float pointer-events-none absolute -top-1 left-4 text-xs font-bold tabular-nums ${g.d > 0 ? "text-emerald-300" : "text-red-300"}`}>{g.d > 0 ? "+" : ""}{fmt(g.d)}</span>
+  ));
   return (
     <>
       {(["ryo", "food", "wood", "stone"] as const).map((k) => {
         const n = P?.net(k);
+        const hit = gains.some((g) => g.k === k && g.d > 0);
         return (
-          <Link key={k} href="/recursos/" className="flex flex-col items-start leading-tight hover:opacity-80">
+          <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>
             <Res k={k} v={v[k]} />
             <span className={`pl-5 text-[10px] tabular-nums ${n === undefined ? "text-transparent" : n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-600"}`}>{n === undefined ? "·" : `${fmtRate(n)}/h`}</span>
+            {float(k)}
           </Link>
         );
       })}
+      <Link href="/convocar/" title="Pergaminhos de convocação" className={`relative flex items-center gap-1 rounded-lg border border-orange-800/60 bg-orange-950/40 px-2 py-0.5 tabular-nums text-orange-200 hover:bg-orange-900/50 ${gains.some((g) => g.k === "scrolls" && g.d > 0) ? "kv-bump" : ""}`}>
+        <Icon name="convocar" size={15} />{v.scrolls ?? 0}{float("scrolls")}
+      </Link>
     </>
   );
 }

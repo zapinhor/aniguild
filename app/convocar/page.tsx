@@ -1,0 +1,102 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useGame } from "@/components/Game";
+import { Icon } from "@/components/Icon";
+import { Avatar, Traits } from "@/components/ui";
+import { sfx } from "@/lib/sfx";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT } from "@/lib/kv";
+
+type Got = { id: number; name: string; image: string | null; sex: "M" | "F"; tier: "comum" | "raro" | "conhecido"; power: number;
+  clan: string | null; kekkei: string | null; traits: string[]; attrs: Record<string, number> };
+const TIER = { comum: { label: "Ninja habilidoso", c: "#a8a29e" }, raro: { label: "Prodígio raro", c: "#c084fc" }, conhecido: { label: "Personagem do anime!", c: "#fbbf24" } };
+
+export default function Convocar() {
+  const { state, act } = useGame();
+  const s = state!;
+  const [phase, setPhase] = useState<"idle" | "seal" | "reveal">("idle");
+  const [got, setGot] = useState<Got | null>(null);
+  const n = s.village.scrolls ?? 0;
+
+  async function summon() {
+    setPhase("seal"); setGot(null); sfx.charge();
+    const wait = new Promise((r) => setTimeout(r, 1500));
+    const r = await act<Got>("kv_summon");
+    await wait;
+    if (!r) { setPhase("idle"); return; }
+    sfx.poof(); setGot(r); setPhase("reveal");
+    setTimeout(() => sfx.reveal(r.tier !== "comum"), 350);
+  }
+  const clan = got ? s.clans.find((c) => c.name === got.clan) ?? null : null;
+
+  return (
+    <div>
+      <h1 className="h1">Convocação</h1>
+      <p className="sub">Abra um Pergaminho de convocação e chame um ninja acima da média direto para a vila. Às vezes quem atende é um personagem do anime.</p>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="panel relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden text-center">
+          {phase === "idle" && (
+            <div className="kv-pop flex flex-col items-center gap-4">
+              <div className="kv-seal-idle relative grid h-44 w-44 place-items-center rounded-full border-2 border-orange-700/60">
+                <div className="absolute inset-3 rounded-full border border-dashed border-orange-800/70" />
+                <span className="font-[family-name:var(--font-ninja)] text-6xl text-orange-500/80">召</span>
+              </div>
+              <div className="text-lg">Você tem <b className="text-orange-300">{n}</b> pergaminho{n === 1 ? "" : "s"}</div>
+              <button className="btn px-8 py-3 text-lg" onClick={summon} disabled={n < 1}><Icon name="convocar" />Convocar (1 pergaminho)</button>
+              {n < 1 && <p className="text-sm text-stone-400">Sem pergaminhos. Ganhe em <Link href="/missoes/" className="text-orange-300 underline">missões</Link> e <Link href="/expedicoes/" className="text-orange-300 underline">expedições</Link>, ou com <Link href="/codigos/" className="text-orange-300 underline">códigos</Link> e <Link href="/convidar/" className="text-orange-300 underline">convites</Link>.</p>}
+            </div>
+          )}
+          {phase === "seal" && (
+            <div className="relative grid h-56 w-56 place-items-center">
+              <div className="kv-seal-spin absolute inset-0 rounded-full border-4 border-orange-500 shadow-[0_0_40px_rgba(249,115,22,.6)]" />
+              <div className="kv-seal-spin-rev absolute inset-6 rounded-full border-2 border-dashed border-amber-300" />
+              <span className="kv-pulse font-[family-name:var(--font-ninja)] text-7xl text-orange-400">召</span>
+            </div>
+          )}
+          {phase === "reveal" && got && (
+            <>
+              <div className="kv-smoke pointer-events-none absolute inset-0" />
+              <div className="kv-reveal flex w-full max-w-sm flex-col items-center gap-3">
+                <div className="text-sm font-bold uppercase tracking-widest" style={{ color: TIER[got.tier].c }}>{TIER[got.tier].label}</div>
+                <div className="rounded-full p-1" style={{ boxShadow: `0 0 0 3px ${TIER[got.tier].c}, 0 0 40px ${TIER[got.tier].c}88` }}>
+                  <Avatar r={{ ...got, is_kage: false }} clan={clan} size={120} country={s.village.country} />
+                </div>
+                <div className="text-2xl font-black">{got.name}</div>
+                <div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
+                <div className="grid w-full grid-cols-6 gap-1">
+                  {ATTRS.map((a) => (
+                    <div key={a} className="rounded-lg bg-stone-950 py-1 text-center">
+                      <div className="text-[9px] text-stone-500">{ATTR_SHORT[a]}</div>
+                      <div className="font-bold tabular-nums" style={{ color: ATTR_COLOR[a] }}>{got.attrs[a]}</div>
+                    </div>
+                  ))}
+                </div>
+                <Traits traits={got.traits} />
+                <div className="mt-2 flex gap-2">
+                  <Link href="/moradores/" className="btn-ghost">Ver moradores</Link>
+                  <button className="btn" onClick={() => (n > 0 ? summon() : setPhase("idle"))}>{n > 0 ? `Convocar de novo (${n})` : "Fechar"}</button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <div className="panel space-y-2 text-sm">
+            <h2 className="font-bold">O que pode vir</h2>
+            <p><b className="text-stone-300">Ninja habilidoso</b> <span className="text-stone-400">· sempre de um clã, atributos bem acima de um viajante comum.</span></p>
+            <p><b className="text-purple-300">Prodígio raro</b> <span className="text-stone-400">· ainda mais forte e com o traço Prodígio.</span></p>
+            <p><b className="text-amber-300">Personagem do anime</b> <span className="text-stone-400">· cerca de 1 em 3 convocações. Não é lendário, mas é forte.</span></p>
+          </div>
+          <div className="panel space-y-2 text-sm">
+            <h2 className="font-bold">Como conseguir pergaminhos</h2>
+            <p className="text-stone-400"><Icon name="missoes" size={15} className="mr-1 text-orange-400" />Missões concluídas: chance pequena nas fáceis, maior nas difíceis.</p>
+            <p className="text-stone-400"><Icon name="expedicao" size={15} className="mr-1 text-orange-400" />Expedições bem-sucedidas: quanto mais longa, mais chance (as de 24h quase sempre trazem).</p>
+            <p className="text-stone-400"><Icon name="codigo" size={15} className="mr-1 text-orange-400" /><Link href="/codigos/" className="underline">Códigos de resgate</Link> e <Link href="/convidar/" className="underline">convites de amigos</Link>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

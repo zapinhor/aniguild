@@ -42,8 +42,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const top = s.log[0]?.id ?? 0;
         if (lastLog.current !== null && top > lastLog.current) {
           const fresh = s.log.filter((l) => l.id > lastLog.current!).reverse();
-          fresh.slice(-3).forEach((l) => {
-            if (l.kind === "nascimento") sfx.birth(); else if (l.kind === "morte" || l.kind === "guerra") sfx.drum(); else sfx.bell();
+          fresh.filter((l) => l.kind !== "convocacao" && l.kind !== "codigo").slice(-3).forEach((l) => {
+            if (l.kind === "nascimento") sfx.birth(); else if (l.kind === "morte" || l.kind === "guerra") sfx.drum();
+            else if (l.kind === "pergaminho" || l.kind === "convite" || l.kind === "codigo") sfx.scroll();
+            else if (l.kind === "viajantes" || l.kind === "chegada") sfx.arrive(); else if (l.kind !== "convocacao") sfx.bell();
             toast(l.text, l.kind === "morte" || l.kind === "desercao" || (l.kind === "guerra" && l.text.startsWith("ALERTA")) ? "err" : "info");
           });
         }
@@ -75,6 +77,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t);
   }, [session, refresh]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  // ?convite=CODIGO em qualquer link guarda o código para a fundação da vila
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("convite");
+    if (c) localStorage.setItem("kv-invite", c.toUpperCase().slice(0, 8));
+  }, []);
+  // clique suave em botões e links (bem baixinho)
+  useEffect(() => {
+    const f = (e: PointerEvent) => { if ((e.target as HTMLElement)?.closest?.("button:not(:disabled), a[href]")) sfx.tick(); };
+    document.addEventListener("pointerdown", f);
+    return () => document.removeEventListener("pointerdown", f);
+  }, []);
 
   // quando um timer (missão, obra, gravidez, viajante) vence, recarrega
   useEffect(() => {
@@ -100,7 +113,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} className={`kv-pop pointer-events-auto max-w-md rounded-xl border px-4 py-2 text-sm shadow-xl backdrop-blur ${
             t.tone === "err" ? "border-red-800 bg-red-950/90 text-red-100" : t.tone === "ok" ? "border-emerald-800 bg-emerald-950/90 text-emerald-100" : "border-stone-700 bg-stone-900/95 text-stone-100"}`}>
-            {t.text}
+            <span className="mr-2 inline-block align-[-2px]" aria-hidden>{t.tone === "err" ? "✕" : t.tone === "ok" ? "✓" : "✦"}</span>{t.text}
           </div>
         ))}
       </div>

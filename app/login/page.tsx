@@ -10,6 +10,11 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [invite, setInvite] = useState<string | null>(null);
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("convite") ?? localStorage.getItem("kv-invite");
+    if (c) { localStorage.setItem("kv-invite", c.toUpperCase().slice(0, 8)); setInvite(c.toUpperCase().slice(0, 8)); setMode("criar"); }
+  }, []);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const { session } = useGame();
@@ -36,6 +41,7 @@ export default function Login() {
           <h1><Logo size={52} text="text-4xl" /></h1>
           <p className="mt-1 text-sm text-stone-400">Funde uma vila ninja, case seus moradores e passe a linhagem adiante. O povo decide se você continua Kage.</p>
         </div>
+        {invite && <div className="rounded-xl border border-orange-700/60 bg-orange-950/40 px-3 py-2 text-center text-sm text-orange-100">Você foi convidado! Código <b className="tracking-widest">{invite}</b>: ganha 2 pergaminhos e 500 ryō ao fundar a vila.</div>}
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-900 p-1 text-sm">
           {(["entrar", "criar"] as const).map((m) => (
             <button key={m} type="button" onClick={() => setMode(m)}

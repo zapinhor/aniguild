@@ -80,6 +80,7 @@ export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: nu
   if (bare) { const d = s.defs.items[k]; const c = k in RES ? RES[k as keyof typeof RES].color : ITEM_COLOR[d?.kind ?? "basico"];
     return <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap"><span className="shrink-0" style={{ color: c }}><Icon name={k in RES ? k : "bag"} size={14} /></span><span className="truncate text-xs">{k === "ryo" ? "Ryō" : d?.name ?? k}</span></span>; }
   if (k in RES) return <Res k={k as keyof typeof RES} v={q ?? 0} need={need} />;
+  if (k === "scrolls") return <span title="Pergaminho de convocação" className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-orange-300"><Icon name="convocar" size={14} />{fmt(q ?? 0)} pergaminho{(q ?? 0) === 1 ? "" : "s"}</span>;
   const d = s.defs.items[k];
   const have = s.village.items?.[k] ?? 0;
   const short = need !== undefined && have < need;

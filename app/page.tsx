@@ -138,9 +138,10 @@ export default function Vila() {
         <div className="panel space-y-3" data-tut="viajantes">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-bold"><Icon name="traveler" />Entrada da vila</h2>
-            <span className="text-xs text-stone-500">próximo em {until(v.next_traveler_at, now)}</span>
+            <span className="text-xs text-stone-500">próxima leva em {until(v.next_traveler_at, now)}</span>
           </div>
-          {travelers.length === 0 && <p className="text-sm text-stone-500">Ninguém esperando. Chega um viajante a cada 3 horas (até 4 na fila).</p>}
+          {travelers.length === 0 && <p className="text-sm text-stone-500">Ninguém esperando. Viajantes chegam em levas de 2 a 5 (até {s.config.traveler_queue ?? 10} na fila); no começo a cada poucos minutos, depois mais espaçado.</p>}
+          {travelers.length > 1 && <button className="btn mb-2 w-full" onClick={() => act("kv_traveler_all", {}, `${travelers.length} viajantes agora moram na vila!`)}><Icon name="moradores" />Aceitar todos ({travelers.length})</button>}
           {travelers.map((t) => <Traveler key={t.id} r={t} clan={clan(t.clan_id)} onAnswer={(ok) => act("kv_traveler", { p_id: t.id, p_accept: ok }, ok ? `${t.name} agora mora na vila.` : `${t.name} seguiu viagem.`)} />)}
         </div>
       </div>

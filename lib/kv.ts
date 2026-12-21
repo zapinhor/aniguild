@@ -24,7 +24,7 @@ export type Clan = { id: number; name: string; specialty: Attr; kekkei: string |
 export type Village = {
   id: string; name: string; country: Country; status: string; tax: number;
   food: number; wood: number; stone: number; ryo: number; approval: number;
-  low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number;
+  low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
   record: { births?: number }; created_at: string;
   items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; region_id: number | null;
@@ -127,7 +127,7 @@ export const BONUS: Record<string, string> = {
 };
 export const OBJECTIVE: Record<string, string> = { saque: "Saque", sequestro: "Sequestro", conquista: "Conquista" };
 export const itemName = (s: { defs: { items: Record<string, ItemDef> } } | null, k: string) =>
-  ({ ryo: "Ryō", food: "Comida", wood: "Madeira", stone: "Pedra" } as Record<string, string>)[k] ?? s?.defs.items[k]?.name ?? k;
+  ({ ryo: "Ryō", food: "Comida", wood: "Madeira", stone: "Pedra", scrolls: "Pergaminho de convocação" } as Record<string, string>)[k] ?? s?.defs.items[k]?.name ?? k;
 export function stock(v: Village, k: string) {
   if (k === "ryo" || k === "food" || k === "wood" || k === "stone") return v[k];
   return v.items?.[k] ?? 0;
