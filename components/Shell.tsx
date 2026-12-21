@@ -13,6 +13,7 @@ import { COUNTRIES, KAGE_TITLES, happyColor, until } from "@/lib/kv";
 
 const NAV = [
   { href: "/", label: "Vila", icon: "vila", group: "Vila" },
+  { href: "/recursos/", label: "Recursos", icon: "bag", group: "Vila" },
   { href: "/moradores/", label: "Moradores", icon: "moradores", group: "Vila" },
   { href: "/casamentos/", label: "Casamentos", icon: "casamentos", group: "Vila" },
   { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
