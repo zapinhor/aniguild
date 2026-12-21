@@ -39,7 +39,7 @@ export default function Moradores() {
           <option value="idade">Mais velhos</option><option value="poder">Mais fortes</option><option value="felicidade">Menos felizes</option><option value="nome">Nome</option>
         </select>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-2" data-tut="lista-moradores">
         {list.map((r) => <ResidentRow key={r.id} r={r} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} />)}
         {list.length === 0 && <p className="text-sm text-stone-500">Ninguém aqui.</p>}
       </div>

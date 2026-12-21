@@ -46,7 +46,7 @@ export default function Missoes() {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2">
+        <div className="space-y-2" data-tut="missoes-lista">
           {Object.entries(s.defs.missions).sort(([, a], [, b]) => "DCBAS".indexOf(a.rank) - "DCBAS".indexOf(b.rank) || a.minutes - b.minutes).map(([k, d]) => {
             const locked = d.torre > torre;
             return (

@@ -266,7 +266,7 @@ function Proposals({ d, s, a, contacts, target, setTarget }: { d: Dip; s: S; a: 
                 <button key={r.id} onClick={() => setMine(r.id)} className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left text-xs ${mine === r.id ? "border-red-500 bg-red-950/40" : "border-stone-800"}`}><Avatar r={r} clan={clan(r.clan_id)} size={26} />{r.name} · {Math.floor(r.age)}a<span className="ml-auto text-stone-500">{r.power}</span></button>))}</div></div>
             <div><div className="mb-1 text-xs text-stone-500">Morador de {visit?.name ?? "…"}</div>
               <div className="max-h-72 space-y-1 overflow-y-auto">{theirSingles.map((r) => (
-                <button key={r.id} onClick={() => setTheirs(r.id)} className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left text-xs ${theirs === r.id ? "border-red-500 bg-red-950/40" : "border-stone-800"}`}><Avatar r={{ ...r }} clan={clan(r.clan_id)} size={26} />{r.name} · {r.age}a<span className="ml-auto text-stone-500">{r.power}</span></button>))}
+                <button key={r.id} onClick={() => setTheirs(r.id)} className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left text-xs ${theirs === r.id ? "border-red-500 bg-red-950/40" : "border-stone-800"}`}><Avatar r={{ ...r }} clan={clan(r.clan_id)} size={26} country={visit?.country} />{r.name} · {r.age}a<span className="ml-auto text-stone-500">{r.power}</span></button>))}
                 {visit && theirSingles.length === 0 && <p className="text-xs text-stone-500">Ninguém compatível.</p>}</div></div>
           </div>
         )}

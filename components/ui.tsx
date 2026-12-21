@@ -1,5 +1,7 @@
 "use client";
 import { Icon } from "./Icon";
+import { NinjaFace } from "./NinjaFace";
+import { useGame } from "./Game";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, TRAIT, fmt, happyColor, roleLabel, statusOf, type Clan, type GameState, type Resident } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
@@ -56,13 +58,16 @@ export function Attrs({ r, compact }: { r: Resident; compact?: boolean }) {
   );
 }
 
-export function Avatar({ r, clan, size = 40 }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { image?: string | null; is_legend?: boolean }; clan?: Clan | null; size?: number }) {
+export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number }; clan?: Clan | null; size?: number; country?: string }) {
+  const { state } = useGame();
   const c = clan?.color ?? "#78716c";
   return (
     <div className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${r.is_legend ? "ring-2 ring-amber-400" : ""}`}
       style={{ width: size, height: size, background: `radial-gradient(circle at 30% 30%, ${c}, ${c}88)`, fontSize: size * 0.42 }}>
-      {r.image ? <img src={r.image} alt="" loading="lazy" className="h-full w-full rounded-full object-cover object-top" /> : r.name[0]}
-      {r.is_kage && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
+      {r.image ? <img src={r.image} alt="" loading="lazy" className="h-full w-full rounded-full object-cover object-top" />
+        : r.id !== undefined ? <div className="h-full w-full overflow-hidden rounded-full"><NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /></div>
+        : r.name[0]}
+      {r.is_kage && !(!r.image && r.id !== undefined) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
       {r.is_legend && !r.is_kage && <span className="absolute -top-1.5 -right-1.5 text-amber-300"><Icon name="lendario" size={13} /></span>}
       <span className={`absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] ${r.sex === "M" ? "bg-sky-900 text-sky-200" : "bg-pink-900 text-pink-200"}`}>{r.sex === "M" ? "♂" : "♀"}</span>
     </div>
@@ -71,7 +76,9 @@ export function Avatar({ r, clan, size = 40 }: { r: Pick<Resident, "name" | "sex
 
 // Itens: ícone de bolsa com cor por tipo
 const ITEM_COLOR: Record<string, string> = { regional: "#38bdf8", produzido: "#f97316", raro: "#e879f9", basico: "#a8a29e" };
-export function Item({ k, q, need, s }: { k: string; q?: number; need?: number; s: GameState }) {
+export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: number; s: GameState; bare?: boolean }) {
+  if (bare) { const d = s.defs.items[k]; const c = k in RES ? RES[k as keyof typeof RES].color : ITEM_COLOR[d?.kind ?? "basico"];
+    return <span className="inline-flex items-center gap-1 whitespace-nowrap"><span style={{ color: c }}><Icon name={k in RES ? k : "bag"} size={14} /></span><span className="text-xs">{k === "ryo" ? "Ryō" : d?.name ?? k}</span></span>; }
   if (k in RES) return <Res k={k as keyof typeof RES} v={q ?? 0} need={need} />;
   const d = s.defs.items[k];
   const have = s.village.items?.[k] ?? 0;

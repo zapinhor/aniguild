@@ -30,7 +30,7 @@ export default function Construcoes() {
           const max = lvl >= d.max;
           const building = b?.building_until;
           return (
-            <div key={k} className={`panel space-y-2 ${locked ? "opacity-50" : ""}`}>
+            <div key={k} data-tut={`build-${k}`} className={`panel space-y-2 ${locked ? "opacity-50" : ""}`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-bold">{BUILD_LABEL[k]}</div>

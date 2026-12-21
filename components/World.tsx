@@ -29,7 +29,7 @@ export function ExpeditionForm({ s, region, onDone }: { s: GameState; region: { 
     <div className="space-y-3">
       <div className="rounded-lg bg-stone-900 p-2 text-xs text-stone-300">
         <div><b>{d.name}</b> · perigo {DANGER[d.danger]} · {d.peril}</div>
-        <div className="mt-1 flex flex-wrap gap-2">Pode trazer: {d.loot.map((l) => <Item key={l} k={l} q={0} s={s} />)}</div>
+        <div className="mt-1 flex flex-wrap gap-2">Pode trazer: {d.loot.map((l) => <Item key={l} k={l} bare s={s} />)}</div>
         <div className="mt-1 text-stone-500">Inteligência acha o caminho, velocidade foge do perigo e ataque vence brigas. Mais horas = mais espólios e mais risco. Às vezes acham refugiados (personagens do anime) e pistas de lendários.</div>
       </div>
       <div className="flex gap-1">{[2, 8, 24].map((h) => <button key={h} onClick={() => setHours(h)} className={`flex-1 rounded-lg border py-1.5 text-sm ${hours === h ? "border-red-500 bg-red-950/40" : "border-stone-700"}`}>{h}h</button>)}</div>
@@ -64,7 +64,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
       <div className="grid gap-1.5 sm:grid-cols-2">
         {v.residents.slice(0, 30).map((r) => (
           <div key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 p-1.5 text-xs">
-            <Avatar r={{ ...r, sex: r.sex }} clan={clan(r.clan_id)} size={28} />
+            <Avatar r={{ ...r, sex: r.sex }} clan={clan(r.clan_id)} size={28} country={v.country} />
             <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</div>
               <div className="text-[10px] text-stone-500">{r.age}a · {r.is_kage ? "Kage" : r.role === "ninja" ? "ninja" : "civil"}{r.single && r.age >= 16 ? " · solteiro(a)" : ""}</div></div>
             <span className="text-stone-400"><Icon name="sword" size={11} />{r.power}</span>

@@ -38,7 +38,7 @@ export default function Mercado() {
       <h1 className="h1">Mercado</h1>
       <p className="sub">Livro de ofertas entre jogadores: ordens de compra e venda se cruzam sozinhas pelo melhor preço. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). O comerciante NPC compra e vende sempre, mas paga pouco e cobra caro.</p>
       {torre < 2 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">O mercado abre com a Torre do Kage nível 2.</p>}
-      <div className="grid gap-4 md:grid-cols-[220px_1fr]">
+      <div className="grid gap-4 md:grid-cols-[220px_1fr]" data-tut="mercado">
         <div className="space-y-3">
           {Object.entries(KIND_LABEL).map(([kind, label]) => (
             <div key={kind}>

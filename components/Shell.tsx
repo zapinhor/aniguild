@@ -7,6 +7,7 @@ import { useGame } from "./Game";
 import { Found } from "./Found";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
+import { Tutorial, restartTutorial } from "./Tutorial";
 import { isMuted, onMuteChange, setMuted } from "@/lib/sfx";
 import { COUNTRIES, KAGE_TITLES, happyColor, until } from "@/lib/kv";
 
@@ -58,7 +59,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {NAV.map((n, i) => (
             <div key={n.href}>
               {(i === 0 || NAV[i - 1].group !== n.group) && <div className="mt-3 mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-stone-600">{n.group}</div>}
-              <Link href={n.href} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-red-950/60 text-red-100" : "text-stone-400 hover:bg-stone-900"}`}>
+              <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-red-950/60 text-red-100" : "text-stone-400 hover:bg-stone-900"}`}>
                 <Icon name={n.icon} />{n.label}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
                 {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
@@ -67,6 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ))}
         </div>
         <div className="space-y-1 border-t border-stone-800 pt-2">
+          <button onClick={restartTutorial} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="scroll" className="mr-2" />Rever tutorial</button>
           <button onClick={() => setMuted(!muted)} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name={muted ? "mute" : "sound"} className="mr-2" />{muted ? "Som desligado" : "Som ligado"}</button>
           <button onClick={() => supabase().auth.signOut()} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="logout" className="mr-2" />Sair</button>
         </div>
@@ -93,17 +95,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-5xl p-3 md:p-6">{children}</main>
+      <main className="mx-auto max-w-6xl p-3 md:p-6">{children}</main>
+      <Tutorial />
 
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>
           <div className="kv-pop absolute inset-x-0 bottom-14 grid grid-cols-3 gap-2 rounded-t-2xl border-t border-stone-800 bg-stone-950 p-3" onClick={(e) => e.stopPropagation()}>
             {NAV.filter((n) => !MOBILE.includes(n.href)).map((n) => (
-              <Link key={n.href} href={n.href} className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] ${active(n.href) ? "text-red-400" : "text-stone-300"}`}>
+              <Link key={n.href} href={n.href} data-tut={`nav-${n.href}`} className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] ${active(n.href) ? "text-red-400" : "text-stone-300"}`}>
                 <Icon name={n.icon} size={22} />{n.label}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-red-500" />}
               </Link>
             ))}
+            <button onClick={restartTutorial} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="scroll" size={22} />Tutorial</button>
             <button onClick={() => setMuted(!muted)} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name={muted ? "mute" : "sound"} size={22} />{muted ? "Som off" : "Som on"}</button>
             <button onClick={() => supabase().auth.signOut()} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="logout" size={22} />Sair</button>
           </div>
@@ -111,12 +115,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-stone-800 bg-stone-950/95 backdrop-blur md:hidden">
         {NAV.filter((n) => MOBILE.includes(n.href)).map((n) => (
-          <Link key={n.href} href={n.href} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${active(n.href) ? "text-red-400" : "text-stone-500"}`}>
+          <Link key={n.href} href={n.href} data-tut={`nav-${n.href}`} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${active(n.href) ? "text-red-400" : "text-stone-500"}`}>
             <Icon name={n.icon} size={20} />{n.label}
             {n.href === "/" && state.council.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-amber-500" />}
           </Link>
         ))}
-        <button onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || NAV.some((n) => !MOBILE.includes(n.href) && active(n.href)) ? "text-red-400" : "text-stone-500"}`}>
+        <button data-tut="nav-mais" onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || NAV.some((n) => !MOBILE.includes(n.href) && active(n.href)) ? "text-red-400" : "text-stone-500"}`}>
           <Icon name="mais" size={20} />Mais
           {state.incoming.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-red-500" />}
         </button>

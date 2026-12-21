@@ -48,13 +48,6 @@ function production(s: GameState) {
   return out;
 }
 
-const TUTORIAL = [
-  { n: 0, text: "Coloque 2 moradores como agricultores e 1 como construtor, depois construa uma casa.", href: "/moradores/" },
-  { n: 1, text: "Um viajante vai chegar na entrada da vila. Aceite ou recuse.", href: "/" },
-  { n: 2, text: "Case um casal compatível: os filhos herdam atributos e a kekkei genkai do clã.", href: "/casamentos/" },
-  { n: 3, text: "Mande seu Kage na missão rank D de 5 minutos para ganhar ryō.", href: "/missoes/" },
-];
-
 export default function Vila() {
   const { state, act, now, toast } = useGame();
   const [showFx, setShowFx] = useState(false);
@@ -66,20 +59,11 @@ export default function Vila() {
   const living = s.residents.filter((r) => r.status === "morador");
   const kage = living.find((r) => r.is_kage);
   const clan = (id: number | null) => s.clans.find((c) => c.id === id);
-  const missionsDone = s.missions.length > 0;
-  const step = v.tutorial === 3 && missionsDone ? 4 : v.tutorial;
-  const tut = TUTORIAL.find((t) => t.n === step);
   const pregnant = living.filter((r) => r.pregnant_until);
   const lowFor = v.low_since ? (now - new Date(v.low_since).getTime()) / 86400000 : 0;
 
   return (
     <div className="space-y-4">
-      {tut && (
-        <Link href={tut.href} className="panel flex items-center gap-3 border-amber-800 bg-amber-950/30 hover:border-amber-600">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-700 text-sm font-black">{step + 1}</span>
-          <div className="text-sm"><div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Primeiros passos</div>{tut.text}</div>
-        </Link>
-      )}
       {s.council.length > 0 && (
         <div className="panel space-y-2 border-amber-800/70">
           <h2 className="flex items-center gap-2 font-bold"><Icon name="conselho" />Conselho da vila <span className="text-xs font-normal text-stone-500">pedidos expiram em 1 dia</span></h2>
@@ -103,7 +87,7 @@ export default function Vila() {
       )}
 
       {/* Aprovação */}
-      <div className="panel">
+      <div className="panel" data-tut="aprovacao">
         <div className="flex items-end justify-between gap-3">
           <div>
             <div className="text-xs uppercase tracking-wider text-stone-500">Aprovação do Kage</div>
@@ -152,7 +136,7 @@ export default function Vila() {
             ))}
           </div>
           {prod.food < 0 && <p className="text-xs text-red-400">A comida não fecha a conta: coloque mais agricultores ou pescadores. Estoque dura {Math.floor(v.food / -prod.food)} dia(s).</p>}
-          <div className="border-t border-stone-800 pt-3">
+          <div className="border-t border-stone-800 pt-3" data-tut="imposto">
             <div className="flex items-center justify-between text-sm"><span>Imposto</span><span className="font-bold">{v.tax}%</span></div>
             <input type="range" min={0} max={60} step={5} defaultValue={v.tax} key={v.tax} className="w-full accent-red-600"
               onMouseUp={(e) => act("kv_set_tax", { p_tax: +(e.target as HTMLInputElement).value }, "Imposto alterado.")}
@@ -166,7 +150,7 @@ export default function Vila() {
         </div>
 
         {/* Viajantes */}
-        <div className="panel space-y-3">
+        <div className="panel space-y-3" data-tut="viajantes">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-bold"><Icon name="traveler" />Entrada da vila</h2>
             <span className="text-xs text-stone-500">próximo em {until(v.next_traveler_at, now)}</span>
