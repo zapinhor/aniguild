@@ -5,26 +5,8 @@ import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Avatar, Item, Modal } from "@/components/ui";
+import { computeProduction, fmtRate, perDay, working, type Mods } from "@/lib/production";
 import { ATTR_LABEL, BUILD_LABEL, JOB_LABEL, fmt, itemName, roleLabel, stock, type GameState, type Resident } from "@/lib/kv";
-
-type Mods = { region_mult: number; approval_mult: number; country_food: number; country_fish: number; country_wood: number; country_mine: number;
-  farm: number; ferraria: number; regional: string; adult_age: number; food_per_resident: number; income_per_adult: number };
-
-// Mesma conta do banco (kv_process): quanto um morador produz por dia num trabalho.
-function perDay(r: Resident, job: string, s: GameState, m: Mods) {
-  const j = s.defs.jobs[job];
-  if (!j?.res) return 0;
-  let x = j.base * (1 + r[j.attr] / 100) * (0.7 + (0.6 * r.happiness) / 100) * m.region_mult * m.approval_mult;
-  if (r.traits.includes("preguicoso")) x *= 0.7;
-  if (r.traits.includes("prodigio")) x *= 1.1;
-  if (job === "agricultor") x *= m.country_food * (1 + 0.2 * m.farm);
-  if (job === "pescador") x *= m.country_fish;
-  if (job === "lenhador") x *= m.country_wood;
-  if (job === "mineiro") x *= m.country_mine;
-  if (job === "ferreiro") x *= 1 + 0.25 * (m.ferraria - 1);
-  return x;
-}
-const working = (r: Resident, now: number) => !r.injured_until || new Date(r.injured_until).getTime() < now;
 
 type Res = { k: string; jobs: string[]; how: string; get: string[] };
 function resources(m: Mods, s: GameState): Res[] {
@@ -53,30 +35,11 @@ export default function Recursos() {
   const [assign, setAssign] = useState(false);
   const [onlyIdle, setOnlyIdle] = useState(true);
   const v = s.village;
-  const living = s.residents.filter((r) => r.status === "morador");
-  const adults = living.filter((r) => r.age >= (m?.adult_age ?? 16));
-
   const list = useMemo(() => (m ? resources(m, s) : []), [m, s]);
-  const rate = useMemo(() => {
-    const out: Record<string, { h: number; who: { r: Resident; job: string; h: number }[] }> = {};
-    if (!m) return out;
-    for (const x of list) out[x.k] = { h: 0, who: [] };
-    for (const r of adults) {
-      if (r.role !== "civil" || !r.job) continue;
-      const res = r.job === "coletor" ? m.regional : r.job === "ferreiro" ? "armas" : s.defs.jobs[r.job]?.res;
-      if (!res || !out[res]) continue;
-      const h = working(r, now) ? perDay(r, r.job, s, m) / 24 : 0;
-      out[res].h += h; out[res].who.push({ r, job: r.job, h });
-    }
-    out.ryo.h = (adults.length * m.income_per_adult * v.tax) / 100 / 24;
-    return out;
-  }, [m, list, adults, s, v.tax, now]);
-  if (!m) return <p className="text-stone-500">Carregando…</p>;
-
-  const eat = (adults.length + (living.length - adults.length) * 0.5) * m.food_per_resident / 24;
-  const net = (k: string) => (rate[k]?.h ?? 0) - (k === "food" ? eat : 0) - (k === "ferro" ? rate.armas.h : 0);
-  // só o que a vila consegue produzir sozinha (armas só com Ferraria)
-  const produced = list.filter((x) => (x.jobs.length || x.k === "ryo") && (x.k !== "armas" || m.ferraria > 0));
+  const P = useMemo(() => (m ? computeProduction(s, m, now) : null), [m, s, now]);
+  if (!m || !P) return <p className="text-stone-500">Carregando…</p>;
+  const { rate, eat, net, adults } = P;
+  const produced = list.filter((x) => P.keys.includes(x.k));
   const cur = produced.find((x) => x.k === sel) ?? produced[0];
 
   return (
@@ -89,7 +52,7 @@ export default function Recursos() {
           return (
             <button key={x.k} onClick={() => setSel(x.k)} className={`rounded-2xl border p-3 text-left transition ${sel === x.k ? "border-red-500 bg-red-950/30" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"}`}>
               <div className="flex items-center justify-between gap-2"><Item k={x.k} bare s={s} /><span className="text-xs tabular-nums text-stone-400">{fmt(stock(v, x.k))}</span></div>
-              <div className={`mt-1 text-xl font-black tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{n >= 0 ? "+" : ""}{n.toFixed(n !== 0 && Math.abs(n) < 10 ? 2 : 0)}<span className="text-xs font-normal text-stone-500">/h</span></div>
+              <div className={`mt-1 text-xl font-black tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{fmtRate(n)}<span className="text-xs font-normal text-stone-500">/h</span></div>
               <div className="text-[11px] text-stone-500">{x.k === "ryo" ? `${adults.length} adultos pagando ${v.tax}%` : `${who} produzindo${x.k === "food" ? ` · consumo ${eat.toFixed(2)}/h` : ""}`}</div>
             </button>
           );

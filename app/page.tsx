@@ -3,8 +3,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Avatar, Bar, ClanTag, Attrs, Traits } from "@/components/ui";
-import { ago, age, fmt, happyColor, until, JOB_LABEL, type GameState, type Resident } from "@/lib/kv";
+import { Avatar, Bar, ClanTag, Attrs, Item, Traits } from "@/components/ui";
+import { useRpc } from "@/components/useRpc";
+import { computeProduction, fmtRate, type Mods } from "@/lib/production";
+import { ago, age, fmt, happyColor, stock, until, JOB_LABEL, type GameState, type Resident } from "@/lib/kv";
 
 // Mesmo cálculo do banco (kv_process), só para mostrar ao jogador o que pesa na felicidade.
 function happinessFactors(s: GameState) {
@@ -24,29 +26,6 @@ function happinessFactors(s: GameState) {
   ];
 }
 
-function production(s: GameState) {
-  const v = s.village;
-  const res = s.residents.filter((r) => r.status === "morador");
-  const adults = res.filter((r) => age(r) >= 16);
-  const cf = v.country === "fogo" ? 1.1 : v.country === "vento" ? 0.8 : v.country === "terra" ? 0.9 : 1;
-  const out = { food: 0, wood: 0, stone: 0, ryo: (adults.length * (s.config.income_per_adult ?? 50) * v.tax) / 100 };
-  const farm = s.buildings.fazenda?.level ?? 0;
-  for (const r of adults) {
-    if (r.role !== "civil" || !r.job) continue;
-    const j = s.defs.jobs[r.job]; if (j?.res !== "food" && j?.res !== "wood" && j?.res !== "stone") continue;
-    let m = (1 + r[j.attr] / 100) * (0.7 + (0.6 * r.happiness) / 100);
-    if (r.traits.includes("preguicoso")) m *= 0.7;
-    if (r.traits.includes("prodigio")) m *= 1.1;
-    if (v.approval < 40) m *= 0.9;
-    let a = j.base * m;
-    if (r.job === "agricultor") a *= cf * (1 + 0.2 * farm);
-    if (r.job === "pescador" && v.country === "agua") a *= 1.1;
-    if (r.job === "mineiro" && v.country === "terra") a *= 1.1;
-    out[j.res] += a;
-  }
-  out.food -= (adults.length + (res.length - adults.length) * 0.5) * (s.config.food_per_resident ?? 1);
-  return out;
-}
 
 export default function Vila() {
   const { state, act, now, toast } = useGame();
@@ -54,7 +33,8 @@ export default function Vila() {
   const s = state!;
   const v = s.village;
   const fx = useMemo(() => happinessFactors(s), [s]);
-  const prod = useMemo(() => production(s), [s]);
+  const { data: mods } = useRpc<Mods>("kv_production");
+  const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);
   const travelers = s.residents.filter((r) => r.status === "viajante");
   const living = s.residents.filter((r) => r.status === "morador");
   const kage = living.find((r) => r.is_kage);
@@ -125,17 +105,22 @@ export default function Vila() {
       <div className="grid gap-4 md:grid-cols-2">
         {/* Produção e conselho */}
         <div className="panel space-y-3">
-          <h2 className="font-bold">Produção por dia</h2>
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            {([["ryo", "Ryō (impostos)", "#fbbf24"], ["food", "Comida", "#a3e635"], ["wood", "Madeira", "#d97706"], ["stone", "Pedra", "#a8a29e"]] as const).map(([k, l, c]) => (
-              <div key={k} className="flex items-center gap-2 rounded-lg bg-stone-950 p-2">
-                <span style={{ color: c }}><Icon name={k} /></span>
-                <div><div className="text-[11px] text-stone-500">{l}</div>
-                  <div className={`font-bold tabular-nums ${prod[k] < 0 ? "text-red-400" : ""}`}>{prod[k] >= 0 ? "+" : ""}{prod[k].toFixed(k === "food" ? 1 : 0)}</div></div>
-              </div>
-            ))}
-          </div>
-          {prod.food < 0 && <p className="text-xs text-red-400">A comida não fecha a conta: coloque mais agricultores ou pescadores. Estoque dura {Math.floor(v.food / -prod.food)} dia(s).</p>}
+          <div className="flex items-center justify-between"><h2 className="font-bold">Produção por hora</h2><Link href="/recursos/" className="text-xs text-red-400 hover:underline">detalhes e trabalhadores →</Link></div>
+          {!P ? <p className="text-sm text-stone-500">Calculando…</p> : (
+            <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+              {P.keys.map((k) => {
+                const n = P.net(k);
+                return (
+                  <Link key={k} href="/recursos/" className="rounded-lg bg-stone-950 p-2 hover:bg-stone-800">
+                    <div className="flex items-center justify-between gap-1"><Item k={k} bare s={s} /><span className="text-[10px] tabular-nums text-stone-500">{fmt(stock(v, k))}</span></div>
+                    <div className={`font-bold tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{fmtRate(n)}<span className="text-[10px] font-normal text-stone-500">/h</span></div>
+                    <div className="text-[10px] text-stone-500">{k === "ryo" ? `impostos ${v.tax}%` : `${P.rate[k]?.who.length ?? 0} trabalhando`}</div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          {P && P.net("food") < 0 && <p className="text-xs text-red-400">A vila come mais do que produz ({P.eat.toFixed(2)}/h): coloque mais agricultores ou pescadores. Estoque dura {(() => { const h = v.food / -P.net("food"); return h > 48 ? `${Math.floor(h / 24)} dia(s)` : `${Math.floor(h)} hora(s)`; })()}.</p>}
           <div className="border-t border-stone-800 pt-3" data-tut="imposto">
             <div className="flex items-center justify-between text-sm"><span>Imposto</span><span className="font-bold">{v.tax}%</span></div>
             <input type="range" min={0} max={60} step={5} defaultValue={v.tax} key={v.tax} className="w-full accent-red-600"

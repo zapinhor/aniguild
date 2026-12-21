@@ -78,7 +78,7 @@ export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "nam
 const ITEM_COLOR: Record<string, string> = { regional: "#38bdf8", produzido: "#f97316", raro: "#e879f9", basico: "#a8a29e" };
 export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: number; s: GameState; bare?: boolean }) {
   if (bare) { const d = s.defs.items[k]; const c = k in RES ? RES[k as keyof typeof RES].color : ITEM_COLOR[d?.kind ?? "basico"];
-    return <span className="inline-flex items-center gap-1 whitespace-nowrap"><span style={{ color: c }}><Icon name={k in RES ? k : "bag"} size={14} /></span><span className="text-xs">{k === "ryo" ? "Ryō" : d?.name ?? k}</span></span>; }
+    return <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap"><span className="shrink-0" style={{ color: c }}><Icon name={k in RES ? k : "bag"} size={14} /></span><span className="truncate text-xs">{k === "ryo" ? "Ryō" : d?.name ?? k}</span></span>; }
   if (k in RES) return <Res k={k as keyof typeof RES} v={q ?? 0} need={need} />;
   const d = s.defs.items[k];
   const have = s.village.items?.[k] ?? 0;
