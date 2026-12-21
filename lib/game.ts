@@ -13,7 +13,10 @@ export type Character = {
   magia?: number;
   intel?: number;
   resist?: number;
+  universe?: UniverseId | null;
 };
+
+export type UniverseId = "arena" | "isekai" | "sombrio" | "scifi" | "cotidiano";
 
 export type StatKey = "forca" | "magia" | "intel" | "resist";
 export type Archetype = "lutador" | "mago" | "estrategista" | "tanque" | "equilibrado";
@@ -34,7 +37,14 @@ export const ARCHETYPE: Record<Archetype, string> = {
 /** Mesmo cálculo do banco (char_stat): +25% por nível. */
 export const charStat = (c: Character, k: StatKey, level = 1) => Math.floor((c[k] ?? 0) * (1 + 0.25 * (level - 1)));
 
-export type Owned = Character & { level: number; shards: number };
+export type Owned = Character & { level: number; copies: number };
+
+/** Mesmo cálculo do banco: cópias para subir do nível N (1,1,2,2,3,3,4,4,5). */
+export const fuseCost = (level: number) => Math.ceil(level / 2);
+/** Moedas por cópia vendida (copy_value no banco). */
+export const COPY_VALUE: Record<Rarity, number> = { C: 25, R: 80, E: 300, L: 1200 };
+/** Quanto a carta rende por hora no time (a renda do time é a soma disso, com sinergia, + 20). */
+export const ratePerHour = (c: Character, level = 1) => Math.floor(charPower(c.base_power, level) / 2);
 
 export type GameState = {
   username: string;
@@ -47,13 +57,20 @@ export type GameState = {
   collection: number;
   guild_id: string | null;
   showcase_character_id: number | null;
+  rifts: Record<string, number>;
+  unread: number;
 };
 
-export const RARITY: Record<Rarity, { label: string; ring: string; text: string; bg: string }> = {
-  C: { label: "Comum", ring: "ring-zinc-500", text: "text-zinc-300", bg: "from-zinc-700/60" },
-  R: { label: "Raro", ring: "ring-sky-400", text: "text-sky-300", bg: "from-sky-700/60" },
-  E: { label: "Épico", ring: "ring-fuchsia-400", text: "text-fuchsia-300", bg: "from-fuchsia-700/60" },
-  L: { label: "Lendário", ring: "ring-amber-300", text: "text-amber-200", bg: "from-amber-600/70" },
+/** Visual de cada raridade; a moldura e a faixa seguem o canvas "Moldura da carta". */
+export const RARITY: Record<Rarity, { label: string; ring: string; text: string; bg: string; solid: string; frame: string; glow: string; band: string }> = {
+  C: { label: "Comum", ring: "ring-zinc-500", text: "text-zinc-300", bg: "from-zinc-700/60", solid: "#d4d4d8",
+    frame: "linear-gradient(135deg,#e4e4e7,#71717a 40%,#d4d4d8 60%,#3f3f46)", glow: "transparent", band: "#1c1c20" },
+  R: { label: "Raro", ring: "ring-sky-400", text: "text-sky-300", bg: "from-sky-700/60", solid: "#7dd3fc",
+    frame: "linear-gradient(135deg,#bae6fd,#0284c7 40%,#7dd3fc 60%,#075985)", glow: "rgba(56,189,248,.22)", band: "#0b2233" },
+  E: { label: "Épico", ring: "ring-fuchsia-400", text: "text-fuchsia-300", bg: "from-fuchsia-700/60", solid: "#f0abfc",
+    frame: "linear-gradient(135deg,#f5d0fe,#c026d3 40%,#f0abfc 60%,#86198f)", glow: "rgba(232,121,249,.35)", band: "#2a0b2e" },
+  L: { label: "Lendário", ring: "ring-amber-300", text: "text-amber-200", bg: "from-amber-600/70", solid: "#fcd34d",
+    frame: "linear-gradient(135deg,#fef3c7,#f59e0b 30%,#fde68a 50%,#b45309 75%,#fef3c7)", glow: "rgba(251,191,36,.5)", band: "#2e1d06" },
 };
 
 /** Mesmo cálculo do banco (char_power). */

@@ -1,4 +1,5 @@
 "use client";
+import { sfx } from "@/lib/sfx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGame } from "@/components/GameProvider";
 import { rpc, supabase } from "@/lib/supabase";
@@ -14,7 +15,7 @@ type Raid = {
 };
 
 export default function Guilda() {
-  const { state, act } = useGame();
+  const { state, act, noteTick } = useGame();
   const [guilds, setGuilds] = useState<(Guild & { members: number })[]>([]);
   const [members, setMembers] = useState<{ username: string }[]>([]);
   const [raid, setRaid] = useState<Raid | null>(null);
@@ -43,7 +44,7 @@ export default function Guilda() {
     } else setRaid(null);
   }, [gid]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, noteTick]);
   useEffect(() => {
     if (!raid) return;
     const ch = supabase().channel("raid").on("postgres_changes",
@@ -60,7 +61,7 @@ export default function Guilda() {
   async function attack() {
     const r = await act(() => rpc<{ damage: number; defeated: boolean }>("raid_attack"),
       (x) => x.defeated ? `Golpe final! ${fmt(x.damage)} de dano. Toda a guilda ganhou 2.500 moedas!` : `${fmt(x.damage)} de dano!`);
-    if (r) { setHit(r.damage); setTimeout(() => setHit(null), 1200); load(); }
+    if (r) { sfx.burst(); setHit(r.damage); setTimeout(() => setHit(null), 1200); load(); }
   }
 
   if (!gid) return (

@@ -5,6 +5,7 @@ import { useGame } from "@/components/GameProvider";
 import { rpc, supabase } from "@/lib/supabase";
 import { fmt } from "@/lib/game";
 import { Icon, Stat } from "@/components/Icon";
+import { sfx } from "@/lib/sfx";
 
 type FeedItem = { id: number; message: string; created_at: string };
 
@@ -23,6 +24,7 @@ export default function Home() {
   if (!state) return <p className="text-zinc-400">Carregando seu dojo…</p>;
   const full = state.idle_seconds >= 43200;
   const pct = Math.min(100, (state.idle_seconds / 43200) * 100);
+  const rifts = Object.values(state.rifts ?? {}).reduce((s, n) => s + n, 0);
 
   return (
     <div className="space-y-5">
@@ -39,7 +41,7 @@ export default function Home() {
             <p className="text-sm text-zinc-400">{fmt(state.idle_rate)} moedas por hora</p>
           </div>
           <button className="btn" disabled={state.idle_pending < 1}
-            onClick={() => act(() => rpc<number>("claim_idle"), (g) => `+${fmt(g)} moedas coletadas!`)}>
+            onClick={async () => { if (await act(() => rpc<number>("claim_idle"), (g) => `+${fmt(g)} moedas coletadas!`)) sfx.coin(); }}>
             Coletar
           </button>
         </div>
@@ -51,9 +53,10 @@ export default function Home() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Link href="/invocar" className="panel hover:border-fuchsia-600">
-          <Tile icon="invocar" />
-          <p className="font-bold">Invocar</p>
-          <p className="text-sm text-zinc-400">{state.free_summon ? "Invocação grátis disponível!" : "Pacotes de 5 a partir de 450 moedas"}</p>
+          <Tile icon="fenda" />
+          <p className="font-bold">Multiverso</p>
+          <p className="text-sm text-zinc-400">{state.free_summon ? "Sua fenda grátis do dia está esperando!"
+            : rifts > 0 ? `${rifts} ${rifts === 1 ? "fenda guardada" : "fendas guardadas"} para abrir` : "Fendas de 5 personagens a partir de 500 moedas"}</p>
         </Link>
         <Link href="/time" className="panel hover:border-fuchsia-600">
           <Tile icon="time" />
@@ -63,7 +66,7 @@ export default function Home() {
         <Link href="/colecao" className="panel hover:border-fuchsia-600">
           <Tile icon="colecao" />
           <p className="font-bold">{fmt(state.collection)} personagens</p>
-          <p className="text-sm text-zinc-400">Repetidos viram fragmentos</p>
+          <p className="text-sm text-zinc-400">Repetidos viram cópias para fundir</p>
         </Link>
       </div>
 
@@ -84,7 +87,7 @@ export default function Home() {
   );
 }
 
-function Tile({ icon }: { icon: "invocar" | "time" | "colecao" }) {
+function Tile({ icon }: { icon: "fenda" | "time" | "colecao" }) {
   return (
     <span className="mb-2 grid size-10 place-items-center rounded-xl bg-fuchsia-500/15 text-fuchsia-300">
       <Icon name={icon} size={22} />

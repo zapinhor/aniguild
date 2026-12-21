@@ -11,8 +11,26 @@ body { @apply bg-zinc-950 text-zinc-100 antialiased; }
 }
 
 /* ===== Pacotes e abertura ===== */
-.pack-edge{clip-path:polygon(0 3%,4% 0,8% 3%,12% 0,16% 3%,20% 0,24% 3%,28% 0,32% 3%,36% 0,40% 3%,44% 0,48% 3%,52% 0,56% 3%,60% 0,64% 3%,68% 0,72% 3%,76% 0,80% 3%,84% 0,88% 3%,92% 0,96% 3%,100% 0,100% 97%,96% 100%,92% 97%,88% 100%,84% 97%,80% 100%,76% 97%,72% 100%,68% 97%,64% 100%,60% 97%,56% 100%,52% 97%,48% 100%,44% 97%,40% 100%,36% 97%,32% 100%,28% 97%,24% 100%,20% 97%,16% 100%,12% 97%,8% 100%,4% 97%,0 100%)}
-.pack-sheen{background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.07) 22px 26px)}
+.gem{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.shard{clip-path:polygon(50% 0,92% 34%,74% 100%,26% 100%,8% 34%)}
+.facet{clip-path:polygon(50% 0,92% 34%,50% 46%,8% 34%)}
+.card-shine{background-size:200% 200% !important;animation:ag-sheen 4s linear infinite}
+@keyframes ag-sheen{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes ag-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes ag-quake{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-3px,1px) rotate(-3deg)}40%{transform:translate(3px,-1px) rotate(3deg)}60%{transform:translate(-2px,2px) rotate(-2deg)}80%{transform:translate(2px,-2px) rotate(2deg)}}
+@keyframes ag-converge{to{transform:translate(var(--tx),0) scale(.35);opacity:0}}
+@keyframes ag-portal{0%{transform:scale(.05,.02);opacity:0}35%{transform:scale(.08,1);opacity:1}100%{transform:scale(1,1);opacity:1}}
+@keyframes ag-out{0%{transform:translate(var(--fx),var(--fy)) scale(.2);opacity:0}100%{transform:translate(0,0) scale(1);opacity:1}}
+@keyframes ag-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes ag-ring{0%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}75%,100%{transform:rotate(0)}}
+.ag-float{animation:ag-float 3s ease-in-out infinite}
+.ag-quake{animation:ag-quake .22s linear infinite}
+.ag-converge{animation:ag-converge .65s ease-in forwards}
+.ag-portal{animation:ag-portal .9s cubic-bezier(.2,.8,.2,1) forwards}
+.ag-out{animation:ag-out .55s cubic-bezier(.2,.9,.3,1.15) both}
+.ag-pop{animation:ag-pop .5s ease-out both}
+.ag-ring{animation:ag-ring .9s ease-in-out}
+.ag-spin{animation:ag-spin 2.4s linear infinite}
 .card-back{background:repeating-linear-gradient(45deg,#18181b 0 10px,#1f1f24 10px 20px)}
 @keyframes ag-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes ag-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) scale(1.03)}40%{transform:rotate(4deg) scale(1.05)}60%{transform:rotate(-5deg) scale(1.07)}80%{transform:rotate(5deg) scale(1.08)}}
@@ -37,6 +55,6 @@ body { @apply bg-zinc-950 text-zinc-100 antialiased; }
 .ag-flip{transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
 .ag-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 @media (prefers-reduced-motion: reduce){
-  .ag-bob,.ag-shake,.ag-lid,.ag-sink,.ag-burst,.ag-deal,.ag-rays,.ag-glow,.ag-flash,.ag-fade{animation:none}
+  .card-shine,.ag-float,.ag-quake,.ag-converge,.ag-portal,.ag-out,.ag-pop,.ag-ring,.ag-spin,.ag-bob,.ag-shake,.ag-lid,.ag-sink,.ag-burst,.ag-deal,.ag-rays,.ag-glow,.ag-flash,.ag-fade{animation:none}
   .ag-flip{transition:none}
 }

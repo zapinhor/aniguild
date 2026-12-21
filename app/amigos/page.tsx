@@ -13,7 +13,7 @@ type Friend = {
 type Note = { id: number; message: string; created_at: string };
 
 export default function Amigos() {
-  const { act, session } = useGame();
+  const { act, session, noteTick } = useGame();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState<Note[]>([]);
@@ -26,7 +26,7 @@ export default function Amigos() {
       setNotes((data as Note[]) ?? []);
     }
   }, [session]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, noteTick]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();

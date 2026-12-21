@@ -1,84 +1,161 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useGame } from "@/components/GameProvider";
-import { PackArt } from "@/components/PackArt";
-import { PackOpening, type Pulled } from "@/components/PackOpening";
+import { RiftArt } from "@/components/RiftArt";
+import { RiftOpening, type Pulled } from "@/components/RiftOpening";
 import { Icon, Stat } from "@/components/Icon";
 import { rpc } from "@/lib/supabase";
-import { RARITY, fmt } from "@/lib/game";
-import { PACKS, RARITY_COLOR, type Pack } from "@/lib/packs";
+import { RARITY, fmt, type Rarity } from "@/lib/game";
+import { MAX_OPEN, RARITY_COLOR, RIFT, RIFTS, type RiftKind } from "@/lib/universes";
+import { sfx } from "@/lib/sfx";
 
-type SummonResult = { cost: number; cards: Pulled[] };
-const ORDER = ["L", "E", "R", "C"] as const;
+const ORDER: Rarity[] = ["L", "E", "R", "C"];
 
-export default function Invocar() {
-  const { state, act } = useGame();
-  const [opening, setOpening] = useState<{ pack: Pack | null; cards: Pulled[] } | null>(null);
+export default function Multiverso() {
+  const { state, act, refresh } = useGame();
   const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState<Partial<Record<RiftKind, number>>>({});
+  const [opening, setOpening] = useState<{ items: { kind: RiftKind; qty: number }[]; cards: Pulled[] | null } | null>(null);
+
   const coins = state?.coins ?? 0;
+  const inv = useMemo(() => RIFTS.filter((r) => (state?.rifts?.[r.id] ?? 0) > 0), [state?.rifts]);
+  const stored = inv.reduce((s, r) => s + (state?.rifts?.[r.id] ?? 0), 0);
+  const total = Object.values(pick).reduce((s, n) => s + (n ?? 0), 0);
+  const have = (k: RiftKind) => state?.rifts?.[k] ?? 0;
 
-  async function summonOne() {
-    setBusy(true);
-    const r = await act(() => rpc<SummonResult>("summon", { p_count: 1 }));
-    if (r) setOpening({ pack: null, cards: r.cards });
-    setBusy(false);
+  function step(k: RiftKind, d: number) {
+    sfx.click();
+    setPick((p) => {
+      const cur = p[k] ?? 0;
+      const next = Math.max(0, Math.min(have(k), cur + d, cur + (MAX_OPEN - total)));
+      return { ...p, [k]: next };
+    });
+  }
+  function pickAll() {
+    sfx.click();
+    let left = MAX_OPEN; const p: Partial<Record<RiftKind, number>> = {};
+    for (const r of inv) { const n = Math.min(have(r.id), left); p[r.id] = n; left -= n; }
+    setPick(p);
   }
 
-  async function buy(pack: Pack) {
+  async function buy(k: RiftKind, qty: number) {
     setBusy(true);
-    const r = await act(() => rpc<SummonResult>("open_pack", { p_pack: pack.id }));
-    if (r) setOpening({ pack, cards: r.cards });
+    const r = await act(() => rpc<number>("buy_rifts", { p_kind: k, p_qty: qty }),
+      (n) => `${qty} ${qty === 1 ? "fenda guardada" : "fendas guardadas"} (${RIFT[k].name}: ${n} no inventário).`);
+    if (r !== undefined) sfx.buy();
     setBusy(false);
   }
+  async function daily() {
+    setBusy(true);
+    const k = await act(() => rpc<RiftKind>("claim_daily_rift"), (x) => `Fenda grátis: ${RIFT[x].name}! Ela foi para o inventário.`);
+    if (k) { sfx.buy(); setPick((p) => ({ ...p, [k]: (p[k] ?? 0) })); }
+    setBusy(false);
+  }
+  async function open() {
+    const items = (Object.entries(pick) as [RiftKind, number][]).filter(([, n]) => n > 0).map(([kind, qty]) => ({ kind, qty }));
+    if (!items.length) return;
+    setBusy(true);
+    setOpening({ items, cards: null });
+    try {
+      const r = await rpc<{ cards: Pulled[] }>("open_rifts", { p_items: items });
+      setOpening({ items, cards: r.cards });
+      setPick({});
+    } catch (e) {
+      setOpening(null);
+      await act(async () => { throw e; });
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  }
 
-  const free = state?.free_summon;
   return (
     <div>
-      <h1 className="h1">Invocar</h1>
-      <p className="sub">
-        Personagens mais favoritados na AniList são mais raros. Repetidos viram <Stat icon="fragmento" className="text-sky-300">fragmentos</Stat> para subir de nível.
-      </p>
+      <h1 className="h1">Multiverso</h1>
+      <p className="sub">Compre fendas seladas de cada universo, guarde no inventário e abra quando quiser: até {MAX_OPEN} de uma vez, 5 personagens por fenda. Repetidos viram cópias para fundir.</p>
 
-      <section className="panel mb-6 flex flex-wrap items-center gap-4">
-        <span className="grid size-11 place-items-center rounded-xl bg-fuchsia-500/15 text-fuchsia-300"><Icon name="invocar" size={24} /></span>
-        <div className="mr-auto">
-          <p className="font-bold">Invocação simples</p>
-          <p className="text-sm text-zinc-400">1 personagem · 1 grátis por dia, depois 100 moedas</p>
+      {state?.free_summon && (
+        <section className="panel mb-5 flex flex-wrap items-center gap-4 border-fuchsia-700/60 bg-gradient-to-r from-fuchsia-900/40 to-zinc-900/60">
+          <span className="grid size-11 place-items-center rounded-xl bg-fuchsia-500/20 text-fuchsia-300"><Icon name="fenda" size={24} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">Fenda grátis do dia</p>
+            <p className="text-sm text-zinc-400">Um universo sorteado. Renova à meia-noite (horário de Brasília).</p>
+          </div>
+          <button className="btn" disabled={busy} onClick={daily}>Pegar fenda</button>
+        </section>
+      )}
+
+      <section className="panel mb-6 space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-bold">Suas fendas seladas</h2>
+          <span className="text-sm text-zinc-500">{stored} {stored === 1 ? "guardada" : "guardadas"}</span>
+          {inv.length > 0 && <button className="ml-auto text-sm text-fuchsia-300 hover:underline" onClick={pickAll}>Escolher até {MAX_OPEN}</button>}
         </div>
-        <button className="btn" disabled={busy || (!free && coins < 100)} onClick={summonOne}>
-          {free ? "Invocar grátis" : <Stat icon="moeda">Invocar · 100</Stat>}
-        </button>
+        {inv.length === 0 ? (
+          <p className="text-sm text-zinc-400">Nenhuma fenda guardada. Compre abaixo ou mande personagens em arcos: eles voltam com fendas.</p>
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            {inv.map((r) => (
+              <div key={r.id} className="flex items-center gap-3 rounded-2xl border bg-zinc-900 px-3 py-2" style={{ borderColor: `${r.c2}88` }}>
+                <RiftArt rift={r} size={24} />
+                <div className="flex flex-col leading-tight">
+                  <span className="text-sm font-semibold">{r.name}</span>
+                  <span className="text-xs text-zinc-500">{have(r.id)} {have(r.id) === 1 ? "guardada" : "guardadas"}</span>
+                </div>
+                <div className="ml-1 flex items-center gap-1.5">
+                  <button className="grid size-8 place-items-center rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30" aria-label={`Menos ${r.name}`}
+                    disabled={!pick[r.id]} onClick={() => step(r.id, -1)}>−</button>
+                  <span className="w-6 text-center font-bold tabular-nums" aria-live="polite">{pick[r.id] ?? 0}</span>
+                  <button className="grid size-8 place-items-center rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30" aria-label={`Mais ${r.name}`}
+                    disabled={(pick[r.id] ?? 0) >= have(r.id) || total >= MAX_OPEN} onClick={() => step(r.id, 1)}>+</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {inv.length > 0 && (
+          <button className="w-full rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 px-4 py-3 font-bold shadow-lg shadow-fuchsia-900/40 transition hover:brightness-110 disabled:opacity-40 sm:w-auto"
+            disabled={busy || total === 0} onClick={open}>
+            {total === 0 ? "Escolha as fendas para abrir" : `Abrir ${total} ${total === 1 ? "fenda" : "fendas"} · ${total * 5} personagens`}
+          </button>
+        )}
       </section>
 
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Icon name="pacote" className="text-fuchsia-300" />Pacotes de 5 personagens</h2>
-      <div className="grid gap-4 md:grid-cols-3">
-        {PACKS.map((p) => (
-          <div key={p.id} className="panel flex flex-col gap-4">
-            <button type="button" className="mx-auto transition hover:-translate-y-1 disabled:opacity-60" disabled={busy || coins < p.price}
-              onClick={() => buy(p)} aria-label={`Comprar e abrir o Pacote ${p.name}`}>
-              <PackArt pack={p} className="w-36" />
-            </button>
-            <div className="flex items-baseline justify-between">
-              <span className="font-bold">Pacote {p.name}</span>
-              <Stat icon="moeda" className="font-bold text-amber-300">{fmt(p.price)}</Stat>
-            </div>
-            <div>
-              <div className="flex h-2 overflow-hidden rounded-full bg-zinc-800">
-                {ORDER.map((r) => <div key={r} style={{ width: `${p.odds[r]}%`, background: RARITY_COLOR[r] }} />)}
+      <h2 className="mb-3 font-bold">Universos</h2>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {RIFTS.map((r) => (
+          <div key={r.id} className="relative flex gap-4 overflow-hidden rounded-2xl border p-4"
+            style={{ borderColor: `${r.c2}55`, background: `linear-gradient(150deg, ${r.c1}, #111114 70%)` }}>
+            <RiftArt rift={r} size={70} float />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: r.accent }}>{r.kind}</span>
+              <span className="text-lg font-bold leading-tight">{r.name}</span>
+              <span className="text-xs text-zinc-400">{r.desc}</span>
+              <div className="mt-1 flex h-1.5 overflow-hidden rounded-full" role="img"
+                aria-label={ORDER.map((k) => `${RARITY[k].label} ${r.odds[k]}%`).join(", ")}>
+                {ORDER.map((k) => <div key={k} style={{ width: `${r.odds[k]}%`, background: RARITY_COLOR[k] }} />)}
               </div>
-              <div className="mt-2 grid grid-cols-4 gap-1 text-[11px] text-zinc-400">
-                {ORDER.map((r) => <span key={r}><span className={`block font-semibold ${RARITY[r].text}`}>{RARITY[r].label}</span>{p.odds[r]}%</span>)}
+              <span className="text-[11px] text-zinc-400">{ORDER.filter((k) => r.odds[k]).map((k) => `${RARITY[k].label} ${r.odds[k]}%`).join(" · ")}</span>
+              <span className="text-[11px] text-zinc-500">{r.rule}</span>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {[1, 5, 10].map((n) => (
+                  <button key={n} className="rounded-lg px-3 py-1.5 text-sm font-bold transition hover:brightness-110 disabled:opacity-40"
+                    style={{ background: n === 1 ? r.c2 : "#27272a" }} disabled={busy || coins < r.price * n} onClick={() => buy(r.id, n)}>
+                    {n === 1 ? <Stat icon="moeda">{fmt(r.price)}</Stat> : <>×{n} · <Stat icon="moeda">{fmt(r.price * n)}</Stat></>}
+                  </button>
+                ))}
               </div>
             </div>
-            <p className="rounded-lg bg-zinc-800/60 px-3 py-2 text-sm text-zinc-300">{p.rule}</p>
-            <button className="btn mt-auto" disabled={busy || coins < p.price} onClick={() => buy(p)}>
-              {coins < p.price ? `Faltam ${fmt(p.price - coins)} moedas` : "Abrir pacote"}
-            </button>
           </div>
         ))}
       </div>
 
-      {opening && <PackOpening pack={opening.pack} cards={opening.cards} onClose={() => setOpening(null)} />}
+      <p className="mt-6 text-sm text-zinc-500">
+        Repetidos viram cópias: na Coleção, cópias sobem o nível do personagem (fusão) ou podem ser vendidas.
+        Arcos devolvem fendas do universo dos personagens que você mandou.
+      </p>
+
+      {opening && <RiftOpening items={opening.items} cards={opening.cards} onClose={() => setOpening(null)} />}
     </div>
   );
 }
