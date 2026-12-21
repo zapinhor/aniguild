@@ -1,0 +1,121 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useGame } from "@/components/GameProvider";
+import { CharCard } from "@/components/CharCard";
+import { useOwned } from "@/lib/useOwned";
+import { rpc, supabase } from "@/lib/supabase";
+import { charPower, fmt, timeLeft } from "@/lib/game";
+
+type Arc = { id: string; name: string; description: string; duration_minutes: number; coins_per_power: number; min_power: number };
+type Exp = { id: string; arc_id: string; character_ids: number[]; power: number; reward_coins: number; ends_at: string; loan_owner_id: string | null };
+type Friend = { id: string; username: string; status: string; loan_available: boolean;
+  showcase: { id: number; name: string; power: number } | null };
+
+export default function Arcos() {
+  const { act } = useGame();
+  const { owned, team, busyIds, reload } = useOwned();
+  const [arcs, setArcs] = useState<Arc[]>([]);
+  const [exps, setExps] = useState<Exp[]>([]);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [arc, setArc] = useState<Arc | null>(null);
+  const [pick, setPick] = useState<number[]>([]);
+  const [loan, setLoan] = useState<string>("");
+  const [, tick] = useState(0);
+
+  const load = useCallback(async () => {
+    const sb = supabase();
+    const [a, e] = await Promise.all([
+      sb.from("arcs").select("*").order("duration_minutes"),
+      sb.from("expeditions").select("*").is("claimed_at", null).order("ends_at"),
+    ]);
+    setArcs((a.data as Arc[]) ?? []);
+    setExps((e.data as Exp[]) ?? []);
+    rpc<Friend[]>("list_friends").then((f) => setFriends(f.filter((x) => x.status === "accepted" && x.showcase && x.loan_available))).catch(() => {});
+  }, []);
+  useEffect(() => { load(); const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, [load]);
+
+  const free = owned.filter((c) => !team.includes(c.id) && !busyIds.includes(c.id));
+  const loanFriend = friends.find((f) => f.id === loan);
+  const power = useMemo(() => pick.reduce((s, id) => {
+    const c = owned.find((o) => o.id === id); return s + (c ? charPower(c.base_power, c.level) : 0);
+  }, 0) + (loanFriend?.showcase?.power ?? 0), [pick, owned, loanFriend]);
+
+  async function start() {
+    if (!arc) return;
+    const r = await act(() => rpc("start_expedition", { p_arc: arc.id, p_characters: pick, p_loan_owner: loan || null }),
+      () => `Equipe partiu para ${arc.name}!`);
+    if (r) { setArc(null); setPick([]); setLoan(""); load(); reload(); }
+  }
+  async function claim(e: Exp) {
+    const r = await act(() => rpc<{ coins: number; loan_cut: number }>("claim_expedition", { p_id: e.id }),
+      (x) => `+${fmt(x.coins)} moedas!${x.loan_cut ? ` Seu amigo ganhou ${fmt(x.loan_cut)} pelo empréstimo.` : ""}`);
+    if (r) { load(); reload(); }
+  }
+
+  const name = (id: number) => owned.find((o) => o.id === id)?.name ?? "?";
+
+  return (
+    <div>
+      <h1 className="h1">Arcos</h1>
+      <p className="sub">Mande até 3 personagens que não estão no time em uma missão. Dá para levar o personagem de vitrine de um amigo (ele ganha 10%).</p>
+
+      {exps.length > 0 && (
+        <section className="mb-5 space-y-2">
+          <h2 className="font-bold">Em andamento ({exps.length}/3)</h2>
+          {exps.map((e) => {
+            const done = new Date(e.ends_at).getTime() <= Date.now();
+            return (
+              <div key={e.id} className="panel flex flex-wrap items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{arcs.find((a) => a.id === e.arc_id)?.name}</p>
+                  <p className="truncate text-sm text-zinc-400">{e.character_ids.map(name).join(", ")}{e.loan_owner_id ? " + emprestado" : ""} · ⚡ {e.power}</p>
+                </div>
+                <span className="text-sm">🪙 {fmt(e.reward_coins)}</span>
+                <button className="btn" disabled={!done} onClick={() => claim(e)}>{done ? "Coletar" : timeLeft(e.ends_at)}</button>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {arcs.map((a) => (
+          <button key={a.id} onClick={() => { setArc(a); setPick([]); }} disabled={exps.length >= 3}
+            className={`panel text-left transition hover:border-fuchsia-600 disabled:opacity-40 ${arc?.id === a.id ? "border-fuchsia-500" : ""}`}>
+            <p className="font-bold">{a.name}</p>
+            <p className="text-sm text-zinc-400">{a.description}</p>
+            <p className="mt-2 text-xs text-zinc-300">
+              ⏱ {a.duration_minutes >= 60 ? `${a.duration_minutes / 60}h` : `${a.duration_minutes}min`} · 🪙 {a.coins_per_power}× poder
+              {a.min_power ? ` · requer ⚡ ${a.min_power}` : ""}
+            </p>
+          </button>
+        ))}
+      </div>
+
+      {arc && (
+        <section className="panel mt-5 space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-bold">Equipe para {arc.name}</h2>
+            <span className={`text-sm ${power >= arc.min_power ? "text-emerald-300" : "text-rose-300"}`}>⚡ {power} / {arc.min_power}</span>
+            <span className="text-sm text-zinc-400">Recompensa: 🪙 {fmt(Math.floor(power * arc.coins_per_power))}</span>
+            <button className="btn ml-auto" disabled={pick.length === 0 || power < arc.min_power} onClick={start}>Partir</button>
+          </div>
+          {friends.length > 0 && (
+            <select className="input max-w-sm" value={loan} onChange={(e) => setLoan(e.target.value)}>
+              <option value="">Sem empréstimo de amigo</option>
+              {friends.map((f) => <option key={f.id} value={f.id}>{f.username}: {f.showcase!.name} (⚡ {f.showcase!.power})</option>)}
+            </select>
+          )}
+          {free.length === 0 ? <p className="text-sm text-zinc-400">Todos os seus personagens estão no time ou em arcos. Invoque mais!</p> : (
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              {free.map((c) => (
+                <CharCard key={c.id} c={c} selected={pick.includes(c.id)} dim={!pick.includes(c.id) && pick.length >= 3}
+                  onClick={() => setPick((p) => p.includes(c.id) ? p.filter((x) => x !== c.id) : p.length >= 3 ? p : [...p, c.id])} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

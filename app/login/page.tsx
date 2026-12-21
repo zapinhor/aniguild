@@ -1,0 +1,59 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import { useGame } from "@/components/GameProvider";
+
+export default function Login() {
+  const [mode, setMode] = useState<"entrar" | "criar">("entrar");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const { session } = useGame();
+  const router = useRouter();
+
+  useEffect(() => { if (session) router.replace("/"); }, [session, router]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    const auth = supabase().auth;
+    const { data, error } = mode === "entrar"
+      ? await auth.signInWithPassword({ email, password })
+      : await auth.signUp({ email, password, options: { data: { username }, emailRedirectTo: window.location.origin + (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/" } });
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    if (mode === "criar" && !data.session) setMsg("Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.");
+  }
+
+  return (
+    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,#4a1d6b_0%,#09090b_60%)] p-4">
+      <form onSubmit={submit} className="panel w-full max-w-sm space-y-4 bg-zinc-950/80">
+        <div className="text-center">
+          <h1 className="text-4xl font-black">Ani<span className="text-fuchsia-400">Guild</span></h1>
+          <p className="mt-1 text-sm text-zinc-400">Monte seu time, mande em arcos e derrube chefes com a sua guilda.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-900 p-1 text-sm">
+          {(["entrar", "criar"] as const).map((m) => (
+            <button key={m} type="button" onClick={() => setMode(m)}
+              className={`rounded-lg py-2 ${mode === m ? "bg-fuchsia-600" : "text-zinc-400"}`}>
+              {m === "entrar" ? "Entrar" : "Criar conta"}
+            </button>
+          ))}
+        </div>
+        {mode === "criar" && (
+          <input className="input" placeholder="Nome de jogador (3 a 20, letras/números/_)" value={username}
+            onChange={(e) => setUsername(e.target.value)} pattern="[A-Za-z0-9_]{3,20}" required />
+        )}
+        <input className="input" type="email" placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input className="input" type="password" placeholder="Senha (mín. 6)" minLength={6} value={password}
+          onChange={(e) => setPassword(e.target.value)} required />
+        <button className="btn w-full" disabled={busy}>{busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta"}</button>
+        {msg && <p className="text-center text-sm text-amber-300">{msg}</p>}
+        <p className="text-center text-[11px] text-zinc-500">Fan game sem fins lucrativos. Personagens e imagens via MyAnimeList (Jikan API).</p>
+      </form>
+    </div>
+  );
+}

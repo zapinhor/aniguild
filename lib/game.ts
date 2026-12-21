@@ -1,0 +1,65 @@
+export type Rarity = "C" | "R" | "E" | "L";
+
+export type Character = {
+  id: number;
+  name: string;
+  image_url: string | null;
+  anime_id: number | null;
+  anime_title: string | null;
+  rarity: Rarity;
+  base_power: number;
+};
+
+export type Owned = Character & { level: number; shards: number };
+
+export type GameState = {
+  username: string;
+  coins: number;
+  team_power: number;
+  idle_rate: number;
+  idle_pending: number;
+  idle_seconds: number;
+  free_summon: boolean;
+  collection: number;
+  guild_id: string | null;
+  showcase_character_id: number | null;
+};
+
+export const RARITY: Record<Rarity, { label: string; ring: string; text: string; bg: string }> = {
+  C: { label: "Comum", ring: "ring-zinc-500", text: "text-zinc-300", bg: "from-zinc-700/60" },
+  R: { label: "Raro", ring: "ring-sky-400", text: "text-sky-300", bg: "from-sky-700/60" },
+  E: { label: "Épico", ring: "ring-fuchsia-400", text: "text-fuchsia-300", bg: "from-fuchsia-700/60" },
+  L: { label: "Lendário", ring: "ring-amber-300", text: "text-amber-200", bg: "from-amber-600/70" },
+};
+
+/** Mesmo cálculo do banco (char_power). */
+export const charPower = (base: number, level: number) => Math.floor(base * (1 + 0.25 * (level - 1)));
+
+/** Mesmo cálculo do banco (team_power): +10% para cada aliado extra do mesmo anime. */
+export function teamPower(members: Owned[]) {
+  const byAnime = new Map<string, Owned[]>();
+  for (const m of members) {
+    const k = m.anime_id == null ? `solo-${m.id}` : String(m.anime_id);
+    byAnime.set(k, [...(byAnime.get(k) ?? []), m]);
+  }
+  let total = 0;
+  const synergies: { anime: string; count: number; bonus: number }[] = [];
+  for (const group of byAnime.values()) {
+    const sum = group.reduce((s, m) => s + charPower(m.base_power, m.level), 0);
+    const bonus = group[0].anime_id == null ? 0 : 0.1 * (group.length - 1);
+    total += Math.floor(sum * (1 + bonus));
+    if (group.length > 1) synergies.push({ anime: group[0].anime_title ?? "?", count: group.length, bonus });
+  }
+  return { total, synergies };
+}
+
+export const fmt = (n: number) => new Intl.NumberFormat("pt-BR").format(Math.floor(n));
+
+export function timeLeft(iso: string) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return "pronto";
+  const m = Math.ceil(ms / 60000);
+  const h = Math.floor(m / 60);
+  if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`;
+  return h > 0 ? `${h}h ${m % 60}min` : `${m}min`;
+}

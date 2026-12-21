@@ -1,0 +1,84 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useGame } from "@/components/GameProvider";
+import { rpc, supabase } from "@/lib/supabase";
+import { fmt } from "@/lib/game";
+
+type FeedItem = { id: number; message: string; created_at: string };
+
+export default function Home() {
+  const { state, act } = useGame();
+  const [feed, setFeed] = useState<FeedItem[]>([]);
+
+  useEffect(() => {
+    const load = () => supabase().from("feed").select("id,message,created_at").in("kind", ["summon", "raid"]).order("id", { ascending: false }).limit(15)
+      .then(({ data }) => setFeed((data as FeedItem[]) ?? []));
+    load();
+    const ch = supabase().channel("feed").on("postgres_changes", { event: "INSERT", schema: "public", table: "feed" }, load).subscribe();
+    return () => { supabase().removeChannel(ch); };
+  }, []);
+
+  if (!state) return <p className="text-zinc-400">Carregando seu dojo…</p>;
+  const full = state.idle_seconds >= 43200;
+  const pct = Math.min(100, (state.idle_seconds / 43200) * 100);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="h1">Bem-vindo, {state.username}!</h1>
+        <p className="sub">Seu time gera moedas mesmo com o navegador fechado (até 12h acumuladas).</p>
+      </div>
+
+      <section className="panel space-y-3 bg-gradient-to-br from-fuchsia-900/40 to-zinc-900/60">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-wider text-fuchsia-300">Renda do time</p>
+            <p className="text-3xl font-black">🪙 {fmt(state.idle_pending)}</p>
+            <p className="text-sm text-zinc-400">{fmt(state.idle_rate)} moedas por hora</p>
+          </div>
+          <button className="btn" disabled={state.idle_pending < 1}
+            onClick={() => act(() => rpc<number>("claim_idle"), (g) => `+${fmt(g)} moedas coletadas!`)}>
+            Coletar
+          </button>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+          <div className={`h-full ${full ? "bg-amber-400" : "bg-fuchsia-500"}`} style={{ width: `${pct}%` }} />
+        </div>
+        {full && <p className="text-xs text-amber-300">O cofre está cheio! Colete para continuar acumulando.</p>}
+      </section>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Link href="/invocar" className="panel hover:border-fuchsia-600">
+          <p className="text-2xl">✨</p>
+          <p className="font-bold">Invocar</p>
+          <p className="text-sm text-zinc-400">{state.free_summon ? "Invocação grátis disponível!" : "100 moedas por invocação"}</p>
+        </Link>
+        <Link href="/time" className="panel hover:border-fuchsia-600">
+          <p className="text-2xl">⚔️</p>
+          <p className="font-bold">Time · ⚡ {fmt(state.team_power)}</p>
+          <p className="text-sm text-zinc-400">Mesmo anime no time = sinergia</p>
+        </Link>
+        <Link href="/colecao" className="panel hover:border-fuchsia-600">
+          <p className="text-2xl">📚</p>
+          <p className="font-bold">{fmt(state.collection)} personagens</p>
+          <p className="text-sm text-zinc-400">Repetidos viram fragmentos</p>
+        </Link>
+      </div>
+
+      <section className="panel">
+        <h2 className="mb-3 font-bold">📰 O que está rolando</h2>
+        {feed.length === 0 ? <p className="text-sm text-zinc-500">Nada ainda. Seja o primeiro a invocar um Lendário!</p> : (
+          <ul className="space-y-2 text-sm">
+            {feed.map((f) => (
+              <li key={f.id} className="flex gap-2">
+                <span className="text-zinc-500">{new Date(f.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+                <span>{f.message}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
