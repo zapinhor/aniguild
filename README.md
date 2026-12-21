@@ -2,7 +2,7 @@
 
 Idle de anime para navegador, feito por diversão (sem fins lucrativos). Você monta um time de personagens de anime, ganha moedas mesmo offline, manda equipes em arcos e enfrenta raids semanais com sua guilda.
 
-Personagens e imagens vêm do MyAnimeList pela [Jikan API](https://jikan.moe).
+Personagens e imagens vêm da [AniList](https://anilist.co) (API GraphQL pública).
 
 ## Como o jogo funciona
 
@@ -11,7 +11,7 @@ Personagens e imagens vêm do MyAnimeList pela [Jikan API](https://jikan.moe).
 | **Renda idle** | Seu time de até 5 personagens gera `poder × 2 + 20` moedas por hora, acumulando até 12h. |
 | **Sinergia** | Cada aliado extra do mesmo anime no time dá +10% de poder para o grupo daquele anime. |
 | **Invocação** | 1 grátis por dia; depois 🪙 100 (ou 🪙 900 por 10, com a última carta no mínimo Rara). Chances: Lendário 2%, Épico 8%, Raro 30%, Comum 60%. |
-| **Raridade** | Vem dos favoritos no MyAnimeList: 40 mil+ Lendário, 8 mil+ Épico, 1,5 mil+ Raro. |
+| **Raridade** | Vem dos favoritos na AniList: 10 mil+ Lendário, 2,5 mil+ Épico, 500+ Raro (50+ para entrar no catálogo). |
 | **Nível** | Repetidos viram 💠 fragmentos. Do nível N para N+1 custa N×3 fragmentos; cada nível dá +25% de poder (máx. 10). |
 | **Arcos** | Até 3 personagens fora do time em uma missão de 1h a 12h. Recompensa = poder × multiplicador do arco. Até 3 arcos ao mesmo tempo. |
 | **Empréstimo** | Leve o personagem de vitrine de um amigo no arco; ele ganha 10% da recompensa. 1 empréstimo por amigo a cada 24h. |
@@ -30,7 +30,7 @@ Toda a lógica roda no banco (funções RPC `security definer` no Postgres), ent
 1. Crie um projeto grátis no [Supabase](https://supabase.com).
 2. No **SQL Editor** do projeto, cole e rode o arquivo `supabase/migrations/0001_init.sql`.
 3. Copie `.env.example` para `.env.local` e preencha com os dados de **Project Settings → API**.
-4. Instale e carregue os personagens (leva uns 3 minutos, porque a Jikan limita a ~1 pedido por segundo):
+4. Instale e carregue os personagens (uns 30 segundos: 8 páginas de 25 animes da AniList):
 
    ```bash
    npm install

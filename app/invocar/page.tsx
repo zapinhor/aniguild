@@ -26,7 +26,7 @@ export default function Invocar() {
   return (
     <div>
       <h1 className="h1">Invocar</h1>
-      <p className="sub">Personagens mais favoritados no MyAnimeList são mais raros. Repetidos viram 💠 fragmentos para subir de nível.</p>
+      <p className="sub">Personagens mais favoritados na AniList são mais raros. Repetidos viram 💠 fragmentos para subir de nível.</p>
 
       <div className="panel mb-5 flex flex-wrap items-center gap-3">
         <button className="btn" disabled={busy} onClick={() => summon(1)}>

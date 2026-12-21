@@ -52,7 +52,7 @@ export default function Login() {
           onChange={(e) => setPassword(e.target.value)} required />
         <button className="btn w-full" disabled={busy}>{busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta"}</button>
         {msg && <p className="text-center text-sm text-amber-300">{msg}</p>}
-        <p className="text-center text-[11px] text-zinc-500">Fan game sem fins lucrativos. Personagens e imagens via MyAnimeList (Jikan API).</p>
+        <p className="text-center text-[11px] text-zinc-500">Fan game sem fins lucrativos. Personagens e imagens via AniList.</p>
       </form>
     </div>
   );

@@ -1,9 +1,9 @@
 -- AniGuild — esquema inicial
 -- Toda escrita de jogo passa por funções RPC (security definer) para evitar trapaça pelo cliente.
 
--- ============ PERSONAGENS (catálogo vindo da Jikan / MyAnimeList) ============
+-- ============ PERSONAGENS (catálogo vindo da AniList (ver 0002)) ============
 create table if not exists public.characters (
-  id            integer primary key,            -- mal_id do personagem
+  id            integer primary key,            -- id do personagem na AniList
   name          text not null,
   image_url     text,
   anime_id      integer,
