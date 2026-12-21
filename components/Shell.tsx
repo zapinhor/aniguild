@@ -1,13 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useGame } from "./Game";
 import { Found } from "./Found";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
 import { Tutorial, restartTutorial } from "./Tutorial";
+import { useRpc } from "./useRpc";
+import { computeProduction, fmtRate, type Mods } from "@/lib/production";
 import { isMuted, onMuteChange, setMuted } from "@/lib/sfx";
 import { COUNTRIES, KAGE_TITLES, happyColor, until } from "@/lib/kv";
 
@@ -82,7 +84,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <Res k="ryo" v={v.ryo} /><Res k="food" v={v.food} /><Res k="wood" v={v.wood} /><Res k="stone" v={v.stone} />
+            <TopResources />
             <span title="População / capacidade das casas" className={`flex items-center gap-1 ${pop > cap ? "text-red-400" : "text-stone-300"}`}><Icon name="pop" size={15} />{pop}/{cap}</span>
             <span title="Prestígio da temporada" className="flex items-center gap-1 text-amber-200"><Icon name="lendario" size={14} />{v.prestige}</span>
             <span title="Aprovação do Kage" className="flex items-center gap-1 font-semibold" style={{ color: happyColor(v.approval) }}><Icon name="crown" size={15} />{Math.round(v.approval)}%</span>
@@ -127,5 +129,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </button>
       </nav>
     </div>
+  );
+}
+
+// Recursos no topo com a produção líquida por hora embaixo (mesma conta da aba Recursos)
+function TopResources() {
+  const { state, now } = useGame();
+  const s = state!;
+  const { data: mods } = useRpc<Mods>("kv_production");
+  const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);
+  const v = s.village;
+  return (
+    <>
+      {(["ryo", "food", "wood", "stone"] as const).map((k) => {
+        const n = P?.net(k);
+        return (
+          <Link key={k} href="/recursos/" className="flex flex-col items-start leading-tight hover:opacity-80">
+            <Res k={k} v={v[k]} />
+            <span className={`pl-5 text-[10px] tabular-nums ${n === undefined ? "text-transparent" : n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-600"}`}>{n === undefined ? "·" : `${fmtRate(n)}/h`}</span>
+          </Link>
+        );
+      })}
+    </>
   );
 }
