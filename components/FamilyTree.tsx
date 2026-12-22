@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rpc } from "@/lib/supabase";
 import type { Clan } from "@/lib/kv";
+import { useRpc } from "./useRpc";
 import { Avatar } from "./ui";
 
 type P = { id: number; name: string; sex: "M" | "F"; status: string; clan_id: number | null; image: string | null; tier: number; age: number; rank: number; role: "civil" | "ninja"; is_kage: boolean; kekkei: string | null; purity?: number | null; sage: number; father_id: number | null; mother_id: number | null; spouse_id: number | null; generation: number; here: boolean };
@@ -41,6 +42,7 @@ export function FamilyTree({ id, clan, onOpen }: { id: number; clan: (id: number
   useEffect(() => { let on = true; setAll(null); rpc<P[]>("kv_family", { p_id: id }).then((r) => on && setAll(r ?? [])).catch(() => on && setAll([])); return () => { on = false; }; }, [id]);
   const t = useMemo(() => (all ? layout(all, id) : null), [all, id]);
   useEffect(() => { const b = box.current, me = t?.list.find((s) => s.p.id === id); if (b && t && me) b.scrollLeft = (me.x - t.x0) * W - b.clientWidth / 2; }, [t, id]);
+  const canon = <CanonFamily id={id} onOpen={onOpen} />;
   if (!all) return <p className="py-6 text-center text-sm text-stone-500">Desenhando a árvore…</p>;
   if (!t) return <p className="text-sm text-stone-500">Não deu para carregar a família.</p>;
   return (
@@ -59,5 +61,18 @@ export function FamilyTree({ id, clan, onOpen }: { id: number; clan: (id: number
       </div>
       <div className="mt-2 flex flex-wrap gap-x-3 text-[10px] text-stone-500"><span>De cima para baixo:</span>{t.rows.map((r) => <span key={r}>{ROW[String(r)]}</span>)}</div>
       {t.list.length === 1 && <p className="mt-2 text-sm text-stone-400">Chegou sozinho à vila. A família começa com um casamento e filhos.</p>}
+      {canon}
     </div>);
+}
+
+// parentes que o personagem tem no anime, e onde cada um está agora
+type Kin = { r: string; n: string; image: string | null; tier: number | null; here: number | null; at: "aqui" | "fora" | "livre" | null };
+const AT = { aqui: ["na sua vila", "text-emerald-300"], fora: ["em outra vila", "text-stone-400"], livre: ["livre no mundo", "text-amber-300"] } as const;
+function CanonFamily({ id, onOpen }: { id: number; onOpen: (id: number) => void }) {
+  const { data } = useRpc<Kin[]>("kv_canon_family", { p_id: id });
+  if (!data?.length) return null;
+  return <div className="mt-4 border-t border-stone-800 pt-3"><b className="text-sm">Família no anime</b>
+    <div className="mt-2 grid gap-1.5 sm:grid-cols-2">{data.map((k, i) => <button key={i} disabled={!k.here} onClick={() => k.here && onOpen(k.here)} className="flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 p-1.5 text-left enabled:hover:border-stone-600">
+      {k.image ? <img src={k.image} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-stone-800 text-sm text-stone-500">{k.n[0]}</span>}
+      <span className="min-w-0"><b className="block truncate text-xs">{k.n}</b><span className="block truncate text-[11px] text-stone-500">{k.r}{k.at && <> · <span className={AT[k.at][1]}>{AT[k.at][0]}</span></>}</span></span></button>)}</div></div>;
 }

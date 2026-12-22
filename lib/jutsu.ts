@@ -12,7 +12,7 @@ export function fxOf(t: string): Fx {
   if (/inseto|abelha|escamas/.test(s)) return "insetos";
   if (/sombra(?! )|possessão|costura da|estrangulamento da|agulhas da sombra|efêmera/.test(s) && !/clone|shuriken|serpente/.test(s)) return "sombra";
   if (/madeira|árvore|esporos/.test(s) && !/genjutsu/.test(s)) return "madeira";
-  if (/vento|poeira|furacão|tornado|onda|corrente de ar|bashosen/.test(s)) return "vento";
+  if (/vento|poeira|furacão|tornado|tufão|onda|corrente de ar|bashosen/.test(s)) return "vento";
   if (/pedra|terra|barro|pântano|meteoro|rocha|cristal|golem|rashomon|chão|chibaku/.test(s)) return "terra";
   if (/shuriken|kunai|fios|espada|lâmina|agulha|marionete|foice|papel|osso|flecha|corte|naginata|dardo|corrente|garra|faca|teia/.test(s)) return "arma";
   if (/genjutsu|clone|mente|ilus|substitu|selo|edo tensei|invoca|palma mística|cura|sexy|corvos|modo sábio|flauta|serpente|leitura|ritual/.test(s)) return "ilusao";
@@ -28,4 +28,5 @@ const JP: [RegExp, string][] = [
   [/substituição/, "変わり身の術"], [/mil anos de dor/, "千年殺し"], [/modo sábio/, "仙人モード"], [/shuriken/, "手裏剣の術"], [/genjutsu/, "幻術"], [/muro de insetos/, "蟲壁の術"], [/correntes de chakra/, "金剛封鎖"], [/lariat/, "雷犂熱刀"], [/palma mística/, "掌仙術"], [/madeira/, "木遁の術"],
 ];
 export const jpOf = (t: string) => { const s = t.toLowerCase(); return JP.find(([r]) => r.test(s))?.[1] ?? null; };
-export const ELEMENTS: Record<string, { k: string; c: string }> = { fogo: { k: "火", c: "#fb923c" }, água: { k: "水", c: "#38bdf8" }, vento: { k: "風", c: "#86efac" }, raio: { k: "雷", c: "#fde047" }, terra: { k: "土", c: "#c08457" }, yin: { k: "陰", c: "#a78bfa" }, yang: { k: "陽", c: "#fef3c7" }, madeira: { k: "木", c: "#84cc16" }, gelo: { k: "氷", c: "#bae6fd" }, lava: { k: "溶", c: "#ef4444" }, vapor: { k: "沸", c: "#e5e7eb" }, cristal: { k: "晶", c: "#f0abfc" }, tempestade: { k: "嵐", c: "#93c5fd" }, explosão: { k: "爆", c: "#f97316" }, calor: { k: "灼", c: "#fdba74" }, borracha: { k: "弾", c: "#d6d3d1" }, sangue: { k: "血", c: "#dc2626" } };
+export const ELEMENTS: Record<string, { k: string; c: string }> = { fogo: { k: "火", c: "#fb923c" }, água: { k: "水", c: "#38bdf8" }, vento: { k: "風", c: "#86efac" }, raio: { k: "雷", c: "#fde047" }, terra: { k: "土", c: "#c08457" }, yin: { k: "陰", c: "#a78bfa" }, yang: { k: "陽", c: "#fef3c7" }, madeira: { k: "木", c: "#84cc16" }, gelo: { k: "氷", c: "#bae6fd" }, lava: { k: "溶", c: "#ef4444" }, vapor: { k: "沸", c: "#e5e7eb" }, cristal: { k: "晶", c: "#f0abfc" }, tempestade: { k: "嵐", c: "#93c5fd" }, explosão: { k: "爆", c: "#f97316" }, calor: { k: "灼", c: "#fdba74" }, borracha: { k: "弾", c: "#d6d3d1" }, sangue: { k: "血", c: "#dc2626" },
+  magnetismo: { k: "磁", c: "#cbd5e1" }, poeira: { k: "塵", c: "#e7e5e4" }, aço: { k: "鋼", c: "#94a3b8" }, escuridão: { k: "冥", c: "#8b5cf6" }, velocidade: { k: "迅", c: "#5eead4" }, tufão: { k: "颱", c: "#6ee7b7" } };

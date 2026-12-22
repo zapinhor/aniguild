@@ -1,5 +1,5 @@
 "use client";
-// Brasões dos clãs, desenhados em SVG. Ordem: imagem enviada > logo montado pelo jogador > símbolo do clã > kanji.
+// Brasões dos clãs, desenhados em SVG. Ordem: imagem enviada > logo montado pelo jogador > símbolo original do anime > desenho > kanji.
 import { useEffect, useState } from "react";
 import { rpc } from "@/lib/supabase";
 import { CLAN_KANJI } from "@/lib/clans";
@@ -12,25 +12,17 @@ const Kj = ({ k, c = "#fff", s = 58 }: { k: string; c?: string; s?: number }) =>
 const Disc = ({ f, s }: { f: string; s: string }) => <circle cx="50" cy="50" r="45" fill={f} stroke={s} strokeWidth="5" />;
 
 const ANIME: Record<string, React.ReactNode> = {
-  Uchiha: <g><path d="M45 70 H55 V96 H45Z" fill="#f5f5f4" stroke="#1c1917" strokeWidth="2.5" /><path d="M14 46 A36 36 0 0 1 86 46 Q50 34 14 46Z" fill="#dc2626" stroke="#1c1917" strokeWidth="2.5" /><path d="M14 46 Q50 34 86 46 A36 36 0 0 1 50 80 A36 36 0 0 1 14 46Z" fill="#f5f5f4" stroke="#1c1917" strokeWidth="2.5" /></g>,
-  Uzumaki: <path d={spiral(3.1, 42)} fill="none" stroke="#ea580c" strokeWidth="8.5" strokeLinecap="round" />,
-  Senju: <g fill="none" stroke="#e7e5e4" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"><path d="M50 8 V92" /><path d="M22 12 Q22 40 50 42 Q78 40 78 12" /><path d="M22 88 Q22 60 50 58 Q78 60 78 88" /></g>,
-  Hyuuga: <g><Disc f="#f5f3ff" s="#7c3aed" /><path d="M50 14 C74 26 74 44 58 52 C74 58 70 80 50 88 C62 74 54 64 44 62 C26 58 26 38 44 34 C52 32 54 24 50 14Z" fill="#7c3aed" /><circle cx="48" cy="48" r="6.5" fill="#f5f3ff" /></g>,
-  Nara: <g fill="none" stroke="#e7e5e4" strokeWidth="6.5" strokeLinecap="round"><circle cx="50" cy="50" r="40" /><path d="M50 84 V54 M50 54 C34 52 26 40 28 22 M50 54 C66 52 74 40 72 22 M33 41 L20 38 M67 41 L80 38 M30 30 L40 26 M70 30 L60 26" /></g>,
-  Akimichi: <g><Disc f="#7f1d1d" s="#fef3c7" /><Kj k="食" c="#fef3c7" /></g>,
-  Yamanaka: <g>{petal(5, "M50 50 C34 36 38 14 50 10 C62 14 66 36 50 50Z", "#a78bfa")}<circle cx="50" cy="50" r="9" fill="#fde047" /></g>,
-  Aburame: <g fill="none" stroke="#a3e635" strokeWidth="6" strokeLinecap="round"><path d="M50 26 C30 30 28 70 50 86 C72 70 70 30 50 26Z" fill="#1a2e05" /><path d="M50 26 V86 M42 24 Q34 12 24 14 M58 24 Q66 12 76 14 M32 44 L14 36 M30 58 H12 M35 72 L20 84 M68 44 L86 36 M70 58 H88 M65 72 L80 84" /></g>,
-  Inuzuka: <g fill="#dc2626"><path d="M20 14 L42 14 L31 84Z" /><path d="M80 14 L58 14 L69 84Z" /></g>,
-  Sarutobi: <g><Disc f="#1c1917" s="#facc15" /><Kj k="猿" c="#facc15" /></g>,
-  Hatake: <g fill="none" stroke="#e2e8f0" strokeWidth="6"><path d="M50 8 L92 50 L50 92 L8 50Z" /><path d="M29 29 L71 71 M71 29 L29 71" /></g>,
   Haruno: <circle cx="50" cy="50" r="36" fill="none" stroke="#fce7f3" strokeWidth="11" />,
-  Kaguya: <g><Disc f="#f5f5f4" s="#7f1d1d" /><circle cx="35" cy="42" r="9" fill="#b91c1c" /><circle cx="65" cy="42" r="9" fill="#b91c1c" /><path d="M30 68 Q50 80 70 68" stroke="#7f1d1d" strokeWidth="5" fill="none" strokeLinecap="round" /></g>,
-  Hoozuki: <g><Disc f="#0c4a6e" s="#bae6fd" /><path d="M20 58 Q32 42 46 56 T74 54 Q82 48 84 40 Q88 76 50 82 Q26 80 20 58Z" fill="#7dd3fc" /><circle cx="60" cy="32" r="9" fill="#e0f2fe" /></g>,
   Hoshigaki: <g><Disc f="#1e3a5f" s="#93c5fd" /><path d="M20 66 Q42 60 44 24 Q66 36 78 66Z" fill="#93c5fd" /><path d="M16 74 Q33 64 50 74 T84 74" stroke="#e0f2fe" strokeWidth="5" fill="none" /></g>,
-  Yuki: <g stroke="#e0f2fe" strokeWidth="6" strokeLinecap="round">{[0, 60, 120].map((a) => <path key={a} d="M50 8 V92 M50 24 L38 14 M50 24 L62 14 M50 76 L38 86 M50 76 L62 86" transform={`rotate(${a} 50 50)`} fill="none" />)}</g>,
   Namikaze: <g fill="#fde047"><path d="M58 6 L24 54 H46 L38 94 L78 40 H54Z" stroke="#1d4ed8" strokeWidth="4" strokeLinejoin="round" /></g>,
   Kazekage: <g><Disc f="#78350f" s="#fcd34d" /><path d="M30 22 H70 L54 50 L70 78 H30 L46 50Z" fill="#fcd34d" stroke="#451a03" strokeWidth="3" strokeLinejoin="round" /></g>,
-  Ootsutsuki: <g><circle cx="50" cy="50" r="15" fill="#fef3c7" />{Array.from({ length: 6 }, (_, i) => <path key={i} d="M50 8 a7.5 7.5 0 1 1 -1 15 q8 -2 5 -10" fill="#fef3c7" transform={`rotate(${i * 60} 50 50)`} />)}</g>,
+};
+
+// símbolos originais da obra (endereços da naruto-api), guardados em public/clas. true = desenho escuro, vai sobre um selo claro.
+const OFFICIAL: Record<string, [string, boolean]> = {
+  Aburame: ["aburame", true], Akimichi: ["akimichi", true], Fuuma: ["fuma", true], Hatake: ["hatake", true], Hoozuki: ["hozuki", true], Hyuuga: ["hyuga", true], Inuzuka: ["inuzuka", true], "Clã de Juugo": ["jugo", true],
+  Kaguya: ["kaguya", true], Kamizuru: ["kamizuru", true], Kurama: ["kurama", false], Nara: ["nara", true], Ootsutsuki: ["otsutsuki", true], Sarutobi: ["sarutobi", true], Senju: ["senju", true], Shimura: ["shimura", true],
+  Tsuchigumo: ["tsuchigumo", true], Uchiha: ["uchiha", false], Uzumaki: ["uzumaki", false], Wasabi: ["wasabi", false], Yamanaka: ["yamanaka", true], Yotsuki: ["yotsuki", true], Yuki: ["yuki", true],
 };
 
 /* ---------- editor de logo ---------- */
@@ -79,6 +71,9 @@ export function Crest({ clan, size = 28, className = "" }: { clan: Clan; size?: 
   const [, tick] = useState(0), at = clan.art_at, url = at ? cache.get(clan.id + at) : null;
   useEffect(() => { if (!at) return; const f = () => tick((n) => n + 1); subs.add(f); ask(clan.id, at); return () => { subs.delete(f); }; }, [clan.id, at]);
   if (url) return <img src={url} alt={`Logo do clã ${clan.name}`} width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
+  const off = clan.crest || clan.custom ? undefined : OFFICIAL[clan.name];
+  if (off) return <span className={`inline-grid shrink-0 place-items-center ${off[1] ? "rounded-full" : ""} ${className}`} style={{ width: size, height: size, ...(off[1] ? { background: "#f5ecd9", boxShadow: `inset 0 0 0 ${Math.max(1.5, size * 0.045)}px ${clan.color}` } : {}) }}>
+    <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/clas/${off[0]}.webp`} alt={`Símbolo do clã ${clan.name}`} loading="lazy" className="object-contain" style={{ width: off[1] ? "68%" : "100%", height: off[1] ? "68%" : "100%" }} /></span>;
   return <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={`Símbolo do clã ${clan.name}`} className={`shrink-0 ${className}`}>
     {clan.crest ? <Built c={clan.crest} /> : ANIME[clan.name] ?? <><Disc f="#1c1917" s={clan.color} /><Kj k={CLAN_KANJI[clan.name] ?? "族"} c={clan.color} s={52} /></>}</svg>;
 }
