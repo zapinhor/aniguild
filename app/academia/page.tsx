@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { AutoTeams } from "@/components/AutoTeams";
 import { useFinder } from "@/components/Finder";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
 import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, facultyIds, gradeGain, mentorCap, mentorRate, quality, rankName, type Resident, type Team } from "@/lib/kv";
@@ -21,7 +22,7 @@ export default function Academia() {
   const students = living.filter((r) => r.role === "ninja" && r.rank < 0).sort((a, b) => (b.prep ?? 0) - (a.prep ?? 0) || b.power - a.power);
   const ready = students.filter((r) => (r.prep ?? 0) >= 100 && age(r) >= 12);
   const picks = s.village.jonin_picks ?? 0;
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(false), [autoT, setAutoT] = useState(false);
   const [edit, setEdit] = useState<Team | "new" | null>(null);
   const inTeam = new Set(s.teams.flatMap((t) => [t.leader_id, ...t.member_ids]));
   // membros: genins e chunins, e no máximo 1 jounin além do líder
@@ -107,8 +108,9 @@ export default function Academia() {
         </section>
 
         <section className="panel space-y-3" data-tut="equipes">
-          <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 font-bold"><Icon name="moradores" />Equipes ({s.teams.length})</h2>
-            <button className="btn btn-sm" onClick={() => setEdit("new")} disabled={genins.filter((r) => !inTeam.has(r.id)).length < 3 || !jonins.some((r) => !inTeam.has(r.id))}>Montar equipe</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-bold"><Icon name="moradores" />Equipes ({s.teams.length})</h2><span className="flex flex-wrap gap-1.5">
+            <button className="btn-ghost btn-sm" onClick={() => setAutoT(true)}>Montar automáticas</button>
+            <button className="btn btn-sm" onClick={() => setEdit("new")} disabled={genins.filter((r) => !inTeam.has(r.id)).length < 3 || !jonins.some((r) => !inTeam.has(r.id))}>Montar equipe</button></span></div>
           <p className="text-xs text-stone-500">Livres: {genins.filter((r) => !inTeam.has(r.id) && r.rank === 0).length} genins, {genins.filter((r) => !inTeam.has(r.id) && r.rank === 1).length} chunins e {jonins.filter((r) => !inTeam.has(r.id)).length} jounins. As missões são feitas por equipe. Completa, ela tem +15% de poder e os genins ganham 50% mais experiência. Para o Exame Chunin, os 3 membros precisam ser genins.</p>
           {s.teams.length === 0 && <p className="text-sm text-stone-500">Nenhuma equipe ainda. Você precisa de 1 jounin para liderar e 3 membros.</p>}
           {s.teams.map((t) => {
@@ -125,7 +127,7 @@ export default function Academia() {
                       {r ? <Avatar r={r} clan={clan(r.clan_id)} size={i ? 38 : 46} /> : <span className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-red-700 text-red-400">?</span>}
                       <span className="w-full truncate font-semibold">{r?.name ?? "vaga aberta"}</span>
                       {r && i > 0 && r.trained >= 1 && <span className="text-emerald-400">+{Math.floor(r.trained)} treino</span>}
-                      <span className="text-stone-500">{r ? (i ? rankName(r.rank) : `Líder · ${rankName(r.rank)}`) : "morreu ou partiu"}</span>
+                      <span className="text-stone-500">{r ? (i ? rankName(r.rank) : `Líder · ${rankName(r.rank)}`) : "saiu da equipe"}</span>
                     </div>
                   ))}
                 </div>
@@ -160,6 +162,7 @@ export default function Academia() {
             </button>);
         })}</div>{ft.more}
       </Modal>
+      {autoT && <AutoTeams onClose={() => setAutoT(false)} />}
       {edit && <TeamForm team={edit === "new" ? null : edit} onClose={() => setEdit(null)} genins={genins} jonins={jonins} />}
     </div>
   );

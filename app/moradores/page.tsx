@@ -6,6 +6,7 @@ import { Attrs, Avatar, ClanTag, Modal, ResidentRow, Traits, Bar } from "@/compo
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { PurityTag } from "@/components/Clans";
+import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs";
 import { FamilyTree } from "@/components/FamilyTree";
 import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, type Fn } from "@/lib/work";
@@ -25,6 +26,7 @@ export default function Moradores() {
   const [sort, setSort] = useState<"idade" | "poder" | "felicidade" | "nome">("idade");
   const [open, setOpen] = useState<number | null>(null);
   const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false);
+  const [auto, setAuto] = useState(false), [sel, setSel] = useState<Set<number>>(new Set()), [out, setOut] = useState<number[] | null>(null);
   const s = state!;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const mood = useMemo(() => liveMood(s, now), [s, now]);
@@ -42,15 +44,23 @@ export default function Moradores() {
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name) : k(a) - k(b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
   }, [s, filter, sort, fn, place]);
 
+  const weak = useMemo(() => weakest(s.residents, now), [s, now]);
+
   return (
     <div>
       <h1 className="h1">Moradores</h1>
       <p className="sub">Cada morador é único. Veja o que cada um está sentindo e pensando, dê trabalho aos civis e cuide da felicidade de todos.</p>
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {FILTERS.map((f) => <button key={f.k} onClick={() => setFilter(f.k)} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
+        {FILTERS.map((f) => <button key={f.k} onClick={() => { setFilter(f.k); setSel(new Set()); }} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
         <select value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-auto disabled:opacity-40 rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs">
           <option value="idade">Mais velhos</option><option value="poder">Mais fortes</option><option value="felicidade">Menos felizes</option><option value="nome">Nome</option>
         </select>
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button className="btn btn-sm" onClick={() => setAuto(true)}>Atribuir funções automáticas</button>
+        {filter === "ninjas" ? <><button className="btn-ghost btn-sm" disabled={weak.length === 0} onClick={() => setOut(weak.map((r) => r.id))}>Tirar os 10 mais fracos</button>
+          {sel.size > 0 ? <><button className="btn btn-sm" onClick={() => setOut([...sel])}>Tirar da função ({sel.size})</button><button className="text-xs text-stone-400 underline" onClick={() => setSel(new Set())}>limpar</button></> : <span className="text-[11px] text-stone-500">ou marque na lista quem deixa de ser ninja</span>}</>
+          : <span className="text-[11px] text-stone-500">coloca cada civil onde ele rende mais; ninjas não mudam</span>}
       </div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"><b className="text-stone-300">Onde cada um se dá melhor</b><label className="flex items-center gap-1.5 text-stone-400"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} className="accent-red-600" />só quem renderia bem mais em outra função</label></div>
@@ -61,11 +71,14 @@ export default function Moradores() {
         {list.map((r) => {
           const h = mood.happy.get(r.id) ?? r.happiness, e = emotionOf(r, h, now);
           const top = fn ? [{ fns: [fn] as Fn[], score: fitness(r, fn, s) }] : bestFns(r, s, 2), d = doing(r);
-          return <div key={r.id}><ResidentRow r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)}
-            extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div>;
+          const mark = filter === "ninjas" && canDismiss(r, now);
+          return <div key={r.id} className={filter === "ninjas" ? "flex items-center gap-2" : ""}>{filter === "ninjas" && <input type="checkbox" aria-label={`Marcar ${r.name}`} disabled={!mark} checked={mark && sel.has(r.id)} onChange={() => setSel((x) => { const n = new Set(x); if (!n.delete(r.id)) n.add(r.id); return n; })} className="h-5 w-5 shrink-0 accent-red-600 disabled:opacity-20" />}<div className="min-w-0 flex-1"><ResidentRow r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)}
+            extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div></div>;
         })}
         {list.length === 0 && <p className="text-sm text-stone-500">Ninguém aqui.</p>}
       </div>
+      {auto && <AutoJobs onClose={() => setAuto(false)} />}
+      {out && <DismissNinjas ids={out} onClose={() => setOut(null)} onDone={() => { setOut(null); setSel(new Set()); }} />}
       {open !== null && <Ficha id={open} onClose={() => setOpen(null)} onOpen={setOpen} />}
     </div>
   );
@@ -77,7 +90,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
   const { state, act } = useGame();
   const now = useNow();
   const [full, setFull] = useState<Full | null>(null);
-  const [tab, setTab] = useState<"ficha" | "familia">("ficha");
+  const [tab, setTab] = useState<"ficha" | "familia">("ficha"), [leave, setLeave] = useState(false);
   const s = state!;
   const live = s.residents.find((r) => r.id === id);
   useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage]);
@@ -179,7 +192,9 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
               <div className="font-semibold">Ninja</div><div className="text-[10px] text-stone-500">{r.rank < 0 ? "entra na academia" : "missões e ryō"}</div>
             </button>
           </div>
-          {age(r) >= 30 && !(r.role === "ninja" && r.rank < 0) && <p className="text-[11px] text-stone-500">Com 30 anos ou mais, não dá mais para trocar entre civil e ninja.</p>}
+          {live && canDismiss(live, now) && <button className="btn-ghost btn-sm" onClick={() => setLeave(true)}>Tirar da função de ninja</button>}
+          {leave && <DismissNinjas ids={[r.id]} onClose={() => setLeave(false)} onDone={() => setLeave(false)} />}
+          {age(r) >= 30 && !(r.role === "ninja" && r.rank < 0) && <p className="text-[11px] text-stone-500">{r.role === "ninja" ? "Com 30 anos ou mais, para dar outra tarefa tire antes a função de ninja. Depois não dá para voltar." : "Com 30 anos ou mais, não dá mais para virar ninja."}</p>}
           {!r.is_kage && !s.residents.some((x) => x.is_kage && x.status === "morador") && (
             <button className="btn mt-1 w-full" onClick={() => { if (confirm(`${r.name} assume como seu novo Kage? A escolha é definitiva.`)) act("kv_set_kage", { p_id: r.id }, `${r.name} é o novo Kage.`); }}>
               <Icon name="crown" size={15} />Nomear sucessor
