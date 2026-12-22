@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { AutoTeams } from "@/components/AutoTeams";
 import { useFinder } from "@/components/Finder";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
+import { equipesEmRisco, hora } from "@/lib/exame";
 import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, facultyIds, gradeGain, mentorCap, mentorRate, quality, rankName, type Resident, type Team } from "@/lib/kv";
 
 function Quality({ q, label }: { q: number; label: string }) {
@@ -23,7 +24,10 @@ export default function Academia() {
   const ready = students.filter((r) => (r.prep ?? 0) >= 100 && age(r) >= 12);
   const picks = s.village.jonin_picks ?? 0;
   const [picking, setPicking] = useState(false), [autoT, setAutoT] = useState(false);
-  const [edit, setEdit] = useState<Team | "new" | null>(null);
+  const [edit, setEdit] = useState<Team | "new" | null>(null), risco = equipesEmRisco(s);
+  // ?equipe=... vindo do aviso do exame: já abre a edição
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { const q = +(new URLSearchParams(window.location.search).get("equipe") ?? 0), t = s.teams.find((x) => x.id === q); if (t) setEdit(t); }, []);
   const inTeam = new Set(s.teams.flatMap((t) => [t.leader_id, ...t.member_ids]));
   // membros: genins e chunins, e no máximo 1 jounin além do líder
   const staff = new Set(facultyIds(s.village));
@@ -118,7 +122,7 @@ export default function Academia() {
             return (
               <div key={t.id} className={`rounded-xl border p-3 ${ok ? "border-stone-800 bg-stone-950/60" : "border-red-900 bg-red-950/20"}`}>
                 <div className="flex items-center justify-between gap-2"><TeamName t={t} />
-                  <span className="flex items-center gap-1">{s.exam?.team_ids.includes(t.id) && <Link href="/exame/" className="rounded bg-amber-900/60 px-1.5 text-[10px] font-bold text-amber-200">Exame Chunin</Link>}
+                  <span className="flex items-center gap-1">{s.exam?.team_ids.includes(t.id) && <Link href="/exame/" className={`rounded px-1.5 text-[10px] font-bold ${risco.some((r) => r.team.id === t.id) ? "bg-red-800 text-red-100" : "bg-amber-900/60 text-amber-200"}`}>{risco.some((r) => r.team.id === t.id) ? "Exame: pode perder a vaga" : "Exame Chunin"}</Link>}
                     <button className="btn-ghost btn-sm" onClick={() => setEdit(t)}>Editar</button>
                     <button className="btn-ghost btn-sm" onClick={() => { if (confirm(`Desfazer ${t.name}?`)) act("kv_team_delete", { p_id: t.id }, `Equipe desfeita: ${t.name}.`); }}>Desfazer</button></span></div>
                 <div className="mt-2 grid grid-cols-4 gap-2 text-center text-[11px]">
@@ -190,9 +194,11 @@ function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClos
   const fl = useFinder(leads, s.clans, "Melhores líderes"), fm = useFinder(pool, s.clans, "Genins primeiro");
   const jon = pool.filter((r) => ms.includes(r.id) && r.rank >= 2).length;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
+  // equipe inscrita no exame: marca quem não volta a tempo
+  const prova = team && s.exam && s.exam.phase === 0 && !s.exam.live && s.exam.team_ids.includes(team.id) ? new Date(s.exam.starts_at).getTime() : 0;
   const card = (r: Resident, on: boolean, click: () => void, leader = false) => (
     <button key={r.id} onClick={click} className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"}`}>
-      <Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="block text-stone-500">{rankName(r.rank)} · {leader ? `Ensino ${r.teach} · Reputação ${r.rep}` : `INT ${r.intel}`} · poder {r.power}</span>{leader && <Quality q={r.mentor_q} label="Líder" />}</span>
+      <Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="block text-stone-500">{rankName(r.rank)} · {leader ? `Ensino ${r.teach} · Reputação ${r.rep}` : `INT ${r.intel}`} · poder {r.power}</span>{!leader && prova > 0 && r.busy_until && new Date(r.busy_until).getTime() > prova && <span className="block text-red-300">fora na hora do exame, volta {hora(r.busy_until, Date.now())}</span>}{leader && <Quality q={r.mentor_q} label="Líder" />}</span>
     </button>
   );
   const chosen = [leads.find((r) => r.id === lead) ?? null, ...[0, 1, 2].map((i) => pool.find((r) => r.id === ms[i]) ?? null)];

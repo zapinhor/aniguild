@@ -6,6 +6,8 @@ import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Tabs, Avatar } from "@/components/ui";
 import { DuelLine, DuelReplay, ForestInside, ExamNinjaCard, ExamStage, Face, type ClanOf, type Duel, type Exam, type ExamNinja } from "@/components/ExamLive";
+import { ExameRisco } from "@/components/ExameRisco";
+import { hora, riscoDaEquipe } from "@/lib/exame";
 import { until, rankName } from "@/lib/kv";
 
 type N = ExamNinja;
@@ -53,6 +55,7 @@ export default function Exame() {
       <h1 className="h1">Exame Chunin</h1>
       <p className="sub">Toque em qualquer ninja para ver de quem ele é. <b>Todos os dias às 22h</b> (horário de Brasília), até 4 equipes de genins por vila enfrentam as quatro fases, uma atrás da outra, em cerca de 1h25. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. Nas lutas, o poder dá vantagem, mas não garante: com o dobro da força, a chance de vencer é de uns 76%. As mortes são de verdade.</p>
 
+      {open && <ExameRisco soltar={async (id) => { const l = data.mine.filter((x) => x !== id); const r = await act("kv_exam_enter", { p_teams: l }, "Equipe retirada do exame."); if (r !== null) { setSel(null); reload(); } }} />}
       <ExamStage x={e} clan={clan} clock={clock} open={(n) => setWho({ x: e, n })} watch={(d) => setDuel({ x: e, d })} />
       <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {PH.map((p, i) => {
@@ -75,13 +78,13 @@ export default function Exame() {
           <p className="text-xs text-stone-400">Os genins precisam estar na vila quando a prova escrita começar (sem missão em andamento), ou a equipe perde a vaga. Feridos entram com 70% da força. Quem se inscreve pode morrer, mesmo sendo personagem do anime.</p>
           {s.teams.length === 0 ? <p className="text-sm text-stone-500">Você ainda não tem equipes. <Link href="/academia/" className="text-orange-300 underline">Monte uma na Academia</Link>.</p> : (
             <div className="grid gap-2 sm:grid-cols-2">{s.teams.map((t) => {
-              const ms = t.member_ids.map(alive), ok = ms.every((r) => r && r.rank === 0), on = picked.includes(t.id), lead = alive(t.leader_id);
+              const ms = t.member_ids.map(alive), ok = ms.every((r) => r && r.rank === 0), on = picked.includes(t.id), lead = alive(t.leader_id), fora = ok ? riscoDaEquipe(s, t, e.times[0]) : null;
               return (
                 <button key={t.id} disabled={!on && (!ok || picked.length >= 4)} onClick={() => setSel(on ? picked.filter((x) => x !== t.id) : picked.length < 4 ? [...picked, t.id] : picked)}
                   className={`flex items-center gap-3 rounded-xl border p-3 text-left ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
                   <div className="flex -space-x-2">{ms.map((r, i) => r ? <Avatar key={i} r={r} clan={clan(r.clan_id)} size={34} /> : null)}</div>
                   <div className="min-w-0 flex-1 text-xs"><b className="text-sm">{t.name}</b><div className="truncate text-stone-400">{ms.map((r) => r?.name ?? "vaga").join(", ")}</div>
-                    <div className="text-stone-500">{ok ? `Líder ${lead?.name ?? "—"} · INT média ${Math.round(ms.reduce((a, r) => a + r!.intel, 0) / 3)} · poder ${ms.reduce((a, r) => a + r!.power, 0)}` : <span className="text-amber-300">{ms.filter((r) => r && r.rank > 0).map((r) => `${r!.name} já é ${rankName(r!.rank)}`).concat(ms.some((r) => !r) ? ["falta membro"] : []).join(", ")}. Só entram equipes com 3 genins: troque na Academia.</span>}</div></div>
+                    <div className="text-stone-500">{ok ? `Líder ${lead?.name ?? "—"} · INT média ${Math.round(ms.reduce((a, r) => a + r!.intel, 0) / 3)} · poder ${ms.reduce((a, r) => a + r!.power, 0)}` : <span className="text-amber-300">{ms.filter((r) => r && r.rank > 0).map((r) => `${r!.name} já é ${rankName(r!.rank)}`).concat(ms.some((r) => !r) ? ["falta membro"] : []).join(", ")}. Só entram equipes com 3 genins: troque na Academia.</span>}</div>{fora && <div className="text-red-300">{fora.faltas.length === 1 ? `${fora.faltas[0].name} só volta` : `${fora.faltas.length} ninjas só voltam`} {hora(fora.faltas.map((f) => f.back!).sort().at(-1)!, now)}, depois da prova</div>}</div>
                   <span className={`grid h-5 w-5 place-items-center rounded border text-xs ${on ? "border-orange-400 bg-orange-600" : "border-stone-600"}`}>{on ? "✓" : ""}</span>
                 </button>);
             })}</div>)}

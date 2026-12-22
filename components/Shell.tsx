@@ -14,6 +14,7 @@ import { Tutorial, restartTutorial } from "./Tutorial";
 import { useRpc } from "./useRpc";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
 import { isMuted, onMuteChange, setMuted, sfx } from "@/lib/sfx";
+import { equipesEmRisco, hora, lista } from "@/lib/exame";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, until } from "@/lib/kv";
 
 const NAV_ALL: { href: string; label: string; icon: string; group: string; master?: boolean }[] = [
@@ -66,7 +67,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!state) return <Found fallen={fallen} />;
 
   const v = state.village, NAV = NAV_ALL.filter((n) => !n.master || v.master);
-  const live = liveMood(state, now);
+  const live = liveMood(state, now), risco = equipesEmRisco(state);
   const grads = state.residents.filter((r) => r.status === "morador" && (r.prep ?? 0) >= 100 && r.age >= 12).length + (v.jonin_picks ?? 0);
   const torre = state.buildings.torre?.level ?? 1;
   const pop = state.residents.filter((r) => r.status === "morador").length;
@@ -84,6 +85,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
                 <Icon name={n.icon} />{n.label}
                 {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
+                {n.href === "/exame/" && risco.length > 0 && <span title="Equipes que podem ser desclassificadas" className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{risco.length}</span>}
                 {n.href === "/kage/" && semCla(state) && <span title="Sorteie o clã do seu Kage" className="kv-pulse ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">clã</span>}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
                 {n.href === "/academia/" && grads > 0 && <span title="Estudantes prontos para a formatura" className="ml-auto rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{grads}</span>}
@@ -122,7 +124,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span className="kv-pulse text-amber-300"><Icon name="crown" size={16} /></span>Seu Kage ainda não tem clã. Entre em Meu Kage, gire a roleta e escolha 1 entre 3!
           </Link>
         )}
-        {state.exam && !active("/exame/") && (state.exam.live || (state.exam.phase === 0 && new Date(state.exam.starts_at).getTime() - now < 7200000)) && (
+        {risco.length > 0 && !active("/exame/") && (
+          <Link href="/exame/" data-aviso-risco className="mt-2 flex items-start gap-2 rounded-lg border border-red-600 bg-red-950/80 px-3 py-1.5 text-sm text-red-100">
+            <span className="kv-pulse mt-0.5 shrink-0 text-red-300"><Icon name="alert" size={16} /></span>
+            <span><b>{lista(risco.map((r) => r.team.name))}</b> {risco.length > 1 ? "podem ser desclassificadas" : "pode ser desclassificada"} do Exame Chunin de {hora(state.exam!.starts_at, now)}. <u>Ver como resolver</u></span>
+          </Link>
+        )}
+        {state.exam && !risco.length && !active("/exame/") && (state.exam.live || (state.exam.phase === 0 && new Date(state.exam.starts_at).getTime() - now < 7200000)) && (
           <Link href="/exame/" className="mt-2 flex items-center gap-2 rounded-lg border border-orange-700 bg-orange-950/60 px-3 py-1.5 text-sm text-orange-100">
             <span className={state.exam.live ? "kv-pulse text-red-400" : "text-orange-300"}><Icon name="scroll" size={16} /></span>
             {state.exam.live ? "Exame Chunin ao vivo agora. Toque para assistir!" : `O Exame Chunin começa em ${until(state.exam.starts_at, now)}. ${state.exam.team_ids.length ? `${state.exam.team_ids.length} equipe(s) sua(s) inscrita(s).` : "Inscreva suas equipes!"}`}
@@ -147,6 +155,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Link key={n.href} href={n.href} data-tut={`nav-${n.href}`} className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] ${active(n.href) ? "text-red-400" : "text-stone-300"}`}>
                 <Icon name={n.icon} size={22} />{n.label}
                 {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
+                {n.href === "/exame/" && risco.length > 0 && <span className="absolute right-2 top-1 rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">{risco.length}</span>}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-red-500" />}
               </Link>
             ))}
