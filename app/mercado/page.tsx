@@ -6,7 +6,8 @@ import { useRpc } from "@/components/useRpc";
 import { ago, fmt, stock } from "@/lib/kv";
 
 type Order = { id: number; qty: number; price: number; village: string; mine: boolean };
-type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number;
+type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean };
+type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npcs?: Npc[];
   sells: Order[]; buys: Order[]; deals: { qty: number; price: number; at: string }[];
   mine: { id: number; side: string; item: string; qty: number; filled: number; price: number }[] };
 
@@ -28,15 +29,16 @@ export default function Mercado() {
     const r = await act<{ filled: number; left: number }>("kv_order", { p_side: side, p_item: item, p_qty: qty, p_price: p });
     if (r) { toast(r.filled > 0 ? `Negociado na hora: ${fmt(r.filled)}. ${r.left > 0 ? `${fmt(r.left)} ficaram no livro.` : ""}` : "Ordem colocada no livro.", "ok"); await reload(); }
   }
-  async function npc(side: "compra" | "venda") {
-    const r = await act<number>("kv_npc", { p_side: side, p_item: item, p_qty: qty }, side === "compra" ? `Comprou ${qty} ${name(item)} do comerciante.` : `Vendeu ${qty} ${name(item)} ao comerciante.`);
+  async function npc(side: "compra" | "venda", who?: Npc) {
+    const r = await act<number>("kv_npc", { p_side: side, p_item: item, p_qty: qty, p_npc: who?.id ?? null },
+      side === "compra" ? `Comprou ${qty} ${name(item)}${who ? ` de ${who.name}` : ""}.` : `Vendeu ${qty} ${name(item)}${who ? ` para ${who.name}` : ""}.`);
     if (r !== null) reload();
   }
 
   return (
     <div>
       <h1 className="h1">Mercado</h1>
-      <p className="sub">Livro de ofertas entre jogadores: ordens de compra e venda se cruzam sozinhas pelo melhor preço. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). O comerciante NPC compra e vende sempre, mas paga pouco e cobra caro.</p>
+      <p className="sub">Livro de ofertas entre jogadores: ordens de compra e venda se cruzam sozinhas pelo melhor preço. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
       {torre < 2 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">O mercado abre com a Torre do Kage nível 2.</p>}
       <div className="grid gap-4 md:grid-cols-[220px_1fr]" data-tut="mercado">
         <div className="space-y-3">
@@ -64,8 +66,8 @@ export default function Mercado() {
               <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Menor venda</div><b>{best ?? "—"}</b></div>
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Maior compra</div><b>{bestBuy ?? "—"}</b></div>
-                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">NPC vende por</div><b>{b.npc_buy ?? "não vende"}</b></div>
-                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">NPC paga</div><b>{b.npc_sell}</b></div>
+                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC vendem por</div><b className="text-red-300">{b.npc_buy ?? "não vendem"}</b></div>
+                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC pagam</div><b className="text-stone-400">{b.npc_sell}</b></div>
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-xs text-stone-400">Quantidade<input type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, +e.target.value))} className="mt-0.5 block w-24 rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
@@ -75,9 +77,19 @@ export default function Mercado() {
               <div className="grid grid-cols-2 gap-2">
                 <button className="btn btn-sm" disabled={torre < 2} onClick={() => order("compra")}>Ordem de compra</button>
                 <button className="btn-ghost btn-sm" disabled={torre < 2} onClick={() => order("venda")}>Ordem de venda</button>
-                <button className="btn-ghost btn-sm" disabled={torre < 2 || b.npc_buy === null} onClick={() => npc("compra")}>Comprar do NPC ({fmt(qty * (b.npc_buy ?? 0))})</button>
-                <button className="btn-ghost btn-sm" disabled={torre < 2} onClick={() => npc("venda")}>Vender ao NPC ({fmt(qty * b.npc_sell)})</button>
               </div>
+            </div>
+            <div className="panel space-y-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold"><Icon name="mapa" size={15} />Vilas NPC</h3>
+              <p className="text-[11px] text-stone-500">Produzem sem parar e repõem o estoque com o tempo. Compram por {b.npc_sell} e vendem por {b.npc_buy ?? "—"} cada — bem pior que o livro de ofertas.</p>
+              {!b.npcs?.length ? <p className="text-xs text-stone-500">Nenhuma vila NPC negocia esse item.</p> : b.npcs.map((n) => (
+                <div key={n.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1.5 text-xs">
+                  <span className="min-w-0 flex-1"><b className="text-sm">{n.name}</b>
+                    <br /><span className="text-stone-500">{n.sells ? <>estoque <b className="text-stone-300">{fmt(n.stock)}</b>/{fmt(n.max)}</> : "não vende"}{n.buys ? " · compra" : ""}</span></span>
+                  {n.sells && b.npc_buy !== null && <button className="btn-ghost btn-sm" disabled={torre < 2 || n.stock < qty} onClick={() => npc("compra", n)}>Comprar {fmt(qty)} ({fmt(Math.ceil(qty * b.npc_buy))})</button>}
+                  {n.buys && <button className="btn-ghost btn-sm" disabled={torre < 2 || b.stock < qty} onClick={() => npc("venda", n)}>Vender {fmt(qty)} ({fmt(Math.floor(qty * b.npc_sell))})</button>}
+                </div>
+              ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {([["Vendendo", b.sells, "text-red-300"], ["Comprando", b.buys, "text-emerald-300"]] as const).map(([t, list, c]) => (

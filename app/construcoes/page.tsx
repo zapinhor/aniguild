@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icon";
 import { Item, Res } from "@/components/ui";
 import { BUILD_DESC, BUILD_LABEL, KAGE_TITLES, age, until } from "@/lib/kv";
 
-const ORDER = ["torre", "casa", "fazenda", "templo", "academia", "ferraria", "mercado", "hospital", "delegacia", "dojo", "muralha"];
+const ORDER = ["torre", "casa", "fazenda", "serraria", "pedreira", "celeiro", "templo", "casa_cha", "academia", "campo_treino", "ferraria", "mercado", "hospital", "delegacia", "fonte_termal", "banco", "biblioteca", "torre_vigia", "dojo", "muralha"];
 
 export default function Construcoes() {
   const { state, act, now } = useGame();

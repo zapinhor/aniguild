@@ -31,6 +31,7 @@ const NAV = [
   { href: "/lendarios/", label: "Lendários", icon: "lendario", group: "Lendas" },
   { href: "/ranking/", label: "Ranking", icon: "ranking", group: "Lendas" },
   { href: "/mundo/", label: "Notícias", icon: "feed", group: "Lendas" },
+  { href: "/perfil/", label: "Perfil", icon: "perfil", group: "Recompensas" },
   { href: "/convidar/", label: "Convidar amigos", icon: "convidar", group: "Recompensas" },
   { href: "/codigos/", label: "Códigos", icon: "codigo", group: "Recompensas" },
 ];
@@ -84,6 +85,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 bg-stone-950/90 px-3 py-2 backdrop-blur md:px-6">
         <div className="kv-headband absolute inset-x-0 bottom-0" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link href="/perfil/" title="Perfil" className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border-2 border-orange-600 bg-stone-900 hover:border-orange-400">
+            {v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <span className="grid h-full w-full place-items-center text-stone-500"><Icon name="perfil" size={18} /></span>}
+          </Link>
           <div className="min-w-0">
             <div className="truncate font-bold leading-tight">{v.name}</div>
             <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
@@ -145,12 +149,26 @@ function TopResources() {
   const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);
   const v = s.village;
   // ganhos desde a última leitura: número sobe flutuando e o recurso pisca
+  // entre as leituras do servidor o número sobe sozinho, a cada inteiro completo, pela produção por hora
+  const base = useRef<{ at: number; vals: Record<string, number> } | null>(null);
+  const rateRef = useRef<Record<string, number>>({});
+  if (P) for (const k of ["ryo", "food", "wood", "stone"]) rateRef.current[k] = P.net(k);
+  const liveOf = (k: string, t: number, b = base.current) => {
+    if (!b) return (v as unknown as Record<string, number>)[k] ?? 0;
+    return Math.max(0, b.vals[k] + ((rateRef.current[k] ?? 0) * (t - b.at)) / 3_600_000);
+  };
   const prev = useRef<Record<string, number> | null>(null);
   const [gains, setGains] = useState<{ id: number; k: string; d: number }[]>([]);
   useEffect(() => {
     const cur: Record<string, number> = { ryo: v.ryo, food: v.food, wood: v.wood, stone: v.stone, scrolls: v.scrolls ?? 0 };
+    const t = Date.now();
+    const shown: Record<string, number> = {};
+    for (const k of Object.keys(cur)) shown[k] = k === "scrolls" ? prev.current?.[k] ?? cur[k] : Math.floor(liveOf(k, t));
+    base.current = { at: t, vals: cur };
     if (prev.current) {
-      const fresh = Object.keys(cur).map((k) => ({ id: Math.random(), k, d: cur[k] - prev.current![k] })).filter((g) => Math.abs(g.d) >= 1);
+      // só anima o que não veio da produção contínua (missões, mercado, obras...)
+      const fresh = Object.keys(cur).map((k) => ({ id: Math.random(), k, d: Math.floor(cur[k]) - shown[k] }))
+        .filter((g) => Math.abs(g.d) >= (g.k === "scrolls" ? 1 : Math.max(3, Math.abs(rateRef.current[g.k] ?? 0) / 60)));
       if (fresh.length) {
         setGains((x) => [...x, ...fresh]);
         if (fresh.some((g) => g.k === "scrolls" && g.d > 0)) sfx.scroll(); else if (fresh.some((g) => g.d >= 100)) sfx.coin();
@@ -169,7 +187,7 @@ function TopResources() {
         const hit = gains.some((g) => g.k === k && g.d > 0);
         return (
           <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>
-            <Res k={k} v={v[k]} />
+            <Res k={k} v={Math.floor(liveOf(k, now))} />
             <span className={`pl-5 text-[10px] tabular-nums ${n === undefined ? "text-transparent" : n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-600"}`}>{n === undefined ? "·" : `${fmtRate(n)}/h`}</span>
             {float(k)}
           </Link>

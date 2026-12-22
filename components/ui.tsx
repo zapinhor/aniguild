@@ -2,7 +2,7 @@
 import { Icon } from "./Icon";
 import { NinjaFace } from "./NinjaFace";
 import { useGame } from "./Game";
-import { ATTRS, ATTR_COLOR, ATTR_SHORT, TRAIT, fmt, happyColor, roleLabel, statusOf, type Clan, type GameState, type Resident } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type Resident } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
 export function Res({ k, v, need }: { k: keyof typeof RES; v: number; need?: number }) {
@@ -99,19 +99,21 @@ export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter,
 }) {
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.age >= minAge && (!filter || filter(r)));
-  const free = (r: Resident) => (!r.busy_until || new Date(r.busy_until).getTime() < now) && (!r.injured_until || new Date(r.injured_until).getTime() < now);
+  const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
+  const free = (r: Resident) => t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
+  const why = (r: Resident) => t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
   if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Transforme jovens em ninjas na aba Moradores.</p>;
   return (
     <div className="space-y-1.5">
       {ninjas.sort((a, b) => b.power - a.power).map((r) => {
-        const on = value.includes(r.id); const ok = free(r);
+        const on = value.includes(r.id) && free(r); const ok = free(r);
         const extra = note?.(r);
         return (
           <button key={r.id} disabled={!ok} onClick={() => onChange(on ? value.filter((x) => x !== r.id) : max === 1 ? [r.id] : value.length < max ? [...value, r.id] : value)}
             className={`flex w-full items-center gap-2 rounded-lg border p-2 text-left text-sm ${on ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
             <Avatar r={r} clan={clan(r.clan_id)} size={30} />
             <div className="min-w-0 flex-1"><div className="truncate font-semibold">{r.name}</div>
-              <div className="text-[11px] text-stone-500">{roleLabel(r)} · {Math.floor(r.age)}a{!ok ? (r.busy_until && new Date(r.busy_until).getTime() > now ? " · fora da vila" : " · ferido") : ""}{extra ? " · " + extra : ""}</div></div>
+              <div className="text-[11px] text-stone-500">{roleLabel(r)} · {Math.floor(r.age)}a{!ok ? " · " + why(r) : ""}{extra ? " · " + extra : ""}</div></div>
             <span className="flex items-center gap-1 text-xs text-stone-400"><Icon name="sword" size={12} />{r.power}</span>
           </button>
         );

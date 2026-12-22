@@ -1,5 +1,6 @@
 // Ícones de traço simples (24×24), no lugar de emojis.
 const P: Record<string, React.ReactNode> = {
+  perfil: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>,
   convocar: <><path d="M5 5h12a2 2 0 012 2v10a2 2 0 01-2 2H5" /><path d="M5 5a2 2 0 00-2 2v10a2 2 0 002 2 2 2 0 002-2V7a2 2 0 00-2-2z" /><circle cx="13" cy="12" r="3" /><path d="M13 9v-1M13 16v-1M10 12H9M17 12h-1" /></>,
   codigo: <><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z" /><path d="M10 6v12" strokeDasharray="2 2" /><path d="M13.5 10.5h4M13.5 13.5h3" /></>,
   convidar: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M18 8v6M15 11h6" /></>,

@@ -16,7 +16,7 @@ export type Resident = {
   generation: number; inbreeding: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number;
   traits: string[]; role: "civil" | "ninja"; job: string | null; rank: number; xp: number;
-  happiness: number; mood: number; busy_until: string | null; injured_until: string | null; pregnant_until: string | null;
+  happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
 };
@@ -28,7 +28,7 @@ export type Village = {
   record: { births?: number }; created_at: string;
   items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; region_id: number | null;
-  region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string;
+  region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
 export type Expedition = { id: number; region_id: number; region: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
@@ -79,6 +79,8 @@ export const JOB_DESC: Record<string, string> = {
 export const BUILD_LABEL: Record<string, string> = {
   casa: "Casas", fazenda: "Fazenda", templo: "Templo", torre: "Torre do Kage", academia: "Academia", hospital: "Hospital", delegacia: "Delegacia",
   ferraria: "Ferraria", mercado: "Mercado", dojo: "Dojo", muralha: "Muralha",
+  serraria: "Serraria", pedreira: "Pedreira", celeiro: "Celeiro", casa_cha: "Casa de Chá", campo_treino: "Campo de Treino",
+  fonte_termal: "Fonte Termal", banco: "Banco de Ryō", biblioteca: "Biblioteca de Pergaminhos", torre_vigia: "Torre de Vigia",
 };
 export const BUILD_DESC: Record<string, string> = {
   casa: "Cada casa abriga 10 moradores. Superlotação deixa todos infelizes.",
@@ -92,6 +94,15 @@ export const BUILD_DESC: Record<string, string> = {
   academia: "Filhos nascem com +2 em todos os atributos por nível. Libera professores.",
   hospital: "Feridos se recuperam em metade do tempo. Libera médicos.",
   delegacia: "Libera policiais, que mantêm a segurança.",
+  serraria: "+20% de madeira dos lenhadores por nível.",
+  pedreira: "+20% de pedra dos mineiros por nível.",
+  celeiro: "+15% de comida de agricultores e pescadores por nível.",
+  casa_cha: "+4 de felicidade para toda a vila por nível.",
+  campo_treino: "Ninjas descansam 12% mais rápido depois das missões, por nível.",
+  fonte_termal: "Feridos saram 25% mais rápido e ninjas descansam 8% mais rápido, por nível.",
+  banco: "+15% de ryō dos impostos por nível.",
+  biblioteca: "+5% de chance de sucesso em missões por nível.",
+  torre_vigia: "+8% de chance de sucesso em expedições por nível.",
 };
 export const TRAIT: Record<string, { label: string; desc: string; good: boolean }> = {
   prodigio: { label: "Prodígio", desc: "Produz e luta melhor; passa adiante", good: true },
@@ -165,6 +176,7 @@ export function roleLabel(r: Resident) {
 export function statusOf(r: Resident, now = Date.now()) {
   if (r.busy_until && new Date(r.busy_until).getTime() > now) return "Em missão";
   if (r.injured_until && new Date(r.injured_until).getTime() > now) return "Ferido";
+  if (r.rest_until && new Date(r.rest_until).getTime() > now) return "Descansando";
   if (r.pregnant_until) return "Grávida";
   return null;
 }

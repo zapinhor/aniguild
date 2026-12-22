@@ -38,7 +38,7 @@ export default function Mapa() {
   return (
     <div>
       <h1 className="h1">Mapa do mundo ninja</h1>
-      <p className="sub">Toque num país para ver as vilas dos jogadores, os melhores recursos, os clãs e os locais de exploração. Toque num ponto para visitar a vila.</p>
+      <p className="sub">Toque num país para ver as vilas dos jogadores que moram lá, os melhores recursos, os clãs e os locais de exploração.</p>
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="self-start overflow-hidden rounded-2xl border border-stone-700 bg-[#8fb0cc] shadow-xl" data-tut="mapa">
           <svg viewBox="0 0 1200 706" className="block h-auto w-full select-none">
@@ -67,25 +67,35 @@ export default function Mapa() {
                 <text x={m.x} y={m.y + 12} fontSize="12" textAnchor="middle" fill="#3f3f3f" opacity=".8">{m.name}</text>
               </g>
             ))}
-            {LANDS.filter((l) => l.playable).map((l) => villagesIn(l.key).map((g, n) => {
+            {LANDS.filter((l) => l.playable).map((l) => {
+              const n = villagesIn(l.key).findIndex((g) => g.village!.id === s.village.id);
+              if (n < 0) return null;
               const [x, y] = villageSpot(l, n);
-              const v = g.village!;
-              const mine = v.id === s.village.id;
-              const fill = mine ? "#facc15" : v.ally ? "#3b82f6" : v.friend ? "#10b981" : "#dc2626";
               return (
-                <g key={g.id} transform={`translate(${x},${y})`} className="cursor-pointer" onClick={(e) => { e.stopPropagation(); setSel(l.key); openVillage(v.id); }}>
-                  <title>{v.name} · Kage {v.kage} · Torre {v.torre}</title>
-                  {mine && <circle r="17" fill="none" stroke="#facc15" strokeWidth="2" className="kv-pulse" />}
-                  <circle r="10" fill={fill} stroke="#fff" strokeWidth="3" />
-                  <text y="-15" textAnchor="middle" fontSize="17" fontWeight={700} fill="#111" stroke="#fff" strokeWidth="3" paintOrder="stroke">{v.name}</text>
+                <g key={l.key} transform={`translate(${x},${y})`} style={{ pointerEvents: "none" }}>
+                  <title>{s.village.name} (sua vila)</title>
+                  <circle r="13" fill="none" stroke="#facc15" strokeWidth="2" className="kv-pulse" />
+                  <circle r="6" fill="#facc15" stroke="#fff" strokeWidth="2" />
                 </g>
               );
-            }))}
+            })}
+            {LANDS.filter((l) => l.playable).map((l) => {
+              const c = villagesIn(l.key).length;
+              if (!c || sel === l.key) return null;
+              return (
+                <g key={"c" + l.key} transform={`translate(${l.label[0] + 34},${l.label[1] - 30})`} style={{ pointerEvents: "none" }}>
+                  <rect x="-13" y="-10" width="26" height="20" rx="10" fill="#1c1917" opacity=".75" />
+                  <text textAnchor="middle" dominantBaseline="middle" fontSize="12" fontWeight={700} fill="#fde68a">{c}</text>
+                </g>
+              );
+            })}
           </svg>
           <div className="flex flex-wrap gap-3 bg-stone-950/80 px-3 py-1.5 text-[11px] text-stone-300">
-            {[["#facc15", "Sua vila"], ["#3b82f6", "Aliada"], ["#10b981", "Amiga"], ["#dc2626", "Outras"]].map(([c, l]) => <span key={l} className="flex items-center gap-1"><span className="h-3 w-3 rounded-full border-2 border-white" style={{ background: c }} />{l}</span>)}
+            <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-full border-2 border-white bg-yellow-400" />Sua vila</span>
+            <span className="flex items-center gap-1"><span className="rounded-full bg-stone-900 px-1.5 font-bold text-amber-200">3</span>vilas de jogadores no país</span>
             <span className="ml-auto">∴ locais famosos</span>
           </div>
+          <LandVillages land={land} villages={villagesIn(land.key)} me={s.village.id} onVillage={openVillage} />
         </div>
         <LandPanel land={land} regions={byLand[land.key] ?? []} s={s} onVillage={openVillage} onExplore={setExplore} />
       </div>
@@ -102,7 +112,6 @@ export default function Mapa() {
 
 function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; regions: MapRegion[]; s: NonNullable<ReturnType<typeof useGame>["state"]>;
   onVillage: (id: string) => void; onExplore: (g: MapRegion) => void }) {
-  const villages = regions.filter((g) => g.village?.status === "ativa");
   const spots = regions.filter((g) => !g.village && g.kind !== "vila")
     .sort((a, b) => (s.defs.regions[a.kind]?.danger ?? 0) - (s.defs.regions[b.kind]?.danger ?? 0));
   const regional = Object.entries(s.defs.items).filter(([, d]) => d.country === land.key).map(([k]) => k);
@@ -111,7 +120,7 @@ function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; reg
   const clans = land.clans.map((n) => ({ n, c: s.clans.find((x) => x.name === n) }));
   const territories = regions.filter((g) => g.owner_alliance);
   return (
-    <div className="panel space-y-4 lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto">
+    <div className="panel space-y-4 self-start lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto">
       <div>
         <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-xl text-3xl font-black text-stone-900" style={{ background: land.color, fontFamily: "serif" }}>{land.kanji}</span>
           <div><h2 className="text-lg font-black leading-tight">{land.name}</h2><div className="text-xs text-stone-400">{land.village}</div></div></div>
@@ -119,17 +128,6 @@ function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; reg
         {land.famous.length > 0 && <p className="mt-1 text-xs text-stone-500">Famosos daqui: {land.famous.join(", ")}</p>}
       </div>
       {!land.playable ? <p className="rounded-lg bg-stone-950 p-3 text-sm text-stone-400">Território neutro: não dá para fundar vilas aqui (ainda).</p> : <>
-        <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold"><Icon name="moradores" size={15} />Vilas de jogadores ({villages.length})</h3>
-          {villages.length === 0 ? <p className="text-xs text-stone-500">Nenhuma vila ainda. Terra livre!</p> : (
-            <div className="space-y-1">{villages.map((g) => (
-              <button key={g.id} onClick={() => onVillage(g.village!.id)} className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs ${g.village!.id === s.village.id ? "border-amber-600 bg-amber-950/30" : "border-stone-800 hover:bg-stone-800"}`}>
-                <span className="min-w-0 flex-1"><b className="text-sm">{g.village!.name}</b>{g.village!.alliance && <span className="ml-1 text-sky-300">[{g.village!.alliance}]</span>}<br /><span className="text-stone-500">Kage {g.village!.kage} · Torre {g.village!.torre} · {g.village!.prestige} prestígio{g.village!.protected ? " · protegida" : ""}</span></span>
-                <Icon name="mapa" size={14} className="text-stone-500" />
-              </button>
-            ))}</div>
-          )}
-        </section>
         <section>
           <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold"><Icon name="bag" size={15} />Melhores recursos</h3>
           {c && <div className="mb-1 text-xs"><span className="text-emerald-400">{c.bonus}</span> · <span className="text-red-300">{c.weak}</span></div>}
@@ -163,6 +161,30 @@ function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; reg
           {territories.length > 0 && <p className="mt-1 text-[10px] text-stone-500">{territories.length} território(s) conquistado(s) por alianças.</p>}
         </section>
       </>}
+    </div>
+  );
+}
+
+function LandVillages({ land, villages, me, onVillage }: { land: Land; villages: MapRegion[]; me: string; onVillage: (id: string) => void }) {
+  if (!land.playable) return null;
+  return (
+    <div className="kv-pop border-t-2 border-amber-600/70 bg-gradient-to-b from-amber-950/50 to-stone-950/90 p-3">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold"><Icon name="moradores" size={16} className="text-amber-300" />
+        Vilas de jogadores em <span className="font-ninja text-amber-300">{land.name}</span> <span className="text-stone-400">({villages.length})</span></h3>
+      {villages.length === 0 ? <p className="text-xs text-stone-400">Nenhuma vila ainda. Terra livre!</p> : (
+        <div className="grid gap-1.5 sm:grid-cols-2">{villages.map((g) => {
+          const v = g.village!; const mine = v.id === me;
+          const tag = mine ? "sua vila" : v.ally ? "aliada" : v.friend ? "amiga" : null;
+          return (
+            <button key={g.id} onClick={() => onVillage(v.id)} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition ${mine ? "border-amber-500 bg-amber-900/30" : "border-stone-700 bg-stone-900/70 hover:border-amber-700 hover:bg-stone-800"}`}>
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${mine ? "bg-yellow-400" : v.ally ? "bg-blue-500" : v.friend ? "bg-emerald-500" : "bg-red-600"}`} />
+              <span className="min-w-0 flex-1"><b className="text-sm">{v.name}</b>{v.alliance && <span className="ml-1 text-sky-300">[{v.alliance}]</span>}{tag && <span className="ml-1 text-[10px] text-amber-300">{tag}</span>}
+                <br /><span className="text-stone-400">Kage {v.kage} · Torre {v.torre} · {v.prestige} prestígio{v.protected ? " · protegida" : ""}</span></span>
+              <Icon name="mapa" size={14} className="text-stone-500" />
+            </button>
+          );
+        })}</div>
+      )}
     </div>
   );
 }
