@@ -25,7 +25,7 @@ export default function Missoes() {
     const lead = by(tm.leader_id), ms = tm.member_ids.map(by), all = [lead, ...ms], go = all.filter((r): r is Resident => !!r && !why(r)), mem = go.filter((r) => r.id !== tm.leader_id);
     const away = open.find((m) => m.team_id === tm.id);
     const block = away ? `em missão, volta em ${until(away.ends_at, now)}` : !lead ? "sem líder: edite a equipe" : why(lead) ? `líder ${why(lead)}` : !mem.length ? "nenhum membro disponível"
-      : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < md.min_rank - 1) ? `exige todos ${rankName(md.min_rank - 1)}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos" : null;
+      : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos" : null;
     const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
     return { all, go, full, block, power, chance: Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * biblio))) * 100) };
   };
@@ -95,7 +95,7 @@ export default function Missoes() {
                   <span>dificuldade {d.diff}</span>
                   {d.risk > 0 && <span className="text-red-400">risco de morte {Math.round(d.risk * 100)}% se falhar</span>}
                   {d.prestige > 0 && <span className="text-amber-200">+{d.prestige} prestígio</span>}
-                  {d.min_rank > 0 && <span>líder {RANKS[d.min_rank]}+{d.min_rank > 1 ? `, equipe ${rankName(d.min_rank - 1)}+` : ""}</span>}
+                  {d.min_rank > 0 && <span>líder {RANKS[d.min_rank]}+{d.min_rank > 1 ? `, equipe ${rankName(Math.min(d.min_rank - 1, 1))}+` : ""}</span>}
                   {locked && <span>Torre nível {d.torre}</span>}
                 </div>
               </button>

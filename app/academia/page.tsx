@@ -22,7 +22,8 @@ export default function Academia() {
   const [picking, setPicking] = useState(false);
   const [edit, setEdit] = useState<Team | "new" | null>(null);
   const inTeam = new Set(s.teams.flatMap((t) => [t.leader_id, ...t.member_ids]));
-  const genins = living.filter((r) => r.role === "ninja" && r.rank >= 0 && !r.is_kage && r.id !== s.village.professor_id && age(r) >= 12).sort((a, b) => a.rank - b.rank || b.power - a.power);
+  // membros de equipe: só genin e chunin; jounin ou mais entra apenas como líder
+  const genins = living.filter((r) => r.role === "ninja" && r.rank >= 0 && r.rank < 2 && !r.is_kage && r.id !== s.village.professor_id && age(r) >= 12).sort((a, b) => a.rank - b.rank || b.power - a.power);
   const jonins = living.filter((r) => r.role === "ninja" && r.rank >= 2 && !r.is_kage && r.id !== s.village.professor_id).sort((a, b) => b.mentor_q - a.mentor_q);
   const candidates = living.filter((r) => !r.is_kage && r.rank < 2 && age(r) >= 16).sort((a, b) => b.mentor_q - a.mentor_q || b.power - a.power);
   const lvl = s.buildings.academia?.level ?? 0, profs = Math.min(3, living.filter((r) => r.job === "professor").length);
@@ -93,9 +94,9 @@ export default function Academia() {
 
         <section className="panel space-y-3" data-tut="equipes">
           <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 font-bold"><Icon name="moradores" />Equipes ({s.teams.length})</h2>
-            <button className="btn btn-sm" onClick={() => setEdit("new")} disabled={genins.filter((r) => !inTeam.has(r.id)).length < 4 || !jonins.some((r) => !inTeam.has(r.id))}>Montar equipe</button></div>
+            <button className="btn btn-sm" onClick={() => setEdit("new")} disabled={genins.filter((r) => !inTeam.has(r.id)).length < 3 || !jonins.some((r) => !inTeam.has(r.id))}>Montar equipe</button></div>
           <p className="text-xs text-stone-500">Livres: {genins.filter((r) => !inTeam.has(r.id) && r.rank === 0).length} genins, {genins.filter((r) => !inTeam.has(r.id) && r.rank === 1).length} chunins e {jonins.filter((r) => !inTeam.has(r.id)).length} jounins. As missões são feitas por equipe. Completa, ela tem +15% de poder e os genins ganham 50% mais experiência. Para o Exame Chunin, os 3 membros precisam ser genins.</p>
-          {s.teams.length === 0 && <p className="text-sm text-stone-500">Nenhuma equipe ainda. Você precisa de 1 jounin e 3 ninjas formados.</p>}
+          {s.teams.length === 0 && <p className="text-sm text-stone-500">Nenhuma equipe ainda. Você precisa de 1 jounin e 3 genins ou chunins.</p>}
           {s.teams.map((t) => {
             const lead = find(t.leader_id), ms = t.member_ids.map(find), ok = lead && ms.every(Boolean);
             return (
@@ -114,6 +115,7 @@ export default function Academia() {
                     </div>
                   ))}
                 </div>
+                {ms.some((r) => r && r.rank >= 2) && <p className="mt-2 text-[11px] text-amber-300">{ms.filter((r) => r && r.rank >= 2).map((r) => r!.name).join(", ")} já é jounin e pode liderar a própria equipe. Edite para pôr outro no lugar.</p>}
                 {lead && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-stone-800 pt-2 text-[11px] text-stone-400"><Quality q={lead.mentor_q} label="Líder" />
                   <span>treino <b className="text-emerald-300">+{mentorRate(lead.mentor_q).toFixed(1).replace(".", ",")}/dia</b> por atributo (até +{Math.round(mentorCap(lead.mentor_q))}) · XP de missão +{lead.mentor_q}%</span></div>}
               </div>
@@ -154,7 +156,7 @@ function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClos
   const { state, act } = useGame();
   const s = state!;
   const others = new Set(s.teams.filter((t) => t.id !== team?.id).flatMap((t) => [t.leader_id, ...t.member_ids]));
-  const mine = s.residents.filter((r) => r.status === "morador" && team?.member_ids.includes(r.id));
+  const mine = s.residents.filter((r) => r.status === "morador" && r.rank < 2 && team?.member_ids.includes(r.id));
   const leads = jonins.filter((r) => !others.has(r.id));
   const [lead, setLead] = useState<number | null>(team && leads.some((r) => r.id === team.leader_id) ? team.leader_id : leads[0]?.id ?? null);
   const pool = [...mine, ...genins.filter((g) => !mine.some((m) => m.id === g.id))].filter((r) => !others.has(r.id) && r.id !== lead);
@@ -171,7 +173,7 @@ function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClos
     <Modal open onClose={onClose} title={team ? `Editar ${name}` : `Montar a ${name}`}>
       <div className="space-y-3">
         <div><div className="mb-1 text-sm font-bold">Líder jounin <span className="font-normal text-stone-500">— quanto melhor, mais rápido a equipe evolui</span></div><div className="grid gap-1.5 sm:grid-cols-2">{leads.map((r) => card(r, lead === r.id, () => { setLead(r.id); setMs(ms.filter((x) => x !== r.id)); }, true))}{!leads.length && <p className="text-xs text-stone-500">Nenhum jounin livre.</p>}</div></div>
-        <div><div className="mb-1 text-sm font-bold">Membros ({ms.length}/3)</div><div className="grid gap-1.5 sm:grid-cols-2">{pool.map((r) => card(r, ms.includes(r.id), () => setMs(ms.includes(r.id) ? ms.filter((x) => x !== r.id) : ms.length < 3 ? [...ms, r.id] : ms)))}</div></div>
+        <div><div className="mb-1 text-sm font-bold">Membros ({ms.length}/3) <span className="font-normal text-stone-500">— genins ou chunins; jounin só lidera</span></div><div className="grid gap-1.5 sm:grid-cols-2">{pool.map((r) => card(r, ms.includes(r.id), () => setMs(ms.includes(r.id) ? ms.filter((x) => x !== r.id) : ms.length < 3 ? [...ms, r.id] : ms)))}</div></div>
         <button className="btn w-full" disabled={ms.length !== 3 || !lead} onClick={async () => { const r = await act("kv_team_save", { p_id: team?.id ?? null, p_leader: lead, p_members: ms }, `${name} pronta para o serviço!`); if (r !== null) onClose(); }}>Salvar equipe</button>
       </div>
     </Modal>
