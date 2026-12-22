@@ -4,9 +4,12 @@ import Link from "next/link";
 import { memo, useMemo, useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
+import { HospitalPanel } from "./Hospital";
 import { NinjaFace } from "./NinjaFace";
+import { Avatar, Modal } from "./ui";
+import { workLevel } from "@/lib/work";
 import { liveMood, thoughtNow } from "@/lib/mood";
-import { BUILD_DESC, BUILD_LABEL, KAGE_TITLES, age, until, type GameState, type Resident } from "@/lib/kv";
+import { BUILD_DESC, BUILD_LABEL, JOB_LABEL, KAGE_TITLES, age, facultyIds, fmt, rankName, roomOf, until, type GameState, type Resident } from "@/lib/kv";
 
 const W = 1000, H = 610;
 // lugar fixo de cada construção (x, y do chão)
@@ -137,6 +140,28 @@ const Scene = memo(function Scene({ s, hour, xmas, pick }: { s: GameState; hour:
   );
 });
 
+// quem está em cada construção agora e o que ela está fazendo
+const WORKERS: Record<string, string> = { fazenda: "agricultor", serraria: "lenhador", pedreira: "mineiro", ferraria: "ferreiro", mercado: "comerciante", delegacia: "policial" };
+type Who = { r: Resident; note: string };
+function inside(b: string, s: GameState, now: number): { title?: string; who: Who[]; empty?: string; facts: string[] } {
+  const home = s.residents.filter((r) => r.status === "morador"), t = (x?: string | null) => (x ? new Date(x).getTime() : 0), j = WORKERS[b];
+  if (j) return { title: `Trabalhando aqui`, who: home.filter((r) => r.job === j).map((r) => ({ r, note: t(r.injured_until) > now ? "ferido" : `${JOB_LABEL[j]} nível ${workLevel(r, j)}` })), empty: `Nenhum ${JOB_LABEL[j].toLowerCase()} na vila.`, facts: b === "delegacia" ? [`Defesa: cada policial soma força à vila`] : [] };
+  const happy = Math.round(home.reduce((a, r) => a + r.happiness, 0) / Math.max(1, home.length)), out = (x: { done: boolean }[]) => x.filter((m) => !m.done).length;
+  switch (b) {
+    case "academia": { const f = facultyIds(s.village), st = home.filter((r) => r.role === "ninja" && r.rank < 0); return { title: "Na academia", who: [...home.filter((r) => f.includes(r.id)).map((r) => ({ r, note: r.id === s.village.director_id ? "Direção" : "Professor(a)" })), ...st.map((r) => ({ r, note: `Estudante · ${r.prep ?? 0}%` }))], empty: "Sem professores nem estudantes.", facts: [] }; }
+    case "campo_treino": case "fonte_termal": return { title: "Descansando", who: home.filter((r) => t(r.rest_until) > now && t(r.busy_until) < now).map((r) => ({ r, note: `pronto em ${until(r.rest_until!, now)}` })), empty: "Ninguém cansado agora.", facts: [] };
+    case "muralha": return { title: "Escalados na defesa", who: home.filter((r) => r.defender).map((r) => ({ r, note: `poder ${r.power}` })), empty: "Ninguém escalado na defesa.", facts: [] };
+    case "torre": return { title: "No comando", who: home.filter((r) => r.is_kage).map((r) => ({ r, note: t(r.busy_until) > now ? "em treino ou batalha" : "Kage no gabinete" })), empty: "A vila está sem Kage.", facts: [`${out(s.missions)} missões e ${out(s.expeditions)} expedições em andamento`] };
+    case "torre_vigia": { const ids = new Set(s.expeditions.filter((e) => !e.done).flatMap((e) => e.ninja_ids)); return { title: "Em expedição", who: home.filter((r) => ids.has(r.id)).map((r) => ({ r, note: `volta em ${until(r.busy_until, now)}` })), empty: "Nenhuma expedição em andamento.", facts: [] }; }
+    case "biblioteca": case "dojo": { const ids = new Set(s.missions.filter((e) => !e.done).flatMap((e) => e.ninja_ids)); return { title: "Em missão", who: home.filter((r) => ids.has(r.id)).map((r) => ({ r, note: `${rankName(r.rank)} · volta em ${until(r.busy_until, now)}` })), empty: "Nenhuma missão em andamento.", facts: [] }; }
+    case "casa": { const room = roomOf(s); return { who: [], facts: [`${home.length} moradores`, room > 0 ? `${room} vagas livres` : "vila cheia: construa mais casas"] }; }
+    case "templo": case "casa_cha": return { who: [], facts: [`Felicidade média: ${happy}%`] };
+    case "banco": return { who: [], facts: [`Tesouro: ${fmt(s.village.ryo)} ryō`, `Imposto: ${s.village.tax}%`] };
+    case "celeiro": return { who: [], facts: [`Estoque: ${fmt(s.village.food)} de comida`] };
+    default: return { who: [], facts: [] };
+  }
+}
+
 // moradores passeando: cada um vai e volta por um trecho da rua
 const WALK: [number, number, number, number][] = [[44, 74, 56, 74], [30, 67, 45, 70], [56, 70, 72, 66], [50, 88, 50, 64], [22, 72, 36, 78], [64, 78, 78, 74], [38, 58, 30, 63], [60, 59, 70, 62], [46, 80, 34, 84], [55, 84, 66, 87]];
 export function VillageScene() {
@@ -148,6 +173,7 @@ export function VillageScene() {
   const people = useMemo(() => { const home = s.residents.filter((r) => r.status === "morador" && !(r.busy_until && new Date(r.busy_until).getTime() > Date.now()) && age(r) >= 3); return [...home].sort((a, b) => hash(a.id + slot * 7) - hash(b.id + slot * 7)).slice(0, Math.min(WALK.length, 3 + Math.floor(home.length / 8))); }, [s.residents, slot]);
   const b = sel?.kind === "b" ? sel.k : null, r: Resident | null = sel?.kind === "r" ? s.residents.find((x) => x.id === sel.id) ?? null : null;
   const lvl = b ? s.buildings[b]?.level ?? 0 : 0, end = b ? s.buildings[b]?.building_until ?? null : null;
+  const inn = b && lvl ? inside(b, s, now) : null;
   const works = Object.entries(s.buildings).filter(([, x]) => x.building_until);
   return (
     <section className="panel overflow-hidden p-0" data-tut="vila-visual">
@@ -163,15 +189,19 @@ export function VillageScene() {
               </button>); })}
           </div>
         </div>
-        {sel && (b || r) && (
+        {sel && (b && !(b === "hospital" && lvl) || r) && (
           <div className="kv-pop absolute inset-x-2 bottom-2 rounded-xl border border-stone-700 bg-stone-950/95 p-3 text-sm shadow-xl sm:left-3 sm:right-auto sm:w-80">
             <button aria-label="Fechar" onClick={() => setSel(null)} className="absolute right-2 top-1.5 px-1 text-stone-500 hover:text-stone-200">✕</button>
             {b && <><b>{BUILD_LABEL[b]}</b> <span className="text-xs text-stone-400">{b === "casa" ? `${lvl} casa${lvl === 1 ? "" : "s"}` : lvl ? `nível ${lvl}` : "em construção"}</span><p className="mt-1 text-xs text-stone-300">{BUILD_DESC[b]}</p>
               {end && <p className="mt-1 flex items-center gap-1 text-xs text-amber-300"><Icon name="clock" size={13} />Obra termina em {until(end, now)}</p>}
+              {inn && inn.facts.length > 0 && <p className="mt-1.5 text-xs text-stone-200">{inn.facts.join(" · ")}</p>}
+              {inn?.title && <div className="mt-2 border-t border-stone-800 pt-2"><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-stone-500">{inn.title} ({inn.who.length})</div>
+                {inn.who.length === 0 ? <p className="text-xs text-stone-500">{inn.empty}</p> : <div className="max-h-36 space-y-1 overflow-y-auto">{inn.who.map(({ r: p, note }) => <button key={p.id} onClick={() => setSel({ kind: "r", id: p.id })} className="flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left text-xs hover:bg-stone-800"><Avatar r={p} clan={s.clans.find((c) => c.id === p.clan_id)} size={24} /><b className="min-w-0 flex-1 truncate">{p.name}</b><span className="shrink-0 text-stone-400">{note}</span></button>)}</div>}</div>}
               <Link href={b === "academia" ? "/academia/" : b === "mercado" ? "/mercado/" : "/construcoes/"} className="mt-2 inline-block text-xs text-red-400 hover:underline">{b === "academia" ? "Ir para a Academia →" : b === "mercado" ? "Ir para o Mercado →" : "Ver em Construções →"}</Link></>}
             {r && <><b>{r.name}</b> <span className="text-xs text-stone-400">{Math.floor(age(r))} anos</span><p className="mt-1 text-xs italic text-stone-200">“{thoughtNow(r, s, liveMood(s, now).happy.get(r.id) ?? 50, now)}”</p></>}
           </div>)}
       </div>
+      <Modal open={b === "hospital" && lvl > 0} wide onClose={() => setSel(null)} title={`Hospital · nível ${lvl}`}><HospitalPanel /></Modal>
     </section>
   );
 }

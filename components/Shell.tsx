@@ -23,6 +23,7 @@ const NAV = [
   { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
   { href: "/kage/", label: "Meu Kage", icon: "crown", group: "Vila" },
   { href: "/academia/", label: "Academia e equipes", icon: "academia", group: "Vila" },
+  { href: "/hospital/", label: "Hospital", icon: "hospital", group: "Vila" },
   { href: "/missoes/", label: "Missões", icon: "missoes", group: "Vila" },
   { href: "/convocar/", label: "Convocar", icon: "convocar", group: "Vila" },
   { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },

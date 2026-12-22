@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { workLevel } from "@/lib/work";
 import { useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -81,12 +82,12 @@ export default function Recursos() {
                 <div key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 p-2 text-sm">
                   <Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={32} />
                   <div className="min-w-0 flex-1"><div className="truncate font-semibold">{r.name}</div>
-                    <div className="text-[11px] text-stone-500">{JOB_LABEL[job]} · {ATTR_LABEL[s.defs.jobs[job].attr]} {r[s.defs.jobs[job].attr]} · felicidade {Math.round(r.happiness)}%{r.traits.includes("preguicoso") ? " · preguiçoso" : ""}{!working(r, now) ? " · ferido (parado)" : ""}</div></div>
+                    <div className="text-[11px] text-stone-500">{JOB_LABEL[job]} · <b className="text-amber-200">nível {workLevel(r, job)}</b> · {ATTR_LABEL[s.defs.jobs[job].attr]} {r[s.defs.jobs[job].attr]} · felicidade {Math.round(r.happiness)}%{r.traits.includes("preguicoso") ? " · preguiçoso" : ""}{!working(r, now) ? " · ferido (parado)" : ""}</div></div>
                   <span className="text-right text-sm font-bold tabular-nums text-emerald-400">+{h.toFixed(2)}<span className="text-[10px] font-normal text-stone-500">/h</span></span>
                   <button title="Tirar do trabalho" className="text-stone-500 hover:text-red-300" onClick={() => act("kv_assign", { p_id: r.id, p_role: "civil", p_job: null }, `${r.name} saiu do trabalho.`)}>×</button>
                 </div>
               ))}
-              <p className="text-[11px] text-stone-500">Rende mais quem tem o atributo alto e está feliz. Multiplicador da vila: ×{m.region_mult.toFixed(1)} (produção 3×, início acelerado, alianças e lendários){m.approval_mult < 1 ? " · −10% por protestos" : ""}.</p>
+              <p className="text-[11px] text-stone-500">Rende mais quem tem o atributo alto, está feliz e tem mais horas no trabalho (+8% por nível, até o 10). Multiplicador da vila: ×{m.region_mult.toFixed(1)} (produção 3×, início acelerado, alianças e lendários){m.approval_mult < 1 ? " · −10% por protestos" : ""}.</p>
             </div>
           )}
         </div>

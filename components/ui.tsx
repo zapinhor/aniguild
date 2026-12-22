@@ -111,8 +111,8 @@ export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter,
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && r.age >= minAge && (!filter || filter(r)));
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
-  const free = (r: Resident) => anytime || t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
-  const why = (r: Resident) => t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
+  const free = (r: Resident) => anytime || !r.medic && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
+  const why = (r: Resident) => r.medic ? "de plantão no hospital" : t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
   if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Forme estudantes na aba Academia.</p>;
   const teams = max >= 4 ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
   return (
@@ -152,7 +152,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
   );
 }
 
-export function ResidentRow({ r, clan, onClick, right, now, emotion, thought }: { r: Resident; clan?: Clan | null; onClick?: () => void; right?: React.ReactNode; now: number; emotion?: Emotion; thought?: string }) {
+export function ResidentRow({ r, clan, onClick, right, now, emotion, thought, extra }: { extra?: React.ReactNode; r: Resident; clan?: Clan | null; onClick?: () => void; right?: React.ReactNode; now: number; emotion?: Emotion; thought?: string }) {
   const st = statusOf(r, now);
   return (
     <div onClick={onClick} className={`flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5 ${r.tier === 5 ? "kv-god-card" : ""} ${onClick ? "cursor-pointer hover:border-stone-600" : ""}`}>
@@ -165,6 +165,7 @@ export function ResidentRow({ r, clan, onClick, right, now, emotion, thought }: 
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} /><Traits traits={r.traits} /></div>
         {thought && emotion && <div className="mt-1 flex items-start gap-1.5 text-xs"><MoodFace e={emotion} size={18} /><span><b style={{ color: emotion.color }}>{emotion.label}</b> <i className="text-stone-400">“{thought}”</i></span></div>}
+        {extra}
       </div>
       {right ?? (
         <div className="w-16 text-right">

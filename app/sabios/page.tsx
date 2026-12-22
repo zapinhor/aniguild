@@ -15,20 +15,34 @@ const PLACES: { k: Place; name: string; sub: string; about: string; color: strin
   { k: "cobras", name: "Caverna Ryuchi", sub: "O covil das serpentes", about: "A Serpente Branca testa a coragem de quem entra. Quem hesita é engolido pela dúvida.", color: "#a78bfa" },
   { k: "lesmas", name: "Floresta Shikkotsu", sub: "O reino das lesmas", about: "Neblina ácida e silêncio. Só a calma absoluta sente a energia que cura.", color: "#5eead4" },
 ];
+const ART = "https://s4.anilist.co/file/anilistcdn/character/large/";
+// personagens de cada lugar, com a arte oficial; o primeiro é o destaque
+const CAST: Record<Place, [string, string][]> = {
+  sapos: [["Fukasaku", "24486.jpg"], ["Shima", "24487.jpg"], ["Grande Sapo Sábio", "30924.jpg"], ["Gamabunta", "4223.jpg"], ["Gamaken", "26933.jpg"], ["Gamakichi", "16999.jpg"], ["Gamatatsu", "16952.jpg"]],
+  cobras: [["Ichikishimahime", "b40868-WKMq4MxKM7eV.jpg"], ["Tagorihime", "b28130-uoUv27NoBb8O.jpg"], ["Aoda", "b80581-vp8LzIVvLjiK.jpg"], ["Manda", "n37929-pewxLnzzHI8U.png"], ["Garaga", "b183290-tuTqYP467z1E.png"], ["Kabuto", "b2405-CqbcGW2tfaMV.png"]],
+  lesmas: [["Katsuyu", "n7608-cFcxt6wyh4KF.png"], ["Tsunade", "b2767-r61Cj9v8I0wl.png"], ["Sakura", "b145-IorfpI8arxeX.png"], ["Hashirama", "n12464-fcgqkCPZoREw.png"]],
+};
 const ms = (x?: string | null) => (x ? new Date(x).getTime() : 0), fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 const sageChance = (base: number, bond: number) => ({ p: Math.min(60, 10 + base + bond), i: Math.min(35, 15 + (base + bond) / 2) });
 
 function Scene({ k }: { k: Place }) {
-  return <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" className="h-44 w-full">{k === "sapos" ? <>
+  return <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">{k === "sapos" ? <>
     <defs><linearGradient id="sa" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fed7aa" /><stop offset="1" stopColor="#84a65a" /></linearGradient></defs><rect width="400" height="190" fill="url(#sa)" /><path d="M0 120 L70 40 L120 100 L200 20 L280 105 L330 55 L400 120 V190 H0Z" fill="#6b8e4e" />
     {[40, 110, 300, 365].map((x, i) => <g key={x}><path d={`M${x} 190 V${92 + i * 7}`} stroke="#3f6212" strokeWidth="6" /><ellipse cx={x} cy={90 + i * 7} rx="36" ry="13" fill={i % 2 ? "#4d7c0f" : "#65a30d"} /></g>)}
-    <ellipse cx="205" cy="170" rx="90" ry="15" fill="#fbbf24" /><path d="M205 165 V96" stroke="#fde68a" strokeWidth="9" /><g transform="translate(205 128)"><ellipse rx="42" ry="30" fill="#b45309" /><ellipse cy="9" rx="29" ry="16" fill="#fcd34d" /><circle cx="-21" cy="-27" r="12" fill="#b45309" /><circle cx="21" cy="-27" r="12" fill="#b45309" /><circle cx="-21" cy="-28" r="6" fill="#fef9c3" /><circle cx="21" cy="-28" r="6" fill="#fef9c3" /><path d="M-26 -28 h10 M16 -28 h10" stroke="#111" strokeWidth="3" /><path d="M-25 -3 Q0 12 25 -3" stroke="#451a03" strokeWidth="3" fill="none" /></g></>
+    <ellipse cx="205" cy="170" rx="90" ry="15" fill="#fbbf24" /></>
     : k === "cobras" ? <><rect width="400" height="190" fill="#120d20" /><path d="M0 0 H400 V44 L372 88 L352 40 L320 72 L300 30 L262 60 L240 26 L190 52 L160 24 L118 74 L92 34 L52 92 L28 40 L0 66Z" fill="#2b2140" /><path d="M0 190 V152 L44 128 L72 160 L120 140 L280 150 L330 124 L400 156 V190Z" fill="#2b2140" />
-    {[64, 338].map((x) => <g key={x}><rect x={x - 5} y="112" width="10" height="38" fill="#78350f" /><path className="kv-pulse" d={`M${x} 82 Q${x + 15} 100 ${x} 114 Q${x - 15} 100 ${x} 82Z`} fill="#c084fc" /></g>)}
-    <path d="M110 172 Q170 128 222 166 T330 158 Q352 128 312 116 Q250 104 250 74 Q250 46 208 48" fill="none" stroke="#f1f5f9" strokeWidth="24" strokeLinecap="round" /><path d="M110 172 Q170 128 222 166 T330 158 Q352 128 312 116 Q250 104 250 74 Q250 46 208 48" fill="none" stroke="#cbd5e1" strokeWidth="24" strokeDasharray="3 12" opacity=".6" /><ellipse cx="196" cy="50" rx="27" ry="17" fill="#f8fafc" /><circle cx="190" cy="45" r="5" fill="#facc15" /><path d="M190 41 v8" stroke="#111" strokeWidth="2" /><path d="M170 54 l-18 5 l-8 -5 m8 5 l-6 7" stroke="#ef4444" strokeWidth="2.5" fill="none" /></>
+    {[64, 338].map((x) => <g key={x}><rect x={x - 5} y="112" width="10" height="38" fill="#78350f" /><path className="kv-pulse" d={`M${x} 82 Q${x + 15} 100 ${x} 114 Q${x - 15} 100 ${x} 82Z`} fill="#c084fc" /></g>)}</>
     : <><defs><linearGradient id="sl" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#0f3b3d" /><stop offset="1" stopColor="#7fb8a9" /></linearGradient></defs><rect width="400" height="190" fill="url(#sl)" />{[26, 88, 150, 262, 318, 380].map((x, i) => <path key={x} d={`M${x - 9} 190 Q${x - 3} 90 ${x - 8 + i} 0 H${x + 9} Q${x + 5} 100 ${x + 13} 190Z`} fill={i % 2 ? "#0d2c2c" : "#143c3a"} />)}
-    <path d="M0 158 Q200 140 400 160 V190 H0Z" fill="#26594f" /><g transform="translate(206 122)"><path d="M-82 38 Q-70 -14 -8 -14 Q12 -46 34 -34 Q56 -20 50 14 Q48 38 84 38Z" fill="#f0f9ff" /><path d="M-60 26 Q-34 4 0 4 M-66 34 Q-20 16 30 24" stroke="#38bdf8" strokeWidth="6" fill="none" opacity=".75" /><path d="M26 -34 L20 -62 M42 -30 L50 -58" stroke="#f0f9ff" strokeWidth="6" strokeLinecap="round" /><circle cx="20" cy="-64" r="5" fill="#0c4a6e" /><circle cx="51" cy="-60" r="5" fill="#0c4a6e" /></g>
+    <path d="M0 158 Q200 140 400 160 V190 H0Z" fill="#26594f" />
     <ellipse className="kv-mist" cx="200" cy="150" rx="240" ry="14" fill="#fff" opacity=".22" /><ellipse className="kv-mist" cx="160" cy="80" rx="220" ry="11" fill="#fff" opacity=".12" /></>}</svg>;
+}
+
+function Cast({ k, color }: { k: Place; color: string }) {
+  const cast = CAST[k], [i, setI] = useState(0), c = cast[i];
+  return <div className="relative h-72 overflow-hidden"><Scene k={k} />
+    <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-stone-950 to-transparent" />
+    <div className="absolute inset-x-3 top-3 flex h-[212px] gap-2">{[c, cast[(i + 1) % cast.length]].map((x, j) => <figure key={x[1]} className={`relative min-w-0 flex-1 overflow-hidden rounded-xl border-2 shadow-2xl ${j ? "opacity-80" : ""}`} style={{ borderColor: j ? "#57534e" : color }}><img src={ART + x[1]} alt={x[0]} className="kv-pop h-full w-full object-cover object-top" /><figcaption className="absolute inset-x-0 bottom-0 truncate bg-stone-950/85 px-1 py-1 text-center text-xs font-bold" style={{ color: j ? "#d6d3d1" : color }}>{x[0]}</figcaption></figure>)}</div>
+    <div className="absolute inset-x-3 bottom-2 flex gap-1">{cast.map((x, j) => <button key={x[1]} title={x[0]} aria-label={x[0]} onClick={() => setI(j)} className={`h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 bg-stone-900 transition ${i === j ? "" : "opacity-70 hover:opacity-100"}`} style={{ borderColor: i === j ? color : "#44403c" }}><img src={ART + x[1]} alt="" loading="lazy" className="h-full w-full object-cover object-top" /></button>)}</div></div>;
 }
 
 export default function Sabios() {
@@ -42,12 +56,12 @@ export default function Sabios() {
   const staff = new Set(facultyIds(s.village)), sages = s.residents.filter((r) => r.status === "morador" && r.sage);
   const P = PLACES.find((x) => x.k === place), people = place && data ? data.people.map((q) => ({ ...q, r: by(q.id)!, ...sageChance(q.base, q.bond[place]), tried: data.tries.some((t) => t.id === q.id && t.place === place) })).filter((q) => q.r).sort((a, b) => Number(a.tried) - Number(b.tried) || b.p - a.p) : [];
   const sel = people.find((q) => q.id === who) ?? null;
-  const block = (r: NonNullable<ReturnType<typeof by>>, tried: boolean) => tried ? "já tentou aqui" : staff.has(r.id) ? "trabalha na academia" : ms(r.busy_until) > now ? "fora da vila" : ms(r.injured_until) > now ? "ferido" : ms(r.rest_until) > now ? "descansando" : null;
+  const block = (r: NonNullable<ReturnType<typeof by>>, tried: boolean) => tried ? "já tentou aqui" : r.medic ? "de plantão no hospital" : staff.has(r.id) ? "trabalha na academia" : ms(r.busy_until) > now ? "fora da vila" : ms(r.injured_until) > now ? "ferido" : ms(r.rest_until) > now ? "descansando" : null;
   return (
     <div className="space-y-4">
       <div><h1 className="h1">Treino sábio</h1><p className="sub !mb-0">Leve 1 morador por vez a cada lugar. São 3 dias fora e <b>uma única tentativa</b> por pessoa em cada um: quem falha nunca mais pode voltar lá. Sábio perfeito ganha +35% de poder; imperfeito, +15%.</p></div>
       <div className="grid gap-4 lg:grid-cols-3">{PLACES.map((x) => { const t = data?.tries.find((q) => q.place === x.k && !q.result), r = t && by(t.id), pct = t ? Math.min(100, ((now - ms(t.started_at)) / (ms(t.ends_at) - ms(t.started_at))) * 100) : 0; return (
-        <section key={x.k} className="overflow-hidden rounded-2xl border bg-stone-950" style={{ borderColor: x.color + "88" }}><Scene k={x.k} />
+        <section key={x.k} className="overflow-hidden rounded-2xl border bg-stone-950" style={{ borderColor: x.color + "88" }}><Cast k={x.k} color={x.color} />
           <div className="space-y-2 p-4"><div><b className="font-ninja text-lg" style={{ color: x.color }}>{x.name}</b><div className="text-[11px] uppercase tracking-wider text-stone-500">{x.sub}</div></div><p className="min-h-[60px] text-sm text-stone-300">{x.about}</p>
             {t ? <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-2.5"><div className="flex items-center gap-2.5">{r && <Avatar r={r} clan={clan(r.clan_id)} size={42} />}<div className="min-w-0 flex-1 text-sm"><b className="block truncate">{t.name}</b><span className="text-xs text-stone-400">volta em {until(t.ends_at, now)}</span></div><span className="text-right text-[11px]"><b className="block text-emerald-300">{t.p}% perfeito</b><span className="text-amber-300">{t.i}% imperfeito</span></span></div><div className="mt-2"><Bar value={pct} color={x.color} /></div></div>
               : <button className="btn w-full" disabled={!data} onClick={() => { setPlace(x.k); setWho(null); }}>Levar um morador</button>}</div></section>); })}</div>

@@ -25,8 +25,8 @@ export default function Academia() {
   const inTeam = new Set(s.teams.flatMap((t) => [t.leader_id, ...t.member_ids]));
   // membros: genins e chunins, e no máximo 1 jounin além do líder
   const staff = new Set(facultyIds(s.village));
-  const genins = living.filter((r) => r.role === "ninja" && r.rank >= 0 && !r.is_kage && !staff.has(r.id) && age(r) >= 12).sort((a, b) => a.rank - b.rank || b.power - a.power);
-  const jonins = living.filter((r) => r.role === "ninja" && r.rank >= 2 && !r.is_kage && !staff.has(r.id)).sort((a, b) => b.mentor_q - a.mentor_q);
+  const genins = living.filter((r) => r.role === "ninja" && r.rank >= 0 && !r.is_kage && !r.medic && !staff.has(r.id) && age(r) >= 12).sort((a, b) => a.rank - b.rank || b.power - a.power);
+  const jonins = living.filter((r) => r.role === "ninja" && r.rank >= 2 && !r.is_kage && !r.medic && !staff.has(r.id)).sort((a, b) => b.mentor_q - a.mentor_q);
   const candidates = living.filter((r) => !r.is_kage && r.rank < 2 && age(r) >= 16).sort((a, b) => b.mentor_q - a.mentor_q || b.power - a.power);
   const sc = s.village.school ?? NO_SCHOOL, lvl = sc.level;
   const [choosing, setChoosing] = useState<"diretor" | "professor" | null>(null);

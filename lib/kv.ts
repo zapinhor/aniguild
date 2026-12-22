@@ -19,7 +19,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean;
 };
 export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string };
 export type Village = {
@@ -45,7 +45,7 @@ export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | n
 export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number; items?: Record<string, number> };
 export type MissionDef = { rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; chunin?: number; jonin?: number; anbu?: number; items?: Record<string, number> };
 // como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
-export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number };
+export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number; helpw?: number };
 export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
 export const gradeGain = (prep: number, sc: School) => Math.round((5 + Math.floor(prep / 10)) * (1 + sc.q / 100) * sc.power);
 export const facultyIds = (v: Village) => [v.director_id, ...(v.prof_ids ?? [])].filter((x): x is number => !!x);
@@ -89,8 +89,8 @@ export const JOB_LABEL: Record<string, string> = {
 export const JOB_DESC: Record<string, string> = {
   agricultor: "Produz comida. Resistência ajuda.", pescador: "Produz comida. Velocidade ajuda.",
   lenhador: "Produz madeira. Resistência ajuda.", mineiro: "Produz pedra. Resistência ajuda.",
-  construtor: "Cada construtor toca uma obra; mais construtores aceleram.", policial: "Segurança: 1 para cada 50 moradores.",
-  medico: "Cada médico acelera a cura dos feridos em 25%.", professor: "Assistentes da academia: crianças nascem melhores e estudantes se preparam 10% mais rápido (até 3). O professor titular você escolhe na aba Academia.",
+  construtor: "Cada construtor toca uma obra; mais construtores e nível de trabalho alto aceleram.", policial: "Segurança: 1 para cada 50 moradores.",
+  medico: "Cada médico acelera a cura dos feridos em 25% (até 4), e mais com o nível de trabalho.", professor: "Assistentes da academia: crianças nascem melhores e estudantes se preparam 10% mais rápido (até 3). O professor titular você escolhe na aba Academia.",
   coletor: "Coleta o recurso típico do seu país (ervas, ferro, sal...).", ferreiro: "Forja kunais e shurikens com ferro. Precisa de Ferraria.",
   comerciante: "Baixa a taxa do mercado para 2% e o preço dos comerciantes.",
 };
@@ -110,7 +110,7 @@ export const BUILD_DESC: Record<string, string> = {
   dojo: "+25% de experiência em missões por nível.",
   muralha: "+15% de defesa da vila por nível.",
   academia: "Estudantes se preparam 25% mais rápido e filhos nascem com +2 em todos os atributos, por nível. Libera professores assistentes.",
-  hospital: "Feridos se recuperam em metade do tempo. Libera médicos.",
+  hospital: "Feridos se recuperam em metade do tempo. Libera médicos e 2 vagas de ninja médico por nível.",
   delegacia: "Libera policiais, que mantêm a segurança.",
   serraria: "+20% de madeira dos lenhadores por nível.",
   pedreira: "+20% de pedra dos mineiros por nível.",
@@ -193,6 +193,7 @@ export function happyColor(h: number) { return h >= 60 ? "#4ade80" : h >= 40 ? "
 export function roleLabel(r: Resident) {
   if (age(r) < 16) return age(r) < 6 ? "Bebê" : r.role === "ninja" ? (r.rank < 0 ? "Estudante da academia" : rankName(r.rank)) : "Criança";
   if (r.is_kage) return "Kage";
+  if (r.medic) return "Ninja médico · " + rankName(r.rank);
   if (r.anbu) return "Caçador ANBU · " + rankName(r.rank);
   if (r.is_legend) return "Lendário · " + rankName(r.rank);
   if (r.role === "ninja") return r.rank < 0 ? "Estudante da academia" : rankName(r.rank);

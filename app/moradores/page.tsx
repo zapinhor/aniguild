@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { FamilyTree } from "@/components/FamilyTree";
 import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
+import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtNow, thoughtsOf } from "@/lib/mood";
 import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
@@ -22,6 +23,7 @@ export default function Moradores() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["k"]>("todos");
   const [sort, setSort] = useState<"idade" | "poder" | "felicidade" | "nome">("idade");
   const [open, setOpen] = useState<number | null>(null);
+  const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false);
   const s = state!;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const mood = useMemo(() => liveMood(s, now), [s, now]);
@@ -33,9 +35,11 @@ export default function Moradores() {
     if (filter === "civis") l = l.filter((r) => age(r) >= 16 && r.role === "civil");
     if (filter === "criancas") l = l.filter((r) => age(r) < 16);
     if (filter === "solteiros") l = l.filter((r) => age(r) >= 16 && !r.spouse_id);
+    if (place) l = l.filter((r) => { const d = doing(r), b = bestFns(r, s, 1)[0]; return !!b && !r.is_kage && (!d || !b.fns.includes(d) && b.score - (canDo(r, d) ? fitness(r, d, s) : 0) >= 15); });
+    if (fn) return l.filter((r) => canDo(r, fn)).sort((a, b) => fitness(b, fn, s) - fitness(a, fn, s) || b.power - a.power);
     const k = { idade: (r: Resident) => -r.age, poder: (r: Resident) => -r.power, felicidade: (r: Resident) => r.happiness, nome: () => 0 }[sort];
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name) : k(a) - k(b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
-  }, [s, filter, sort]);
+  }, [s, filter, sort, fn, place]);
 
   return (
     <div>
@@ -43,14 +47,21 @@ export default function Moradores() {
       <p className="sub">Cada morador é único. Veja o que cada um está sentindo e pensando, dê trabalho aos civis e cuide da felicidade de todos.</p>
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {FILTERS.map((f) => <button key={f.k} onClick={() => setFilter(f.k)} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
-        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-auto rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs">
+        <select value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-auto disabled:opacity-40 rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs">
           <option value="idade">Mais velhos</option><option value="poder">Mais fortes</option><option value="felicidade">Menos felizes</option><option value="nome">Nome</option>
         </select>
+      </div>
+      <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"><b className="text-stone-300">Onde cada um se dá melhor</b><label className="flex items-center gap-1.5 text-stone-400"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} className="accent-red-600" />só quem renderia bem mais em outra função</label></div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">{FN_LIST.map((f) => <button key={f} onClick={() => setFn(fn === f ? "" : f)} className={`chip shrink-0 ${fn === f ? "chip-on" : ""}`}>{FN_LABEL[f]}</button>)}</div>
+        <p className="mt-1.5 text-[11px] text-stone-500">{fn ? `Do melhor para o pior em ${FN_LABEL[fn]}. A nota vem de ${FN_WHY[fn]}, dos traços e da experiência na função. Só aparece quem pode assumir.` : "Escolha uma função para ver os melhores nela. Ao lado de cada morador aparecem as funções em que ele mais rende (nota de 0 a 100)."}</p>
       </div>
       <div className="space-y-2" data-tut="lista-moradores">
         {list.map((r) => {
           const h = mood.happy.get(r.id) ?? r.happiness, e = emotionOf(r, h, now);
-          return <ResidentRow key={r.id} r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)} />;
+          const top = fn ? [{ fns: [fn] as Fn[], score: fitness(r, fn, s) }] : bestFns(r, s, 2), d = doing(r);
+          return <div key={r.id}><ResidentRow r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)}
+            extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div>;
         })}
         {list.length === 0 && <p className="text-sm text-stone-500">Ninguém aqui.</p>}
       </div>
@@ -149,6 +160,9 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
               {items.metal_meteoro ? <button className="btn-ghost btn-sm" onClick={() => act("kv_use_item", { p_id: r.id, p_item: "metal_meteoro", p_attr: "atk" }, "Arma lendária forjada.")}>Meteoro +8 Ataque</button> : null}
             </div>
           ) : null}
+          {(() => { const w = r.medic ? "medico_ninja" : r.role === "civil" ? r.job : null; if (!w) return null; const n = workNext(r as Resident, w), l = workLevel(r as Resident, w); return (
+            <div className="rounded-lg border border-amber-900/60 bg-amber-950/20 p-2.5"><div className="flex items-center justify-between text-xs"><b className="text-amber-200">{FN_LABEL[w as Fn]} nível {l}</b><span className="text-emerald-300">+{Math.round(workBonus(r as Resident, w) * 100)}% de rendimento</span></div><div className="mt-1.5"><Bar value={n ? n.pct : 100} color="#fbbf24" /></div>
+              <div className="mt-1 text-[11px] text-stone-400">{n ? `Faltam ${n.left < 1 ? `${Math.ceil(n.left * 60)} min` : `${Math.ceil(n.left)} h`} de trabalho para o nível ${l + 1}. Se mudar de função, a experiência aqui fica guardada.` : `Mestre: nível ${WORK_MAX}, o máximo.`}</div></div>); })()}
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {!r.is_kage && ["agricultor", "pescador", "lenhador", "mineiro", "coletor", "construtor", "policial", "medico", "professor", "ferreiro", "comerciante"].filter((j) => s.defs.jobs[j]).map((j) => {
               const need = s.defs.jobs[j].need; const locked = need && !(s.buildings[need]?.level);
@@ -156,7 +170,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
                 <button key={j} disabled={!!locked} title={locked ? `Precisa de ${need}` : JOB_DESC[j]} onClick={() => setJob("civil", j)}
                   className={`rounded-lg border px-2 py-1.5 text-left text-xs ${r.role === "civil" && r.job === j ? "border-red-500 bg-red-950/50" : "border-stone-700 hover:bg-stone-800"} disabled:opacity-35`}>
                   <div className="font-semibold">{JOB_LABEL[j]}</div>
-                  <div className="text-[10px] text-stone-500">{locked ? `precisa de ${need}` : `+${ATTR_LABEL[s.defs.jobs[j].attr]}`}</div>
+                  <div className="text-[10px] text-stone-500">{locked ? `precisa de ${need}` : <>nota <b style={{ color: fitColor(fitness(r as Resident, j as Fn, s)) }}>{fitness(r as Resident, j as Fn, s)}</b>{workHours(r as Resident, j) >= 3 ? ` · nível ${workLevel(r as Resident, j)}` : ` · ${ATTR_LABEL[s.defs.jobs[j].attr]}`}</>}</div>
                 </button>
               );
             })}
