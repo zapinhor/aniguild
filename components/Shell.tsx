@@ -32,6 +32,7 @@ const NAV = [
   { href: "/diplomacia/", label: "Diplomacia", icon: "diplomacia", group: "Conflito" },
   { href: "/guerra/", label: "Guerra", icon: "guerra", group: "Conflito" },
   { href: "/bestas/", label: "Bestas com cauda", icon: "besta", group: "Conflito" },
+  { href: "/jounin/", label: "Prova Jounin e ANBU", icon: "sword", group: "Conflito" },
   { href: "/exame/", label: "Exame Chunin", icon: "scroll", group: "Conflito" },
   { href: "/lendarios/", label: "Lendários", icon: "lendario", group: "Lendas" },
   { href: "/ranking/", label: "Ranking", icon: "ranking", group: "Lendas" },

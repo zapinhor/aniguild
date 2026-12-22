@@ -19,7 +19,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number;
 };
 export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string };
 export type Village = {
@@ -28,7 +28,7 @@ export type Village = {
   low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
   record: { births?: number }; created_at: string;
   items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
-  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; jonin_picks: number; region_id: number | null;
+  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
@@ -43,9 +43,12 @@ export type Mission = { id: number; code: string; team_id: number | null; team_n
 export type LogEntry = { id: number; at: string; kind: string; text: string };
 export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
 export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number; items?: Record<string, number> };
-export type MissionDef = { rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; items?: Record<string, number> };
+export type MissionDef = { rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; chunin?: number; jonin?: number; anbu?: number; items?: Record<string, number> };
 // como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
-export const gradeGain = (prep: number, q: number) => Math.round((5 + Math.floor(prep / 10)) * (1 + q / 100));
+export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number };
+export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
+export const gradeGain = (prep: number, sc: School) => Math.round((5 + Math.floor(prep / 10)) * (1 + sc.q / 100) * sc.power);
+export const facultyIds = (v: Village) => [v.director_id, ...(v.prof_ids ?? [])].filter((x): x is number => !!x);
 export const mentorRate = (q: number) => 1 + (4 * q) / 100;
 export const mentorCap = (q: number) => 10 + 0.3 * q;
 export const quality = (q: number) => (q >= 80 ? { l: "Lendário", c: "#fde68a" } : q >= 65 ? { l: "Excelente", c: "#34d399" } : q >= 50 ? { l: "Bom", c: "#a3e635" } : q >= 35 ? { l: "Mediano", c: "#fbbf24" } : { l: "Fraco", c: "#fb923c" });
@@ -129,7 +132,7 @@ export const TRAIT: Record<string, { label: string; desc: string; good: boolean 
   doente: { label: "Doente", desc: "Consanguinidade: vive 20 anos a menos", good: false },
   sangue_lendario: { label: "Sangue de lendário", desc: "Filhos nascem 20% mais fortes", good: true },
 };
-export const RANKS = ["Genin", "Chunin", "Jounin", "ANBU", "Sannin"];
+export const RANKS = ["Genin", "Chunin", "Jounin", "Jounin de elite", "Sannin"];
 export const rankName = (rank: number) => (rank < 0 ? "Estudante" : RANKS[rank] ?? "Ninja");
 // nível de poder dos personagens do anime (0 = morador comum)
 export const TIERS: Record<number, { label: string; color: string } | undefined> = {
@@ -190,6 +193,7 @@ export function happyColor(h: number) { return h >= 60 ? "#4ade80" : h >= 40 ? "
 export function roleLabel(r: Resident) {
   if (age(r) < 16) return age(r) < 6 ? "Bebê" : r.role === "ninja" ? (r.rank < 0 ? "Estudante da academia" : rankName(r.rank)) : "Criança";
   if (r.is_kage) return "Kage";
+  if (r.anbu) return "Caçador ANBU · " + rankName(r.rank);
   if (r.is_legend) return "Lendário · " + rankName(r.rank);
   if (r.role === "ninja") return r.rank < 0 ? "Estudante da academia" : rankName(r.rank);
   return r.job ? JOB_LABEL[r.job] : "Desocupado";

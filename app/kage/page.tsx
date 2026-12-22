@@ -50,7 +50,7 @@ export default function MeuKage() {
             <div><div className="mb-1 flex justify-between text-xs"><b className="text-orange-300">Nível {k.level}</b><span className="tabular-nums text-stone-400">{k.level >= 30 ? "nível máximo" : `${fmt(k.xp - k.xp0)}/${fmt(k.xp1 - k.xp0)} XP`}</span></div><Bar value={k.xp - k.xp0} max={k.xp1 - k.xp0} color="#f97316" /></div>
             <div className="grid grid-cols-3 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-stone-100">{fmt(k.power)}</b>poder</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-emerald-300">{k.wins}</b>vitórias</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-red-300">{k.losses}</b>derrotas</div></div>
             <Attrs r={r} />
-            <p className="text-[11px] text-stone-500">Limite de cada atributo: {k.cap} (sobe 4 por nível). Vira jounin no nível 5, ANBU no 12 e sannin no 20.</p>
+            <p className="text-[11px] text-stone-500">Limite de cada atributo: {k.cap} (sobe 4 por nível). Vira jounin no nível 5, jounin de elite no 12 e sannin no 20.</p>
           </div>
           {k.reports.length > 0 && <div className="panel space-y-1.5"><h2 className="text-sm font-bold">Últimos resultados</h2>{k.reports.map((x, i) => (
             <button key={i} disabled={x.kind === "treino"} onClick={() => setRep(x)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${x.kind === "treino" ? "bg-stone-950/60" : x.win ? "bg-emerald-950/40 hover:bg-emerald-950/70" : "bg-red-950/40 hover:bg-red-950/70"}`}>

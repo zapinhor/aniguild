@@ -76,7 +76,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
   const h = live ? liveMood(s, now).happy.get(id) ?? r.happiness : r.happiness;
   const emo = emotionOf(r as Resident, h, now), thoughts = live ? thoughtsOf(live, s, h, now).slice(0, 3) : [];
   const team = s.teams.find((t) => t.leader_id === id || t.member_ids.includes(id));
-  const xpNext = r.rank <= 0 ? null : r.rank === 1 ? 1500 : r.rank === 2 ? 5000 : null;
+  const xpNext = r.rank === 2 ? 5000 : null;
   const items = s.village.items ?? {};
 
   async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? (r!.rank < 0 ? `${r!.name} entrou na academia ninja.` : `${r!.name} agora é ninja.`) : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
@@ -123,9 +123,10 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           <div className="text-sm font-semibold">Papel na vila</div>
           {r.role === "ninja" && (
             <div className="text-sm text-stone-300">
-              {r.is_kage ? "Kage" : rankName(r.rank)}{r.rank >= 0 ? ` · ${r.xp} XP` : ""}{team ? ` · ${team.leader_id === id ? "lidera" : "faz parte de"} ${team.name}` : ""}
+              {r.is_kage ? "Kage" : rankName(r.rank)}{r.anbu ? " · caçador ANBU" : ""}{r.rank >= 0 ? ` · ${r.xp} XP` : ""}{team ? ` · ${team.leader_id === id ? "lidera" : "faz parte de"} ${team.name}` : ""}
               {xpNext && <div className="mt-1"><Bar value={r.xp} max={xpNext} color="#dc2626" /><div className="text-[10px] text-stone-500">{Math.max(0, xpNext - r.xp)} XP para {rankName(r.rank + 1)} (missões)</div></div>}
               {r.rank === 0 && <div className="text-[10px] text-stone-500">Genin só vira Chunin passando no Exame Chunin (aba Exame).</div>}
+              {r.rank === 1 && !r.is_kage && <div className="text-[10px] text-stone-500">Chunin vira jounin na <Link href="/jounin/" className="underline">Prova Jounin</Link> da vila, uma vez por semana.</div>}
               {r.rank < 0 && <div className="mt-1"><Bar value={r.prep ?? 0} color="#34d399" /><div className="text-[11px] text-stone-400">Preparo na academia: {r.prep ?? 0}%. Quem decide a formatura é você, na aba <Link href="/academia/" className="text-emerald-300 underline">Academia</Link>.</div></div>}
               {r.rank >= 0 && <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={!!(r as Resident).defender} onChange={(e) => act("kv_set_defender", { p_id: r.id, p_on: e.target.checked }, e.target.checked ? `${r.name} vai defender a vila.` : `${r.name} saiu da defesa.`)} className="accent-sky-500" />
                 <Icon name="shield" size={13} />Escalar na defesa da vila (fica em casa quando atacarem)</label>}

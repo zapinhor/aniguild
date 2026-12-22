@@ -5,7 +5,7 @@ import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { Item, Modal, NinjaPicker } from "./ui";
 import { REL, type Ambush, type AmbushReport, type WorldOp } from "@/lib/ops";
-import { COUNTRY_NAME, stock, until, type GameState } from "@/lib/kv";
+import { COUNTRY_NAME, stock, until, type GameState, facultyIds } from "@/lib/kv";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
@@ -37,7 +37,7 @@ export function AmbushPanel({ s, o, mine, onDone }: { s: GameState; o: WorldOp; 
           <p className="text-xs text-stone-400">Escolha até 3 ninjas, qualquer patente. Eles esperam a equipe no {here} e atacam por volta das {o.ambush_at ? clock(o.ambush_at) : "—"}. Se vencerem, a missão falha e vocês ficam com {o.npc ? "parte" : "60% a 100%"} da recompensa. {o.npc ? "" : "Ninjas dos dois lados podem se ferir ou morrer, e a outra vila vai saber quem foi. "}Quem perde se arrisca mais.</p>
           <div className="grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-lg bg-stone-900 p-2"><b className="block text-base">{Math.round(pw)}</b>sua força (+15% surpresa)</div><div className="rounded-lg bg-stone-900 p-2"><b className="block text-base">{o.power}</b>força deles</div>
             <div className="rounded-lg bg-stone-900 p-2"><b className={`block text-base ${chance >= 65 ? "text-emerald-400" : chance >= 40 ? "text-amber-300" : "text-red-400"}`}>{team.length ? `${chance}%` : "—"}</b>chance</div></div>
-          <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={3} filter={(r) => r.id !== s.village.professor_id} note={(r) => (r.is_kage ? "seu Kage, pode morrer" : null)} />
+          <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={3} filter={(r) => !facultyIds(s.village).includes(r.id)} note={(r) => (r.is_kage ? "seu Kage, pode morrer" : null)} />
           <button className="btn w-full" disabled={!team.length} onClick={async () => { const r = await act<{ at: string }>("kv_ambush", { p_mission: o.id, p_ninjas: team }, "Emboscada armada. Seus ninjas partiram em silêncio."); if (r) { setOpen(false); setTeam([]); onDone(); } }}>{team.length ? `Enviar ${team.length} ninja${team.length > 1 ? "s" : ""}` : "Escolha os ninjas"}</button>
         </div>
       </Modal>

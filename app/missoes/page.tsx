@@ -15,6 +15,7 @@ export default function Missoes() {
   const active = new Set(open.map((m) => m.code));
   const sorted = Object.entries(s.defs.missions).sort(([, a], [, b]) => "DCBAS".indexOf(a.rank) - "DCBAS".indexOf(b.rank) || a.minutes - b.minutes);
   const [code, setCode] = useState<string>(() => sorted.find(([k, d]) => !active.has(k) && d.torre <= torre)?.[0] ?? "d_gato");
+  const [tab, setTab] = useState<string>("todas");
   const [teamId, setTeamId] = useState<number | null>(null);
   const md = s.defs.missions[code];
   const biblio = s.buildings.biblioteca?.level ?? 0;
@@ -25,8 +26,10 @@ export default function Missoes() {
   const info = (tm: Team) => {
     const lead = by(tm.leader_id), ms = tm.member_ids.map(by), all = [lead, ...ms], go = all.filter((r): r is Resident => !!r && !why(r)), mem = go.filter((r) => r.id !== tm.leader_id);
     const away = open.find((m) => m.team_id === tm.id);
-    const block = away ? `em missão, volta em ${until(away.ends_at, now)}` : !lead ? "sem líder: edite a equipe" : why(lead) ? `líder ${why(lead)}` : !mem.length ? "nenhum membro disponível"
-      : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos" : null;
+    const has = (n: number | undefined, f: (r: Resident) => boolean, l: Resident[]) => l.filter(f).length >= (n ?? 0);
+    const block = away ? `em missão, volta em ${until(away.ends_at, now)}` : !lead ? "sem líder: edite a equipe" : lead.is_kage ? "o Kage não lidera: troque o líder na Academia" : why(lead) ? `líder ${why(lead)}` : !mem.length ? "nenhum membro disponível"
+      : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
+      : !has(md.chunin, (r) => r.rank >= 1, mem) ? `exige ${md.chunin} chunin(s) entre os membros` : !has(md.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(md.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null;
     const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
     return { all, go, full, block, power, chance: Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * biblio))) * 100) };
   };
@@ -49,7 +52,7 @@ export default function Missoes() {
   return (
     <div>
       <h1 className="h1">Missões</h1>
-      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas, montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Falhas podem ferir — e missões perigosas podem matar.</p>
+      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas (um deles pode ser outro jounin), montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Falhas podem ferir — e missões perigosas podem matar.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{s.teams.filter((x) => !open.some((m) => m.team_id === x.id)).length}</b> equipe(s) na vila</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> equipe(s) em missão</span>
@@ -78,7 +81,8 @@ export default function Missoes() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2" data-tut="missoes-lista">
-          {sorted.map(([k, d]) => {
+          <div className="flex flex-wrap gap-1.5">{[["todas", "Todas"], ["D", "D"], ["C", "C"], ["B", "B"], ["A", "A"], ["S", "S"], ["esp", "Equipe especial"]].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}</div>
+          {sorted.filter(([, d]) => tab === "todas" || d.rank === tab || (tab === "esp" && (d.chunin || d.jonin || d.anbu))).map(([k, d]) => {
             const locked = d.torre > torre;
             const running = open.find((m) => m.code === k);
             return (
@@ -90,7 +94,7 @@ export default function Missoes() {
                   {running && <span className="ml-auto flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-300"><Icon name="clock" size={11} />{running.team_name ?? "equipe"} · {until(running.ends_at, now)}</span>}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-stone-400">
-                  <span>{d.minutes >= 60 ? `${d.minutes / 60}h` : `${d.minutes} min`}</span>
+                  <span>{d.minutes >= 60 ? `${String(d.minutes / 60).replace(".", ",")}h` : `${d.minutes} min`}</span>
                   <span className="text-amber-300">+{d.ryo} ryō</span>
                   {d.food && <span>+{d.food} comida</span>}{d.wood && <span>+{d.wood} madeira</span>}{d.stone && <span>+{d.stone} pedra</span>}
                   <span>+{d.xp} XP</span>
@@ -99,6 +103,9 @@ export default function Missoes() {
                   {d.risk >= 0.06 && <span title="Missões perigosas viajam por outros países. Vilas inimigas de lá podem atacar a equipe e roubar a recompensa." className="text-orange-300">pode ser emboscada no caminho</span>}
                   {d.prestige > 0 && <span className="text-amber-200">+{d.prestige} prestígio</span>}
                   {d.min_rank > 0 && <span>líder {RANKS[d.min_rank]}+{d.min_rank > 1 ? `, equipe ${rankName(Math.min(d.min_rank - 1, 1))}+` : ""}</span>}
+                  {d.chunin && <span className="rounded bg-emerald-950 px-1.5 font-semibold text-emerald-300">{d.chunin} chunin{d.chunin > 1 ? "s" : ""} na equipe</span>}
+                  {d.jonin && <span className="rounded bg-orange-950 px-1.5 font-semibold text-orange-300">líder + 1 jounin</span>}
+                  {d.anbu && <span className="rounded bg-slate-800 px-1.5 font-semibold text-slate-200">1 caçador ANBU</span>}
                   {locked && <span>Torre nível {d.torre}</span>}
                 </div>
               </button>
