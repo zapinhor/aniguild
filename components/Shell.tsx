@@ -56,7 +56,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [path]);
   useEffect(() => { setM(isMuted()); return onMuteChange(() => setM(isMuted())); }, []);
-  const onLogin = path?.startsWith("/login");
+  const onLogin = path?.startsWith("/login") || path?.startsWith("/nova-senha");
 
   useEffect(() => { if (ready && !session && !onLogin) router.replace("/login/"); }, [ready, session, onLogin, router]);
 
