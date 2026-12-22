@@ -119,7 +119,7 @@ function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; reg
   const regional = Object.entries(s.defs.items).filter(([, d]) => d.country === land.key).map(([k]) => k);
   const loot = [...new Set(spots.flatMap((g) => s.defs.regions[g.kind]?.loot ?? []))].filter((k) => !regional.includes(k));
   const c = COUNTRIES[land.key as Country];
-  const clans = land.clans.map((n) => ({ n, c: s.clans.find((x) => x.name === n) }));
+  const clans = s.clans.filter((x) => x.country === land.key && (!x.custom || x.named)).sort((a, b) => +!!b.kekkei - +!!a.kekkei || a.name.localeCompare(b.name, "pt")).map((c) => ({ n: c.name, c }));
   const territories = regions.filter((g) => g.owner_alliance);
   return (
     <div className="panel space-y-4 self-start lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto">
@@ -140,8 +140,8 @@ function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; reg
           <p className="mt-1 text-[10px] text-stone-500">Vilas fundadas aqui têm coletores do recurso típico.</p>
         </section>
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold"><Icon name="casamentos" size={15} />Clãs</h3>
-          {clans.length === 0 ? <p className="text-xs text-stone-500">Nenhum clã ninja famoso mora aqui — viajantes de outros países chegam sem clã ou de clãs estrangeiros.</p> : (
+          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold"><Icon name="casamentos" size={15} />Clãs só daqui</h3>
+          {clans.length === 0 ? <p className="text-xs text-stone-500">Nenhum clã ninja nasceu aqui.</p> : (
             <div className="flex flex-wrap gap-1">{clans.map(({ n, c }) => (
               <span key={n} title={c?.kekkei ? `${c.kekkei}: ${c.kekkei_desc ?? ""}` : "clã do anime"} className="rounded px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: (c?.color ?? "#888") + "22", color: c?.color ?? "#bbb" }}>{n}{c?.kekkei ? ` · ${c.kekkei}` : ""}</span>
             ))}</div>

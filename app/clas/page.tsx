@@ -14,7 +14,7 @@ export default function Clas() {
   return (
     <div>
       <h1 className="h1">Clãs e linhagens</h1>
-      <p className="sub">Case pessoas do mesmo clã para deixar o sangue mais puro e a kekkei genkai mais forte. Case clãs diferentes para tentar uma mutação: ela cria um clã novo, com o nome que você der.</p>
+      <p className="sub">Case pessoas do mesmo clã para deixar o sangue mais puro e a kekkei genkai mais forte. Case clãs diferentes para tentar uma mutação: ela cria um clã novo, com o nome que você der. Cada país tem os seus próprios clãs: para ter sangue de fora, case com outra vila.</p>
       {fresh.map((c) => <section key={c.id} className="panel kv-pop mb-4 space-y-3 border-fuchsia-700"><h2 className="font-bold text-fuchsia-200">Um clã novo nasceu na sua vila</h2><p className="text-sm text-stone-300">O sangue {s.clans.find((x) => x.id === c.parent_a)?.name} e {s.clans.find((x) => x.id === c.parent_b)?.name} criou algo nunca visto. {c.kekkei_desc} Escolha como o mundo vai conhecer este clã.</p><ClanForm clan={c} /></section>)}
       <Tabs value={tab} onChange={setTab} items={[["vila", "Clãs da vila"], ["lab", "Combinar clãs"], ["livro", "Clãs descobertos"]]} />
       {tab === "vila" ? <Mine open={setOpen} /> : tab === "lab" ? <Lab open={setOpen} /> : <Book open={setOpen} />}
@@ -25,7 +25,7 @@ export default function Clas() {
 
 function Mine({ open }: { open: (id: number) => void }) {
   const groups = useClanGroups();
-  if (!groups.length) return <p className="panel text-sm text-stone-400">Ninguém da sua vila tem clã ainda. Eles chegam com os viajantes e com as convocações.</p>;
+  if (!groups.length) return <p className="panel text-sm text-stone-400">Ninguém da sua vila tem clã ainda. Eles chegam com os viajantes e com as convocações, sempre de clãs do seu país.</p>;
   return <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{groups.map(({ clan: c, who, best }) => { const st = STAGES[stageOf(best)], n = [0, 1, 2, 3].map((k) => who.filter((r) => stageOf(r.purity) === k).length); return (
     <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-stone-600"><Crest clan={c} size={48} /><span className="min-w-0 flex-1"><b style={{ color: c.color }}>{c.name}</b> <span className="text-xs text-stone-400">{who.length} {who.length === 1 ? "pessoa" : "pessoas"}</span><span className="block truncate text-xs text-stone-400">{c.kekkei ?? "herança adormecida"}</span>
       <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-stone-800">{n.map((x, k) => <span key={k} style={{ width: `${(x / who.length) * 100}%`, background: STAGES[k].color }} />)}</span><span className="mt-1 block text-[11px]" style={{ color: st.color }}>Mais pura: {best}% ({st.label.toLowerCase()})</span></span></button>); })}</div>;

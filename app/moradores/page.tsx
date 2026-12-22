@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
-import { Attrs, Avatar, ClanTag, Modal, ResidentRow, Traits, Bar } from "@/components/ui";
+import { Attrs, Avatar, ClanTag, Modal, ResidentRow, SpecTag, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { PurityTag } from "@/components/Clans";
@@ -120,7 +120,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs font-semibold" style={{ color: TIERS[(r as Resident).tier]?.color ?? "#7dd3fc" }}>{TIERS[(r as Resident).tier] ? `${TIERS[(r as Resident).tier]!.label} · personagem do anime` : "Personagem do anime"}</div>}
           <div className="text-sm text-stone-400">{Math.floor(age(r))} anos · {roleLabel(r as Resident)} · {r.generation}ª geração{st ? ` · ${st}` : ""}</div>
           <div className="flex flex-wrap items-center gap-1"><ClanTag clan={c} kekkei={r.kekkei} kekkei2={r.kekkei2} /><PurityTag r={r} long /></div>
-          <Traits traits={r.traits} />
+          <div className="flex flex-wrap items-center gap-1"><SpecTag r={r} /><Traits traits={r.traits} /></div>
           {c?.kekkei_desc && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
         </div>
         <div className="text-right">
@@ -195,7 +195,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           </div>
           {live && canDismiss(live, now) && <button className="btn-ghost btn-sm" onClick={() => setLeave(true)}>Tirar da função de ninja</button>}
           {leave && <DismissNinjas ids={[r.id]} onClose={() => setLeave(false)} onDone={() => setLeave(false)} />}
-          {age(r) >= 30 && !(r.role === "ninja" && r.rank < 0) && <p className="text-[11px] text-stone-500">{r.role === "ninja" ? "Com 30 anos ou mais, para dar outra tarefa tire antes a função de ninja. Depois não dá para voltar." : "Com 30 anos ou mais, não dá mais para virar ninja."}</p>}
+          {age(r) >= 30 && !r.char_id && !(r.role === "ninja" && r.rank < 0) && <p className="text-[11px] text-stone-500">{r.role === "ninja" ? "Com 30 anos ou mais, para dar outra tarefa tire antes a função de ninja. Depois não dá para voltar." : "Com 30 anos ou mais, não dá mais para virar ninja."}</p>}
           {!r.is_kage && !s.residents.some((x) => x.is_kage && x.status === "morador") && (
             <button className="btn mt-1 w-full" onClick={() => { if (confirm(`${r.name} assume como seu novo Kage? A escolha é definitiva.`)) act("kv_set_kage", { p_id: r.id }, `${r.name} é o novo Kage.`); }}>
               <Icon name="crown" size={15} />Nomear sucessor

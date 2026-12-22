@@ -41,7 +41,7 @@ export const weakest = (l: Resident[], now: number, n = 10) => l.filter((r) => c
 export function DismissNinjas({ ids, onClose, onDone }: { ids: number[]; onClose: () => void; onDone: () => void }) {
   const { state, act, toast } = useGame(), s = state!, [keep, setKeep] = useState<Set<number>>(new Set()), [busy, setBusy] = useState(false);
   const list = s.residents.filter((r) => ids.includes(r.id) && r.role === "ninja").sort((a, b) => a.power - b.power), go = list.filter((r) => !keep.has(r.id)), staff = new Set(facultyIds(s.village));
-  const team = (r: Resident) => s.teams.find((t) => t.leader_id === r.id || t.member_ids.includes(r.id)), old = go.filter((r) => age(r) >= 30 && !r.is_legend).length, broken = new Set(go.map((r) => team(r)?.name).filter(Boolean));
+  const team = (r: Resident) => s.teams.find((t) => t.leader_id === r.id || t.member_ids.includes(r.id)), old = go.filter((r) => age(r) >= 30 && !r.is_legend && !r.char_id).length, broken = new Set(go.map((r) => team(r)?.name).filter(Boolean));
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   return (
     <Modal open onClose={onClose} title={`Tirar ${go.length} ${go.length === 1 ? "ninja" : "ninjas"} da função`}>

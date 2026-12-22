@@ -6,7 +6,7 @@ import { Crest } from "./Crest";
 import { MoodFace } from "./Mood";
 import type { Emotion } from "@/lib/mood";
 import { useGame } from "./Game";
-import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
 export function Res({ k, v, need }: { k: keyof typeof RES; v: number; need?: number }) {
@@ -38,6 +38,12 @@ export function TierTag({ r }: { r: { char_id?: number | null; is_legend?: boole
   const t = TIERS[r.tier ?? 0];
   if (t) return <span className="rounded px-1 text-[9px] font-bold uppercase tracking-wide" style={{ background: t.color + "26", color: t.color }}>{t.label}</span>;
   return r.char_id && !r.is_legend ? <span className="rounded bg-sky-950 px-1 text-[9px] text-sky-300">anime</span> : null;
+}
+
+// a vocação do personagem do anime: rende 50% a mais nela (ninja de vocação luta 10% melhor)
+export function SpecTag({ r }: { r: { spec?: string | null } }) {
+  if (!r.spec) return null;
+  return <span title={r.spec === "ninja" ? "Especialista: luta 10% melhor" : r.spec === "professor" ? "Especialista: +20 de ensino" : "Especialista: rende 50% a mais neste trabalho"} className="inline-flex items-center gap-0.5 rounded bg-amber-900/40 px-1 text-[9px] font-semibold text-amber-200">★ {r.spec === "ninja" ? "Ninja nato" : r.spec === "medico_ninja" ? "Ninja médico" : JOB_LABEL[r.spec] ?? r.spec}</span>;
 }
 
 export function Traits({ traits }: { traits: string[] }) {
@@ -163,7 +169,7 @@ export function ResidentRow({ r, clan, onClick, right, now, emotion, thought, ex
       <Avatar r={r} clan={clan} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">
-          <span className={`font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</span><TierTag r={r} />{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}
+          <span className={`font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</span><TierTag r={r} /><SpecTag r={r} />{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}
           <span className="text-xs text-stone-500">{Math.floor(r.age)} anos · {roleLabel(r)}</span>
           {st && <span className="rounded bg-stone-800 px-1.5 text-[10px] text-amber-300">{st}</span>}
         </div>

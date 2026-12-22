@@ -52,7 +52,7 @@ export function KageClanRoleta({ onClose, novo }: { onClose: () => void; novo?: 
   const ts = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => ts.current.forEach(clearTimeout), []);
   // os símbolos já ficam carregados antes de girar
-  const clans = useMemo(() => s.clans.filter((c) => !c.custom), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const clans = useMemo(() => s.clans.filter((c) => !c.custom && (s.village.master || !c.country || c.country === s.village.country)), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const tres = useMemo(() => (ids ?? []).map((id) => s.clans.find((c) => c.id === id)).filter((c): c is Clan => !!c), [ids]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dono = tres.find((c) => c.id === sel);
 
@@ -79,7 +79,7 @@ export function KageClanRoleta({ onClose, novo }: { onClose: () => void; novo?: 
       <div className="relative mx-auto flex min-h-full max-w-3xl flex-col items-center justify-center gap-5 px-3 py-6 text-center">
         <div><div className="text-xs font-bold uppercase tracking-[.3em] text-amber-400">{novo ? "Último passo" : "Origem do Kage"}</div>
           <h2 className="mt-1 text-2xl font-black sm:text-4xl">{fase === "fim" ? "O sangue despertou!" : fase === "escolhe" ? "Escolha o seu clã" : `De que clã vem ${k.name}?`}</h2>
-          <p className="mt-1 text-sm text-stone-300">{fase === "antes" ? "A roleta sorteia 3 clãs do jogo todo. Você fica com 1, e a escolha é definitiva." : fase === "gira" ? "Os pergaminhos dos clãs estão girando…" : fase === "escolhe" ? "Toque em um para ver melhor. O sorteio é um só e fica guardado." : ""}</p></div>
+          <p className="mt-1 text-sm text-stone-300">{fase === "antes" ? "A roleta sorteia 3 clãs do seu país, todos com a mesma chance. Você fica com 1, e a escolha é definitiva." : fase === "gira" ? "Os pergaminhos dos clãs estão girando…" : fase === "escolhe" ? "Toque em um para ver melhor. O sorteio é um só e fica guardado." : ""}</p></div>
 
         {(fase === "antes" || fase === "gira") && <div className="grid w-full max-w-xl grid-cols-3 gap-2 sm:gap-4">{[0, 1, 2].map((i) => <Rolo key={i} i={i} clans={clans} alvo={tres[i] ?? null} giro={fase === "gira"} parou={fase === "gira" && parou > i} />)}</div>}
         {fase === "antes" && <button className="btn kv-seal-idle px-8 py-3 text-lg" disabled={busy} onClick={girar}>{busy ? "Sorteando…" : "Girar"}</button>}
@@ -109,7 +109,7 @@ export function KageClanStart() {
 export function KageClanPanel() {
   const { state } = useGame();
   const [on, setOn] = useState(false), s = state!, k = kageDe(s);
-  const vitrine = useMemo(() => s.clans.filter(temSimbolo).sort(() => Math.random() - 0.5).slice(0, 5), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const vitrine = useMemo(() => s.clans.filter((c) => temSimbolo(c) && (!c.country || c.country === s.village.country)).sort(() => Math.random() - 0.5).slice(0, 5), []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!k) return null;
   return <>
     {!k.clan_id && <div className="panel mb-4 flex flex-wrap items-center gap-3 border-amber-600 bg-gradient-to-r from-amber-950/60 to-red-950/50">

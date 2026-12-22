@@ -21,10 +21,10 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
 };
 export type Crest = { s: string; f: string; a: string; b: string };
-export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
+export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
   custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
 export type Village = {
   id: string; name: string; country: Country; status: string; tax: number;
@@ -154,6 +154,10 @@ export const COUNTRY_NAME: Record<string, string> = {
   som: "País do Som", geada: "País da Geada", termas: "País das Termas", rio: "País do Rio", passaro: "País dos Pássaros",
 };
 export const METHOD: Record<string, { label: string; desc: string }> = {
+  captura: { label: "Captura", desc: "Mande até 4 ninjas. Contam ataque e velocidade; a Torre de Vigia ajuda. Cada um tem 25% de chance de voltar ferido." },
+  escolta: { label: "Escolta", desc: "Mande até 4 ninjas. Contam resistência e ataque; a Muralha ajuda. Cada um tem 15% de chance de voltar ferido." },
+  resgate: { label: "Resgate", desc: "Mande até 4 ninjas. Contam inteligência e chakra; Hospital e médicos ajudam. Cada um tem 15% de chance de voltar ferido." },
+  alianca: { label: "Aliança", desc: "Mande 1 embaixador com um presente. Contam o carisma dele, o valor do presente e a felicidade do seu povo. Se ele escolher outra vila, metade do presente volta." },
   duelo: { label: "Duelo", desc: "Mande 1 ninja. O mais poderoso (com equipamento) vence." },
   estrategia: { label: "Enigma", desc: "Responda ao enigma. A primeira vila que acertar leva." },
   cura: { label: "Cura", desc: "Ele está ferido. Mande até 4 ninjas inteligentes; hospital e médicos ajudam." },

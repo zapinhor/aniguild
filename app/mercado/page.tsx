@@ -11,11 +11,19 @@ import { ago, fmt, stock } from "@/lib/kv";
 type Order = { id: number; qty: number; price: number; base?: number; auto?: boolean; village: string; mine: boolean };
 type Tab = "livro" | "auto" | "precos";
 type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean; purse: number; price: number | null };
+type Oferta = { key: string; id: number; village: string; qty: number; price: number; base?: number; mine: boolean; npc?: Npc };
 type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npc_limit: number; npcs?: Npc[];
   sells: Order[]; buys: Order[]; deals: { qty: number; price: number; at: string }[];
   mine: { id: number; side: string; item: string; qty: number; filled: number; price: number; auto?: boolean }[] };
 
 const KIND_LABEL: Record<string, string> = { basico: "Básicos", regional: "Regionais", produzido: "Produzidos", raro: "Raros" };
+
+// desconto ou acréscimo que a vila dona dá para a sua
+function Ajuste({ o }: { o: { price: number; base?: number } }) {
+  if (o.base === undefined || o.base === o.price) return null;
+  const menos = o.price < o.base;
+  return <span title={menos ? "Desconto para a sua vila" : "Preço mais alto para a sua vila"} className={`ml-1 rounded px-1 text-[9px] font-bold ${menos ? "bg-emerald-950 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>{menos ? "−" : "+"}{Math.round(Math.abs(o.price / o.base - 1) * 100)}%</span>;
+}
 
 export default function Mercado() {
   const { state, act, toast, refresh } = useGame();
@@ -49,16 +57,24 @@ export default function Mercado() {
       ? r.filled > 0 ? `Comprou ${fmt(r.filled)} ${name(item)} por ${r.paid} ryō cada.${r.left > 0 ? ` Os outros ${fmt(r.left)} entram sozinhos quando alguém vender por até ${teto}.` : ""}` : `Pedido feito: compra sozinho quando alguém vender ${name(item)} por até ${teto} ryō.`
       : r.filled > 0 ? `Vendeu na hora: ${fmt(r.filled)}.${r.left > 0 ? ` ${fmt(r.left)} ficaram à venda.` : ""}` : "Colocado à venda.", "ok"); await reload(); }
   }
-  async function npc(side: "compra" | "venda", who?: Npc) {
-    const r = await act<number>("kv_npc", { p_side: side, p_item: item, p_qty: qty, p_npc: who?.id ?? null },
-      side === "compra" ? `Comprou ${qty} ${name(item)}${who ? ` de ${who.name}` : ""}.` : `Vendeu ${qty} ${name(item)}${who ? ` para ${who.name}` : ""}.`);
+  // todas as ofertas juntas, de jogadores e de vilas NPC
+  const ofertas: Oferta[] = b ? [...b.sells.map((o) => ({ key: `o${o.id}`, id: o.id, village: o.village, qty: o.qty, price: o.price, base: o.base, mine: o.mine })),
+    ...(b.npcs ?? []).flatMap((n) => { const c = n.price ?? b.npc_buy; return n.sells && c !== null ? [{ key: `n${n.id}`, id: n.id, village: n.name, qty: n.stock, price: c, mine: false, npc: n }] : []; })].sort((x, y) => x.price - y.price) : [];
+  async function buyFrom(o: Oferta, n: number) {
+    const r = await act<{ qty: number; price: number; total: number; village: string }>("kv_buy_from", { p_order: o.id, p_qty: n });
+    if (r) toast(`Comprou ${fmt(r.qty)} ${name(item)} de ${r.village} por ${r.price} ryō cada.`, "ok");
+    reload();
+  }
+  async function npc(side: "compra" | "venda", who: Npc | undefined, n = qty) {
+    const r = await act<number>("kv_npc", { p_side: side, p_item: item, p_qty: n, p_npc: who?.id ?? null },
+      side === "compra" ? `Comprou ${fmt(n)} ${name(item)}${who ? ` de ${who.name}` : ""}.` : `Vendeu ${fmt(n)} ${name(item)}${who ? ` para ${who.name}` : ""}.`);
     if (r !== null) reload();
   }
 
   return (
     <div>
       <h1 className="h1">Mercado</h1>
-      <p className="sub">Compre e venda com outras vilas. Diga até quanto paga e o jogo compra sozinho de quem vender por esse valor ou menos. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
+      <p className="sub">Compre e venda com outras vilas. Escolha de qual vila comprar, ou diga até quanto paga e o jogo compra sozinho de quem vender por esse valor ou menos. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
       {torre < 2 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">O mercado abre com a Torre do Kage nível 2.</p>}
       <Tabs value={tab} onChange={setTab} items={[["livro", "Comprar e vender"], ["auto", "Comércio automático"], ["precos", "Meus preços"]]} />
       {tab === "auto" && (trade ? <AutoTrade s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
@@ -109,29 +125,22 @@ export default function Mercado() {
                 </div>
               </div>
             </div>
-            <div className="panel space-y-2">
-              <h3 className="flex items-center gap-1.5 text-sm font-bold"><Icon name="mapa" size={15} />Vilas NPC</h3>
-              <p className="text-[11px] text-stone-500">Produzem sem parar e repõem o estoque com o tempo. Cada uma cobra o seu preço, e todas pagam {b.npc_sell} pelo que você vende na hora. Elas também negociam entre si e compram as suas ordens de venda que custem até <b className="text-amber-200">{b.npc_limit} cada</b>, enquanto tiverem ryō em caixa.</p>
-              {!b.npcs?.length ? <p className="text-xs text-stone-500">Nenhuma vila NPC negocia esse item.</p> : b.npcs.map((n) => (
-                <div key={n.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1.5 text-xs">
-                  <span className="min-w-0 flex-1"><b className="text-sm">{n.name}</b>
-                    <br /><span className="text-stone-500">{n.sells ? <>vende por <b className="text-amber-200">{n.price ?? b.npc_buy}</b> · estoque <b className="text-stone-300">{fmt(n.stock)}</b>/{fmt(n.max)}</> : "não vende"}{n.buys ? <> · compra (caixa {fmt(n.purse)} ryō)</> : ""}</span></span>
-                  {n.sells && (n.price ?? b.npc_buy) !== null && <button className="btn-ghost btn-sm" disabled={torre < 2 || n.stock < qty} onClick={() => npc("compra", n)}>Comprar {fmt(qty)} ({fmt(Math.ceil(qty * (n.price ?? b.npc_buy)!))})</button>}
-                  {n.buys && <button className="btn-ghost btn-sm" disabled={torre < 2 || b.stock < qty} onClick={() => npc("venda", n)}>Vender {fmt(qty)} ({fmt(Math.floor(qty * b.npc_sell))})</button>}
-                </div>
-              ))}
+            <div className="panel space-y-2" data-quem>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h3 className="flex items-center gap-1.5 text-sm font-bold"><Icon name="mercado" size={15} />Escolha de quem comprar</h3><span className="text-[11px] text-stone-500">do mais barato ao mais caro</span></div>
+              {!ofertas.length ? <p className="text-xs text-stone-500">Ninguém vende {name(item)} agora. Faça um pedido em &quot;Comprar até&quot; e ele fica esperando.</p> : ofertas.map((o) => { const n = Math.min(qty, Math.floor(o.qty)), custo = Math.ceil(n * o.price); return (
+                <div key={o.key} className={`flex flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${o.mine ? "border-amber-800 bg-amber-950/20" : "border-stone-800 bg-stone-950/60"}`}>
+                  <span className="min-w-0 flex-1 basis-40"><b className="text-sm">{o.mine ? "Sua venda" : o.village}</b>{o.npc && <span className="ml-1.5 rounded bg-stone-800 px-1 text-[9px] font-bold text-stone-400">NPC</span>}<Ajuste o={o} />
+                    <br /><span className="text-stone-500"><b className="text-amber-200">{o.price}</b> ryō cada · tem <b className="text-stone-300">{fmt(o.qty)}</b></span></span>
+                  {!o.mine && <button className="btn-ghost btn-sm" disabled={torre < 2 || n < 1 || b.ryo < custo} title={b.ryo < custo ? "Faltam ryō" : undefined} onClick={() => (o.npc ? npc("compra", o.npc, n) : buyFrom(o, n))}>Comprar {fmt(n)} ({fmt(custo)} ryō)</button>}
+                </div>); })}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {([["Vendendo", b.sells, "text-red-300"], ["Comprando", b.buys, "text-emerald-300"]] as const).map(([t, list, c]) => (
-                <div key={t} className="panel">
-                  <h3 className="mb-2 text-sm font-bold">{t}</h3>
-                  {list.length === 0 ? <p className="text-xs text-stone-500">Ninguém.</p> : (
-                    <table className="w-full text-xs"><tbody>
-                      {list.slice(0, 12).map((o) => <tr key={o.id} className={o.mine ? "text-amber-200" : ""}><td className={`tabular-nums ${c}`}>{t === "Comprando" && "até "}{o.price}{o.base !== undefined && o.base !== o.price && <span title={o.price < o.base ? "Desconto para a sua vila" : "Preço mais alto para a sua vila"} className={`ml-1 rounded px-1 text-[9px] font-bold ${o.price < o.base ? "bg-emerald-950 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>{o.price < o.base ? "−" : "+"}{Math.round(Math.abs(o.price / o.base - 1) * 100)}%</span>}</td><td className="tabular-nums">{fmt(o.qty)}</td><td className="truncate text-right text-stone-500">{o.mine ? "você" : o.village}</td></tr>)}
-                    </tbody></table>
-                  )}
-                </div>
-              ))}
+            <div className="panel space-y-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold"><Icon name="mapa" size={15} />Quem compra de você</h3>
+              {b.buys.length === 0 && !b.npcs?.some((n) => n.buys) && <p className="text-xs text-stone-500">Ninguém está comprando {name(item)} agora.</p>}
+              {b.buys.slice(0, 12).map((o) => <div key={o.id} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${o.mine ? "border-amber-800 bg-amber-950/20" : "border-stone-800 bg-stone-950/60"}`}><span className="min-w-0 flex-1 truncate"><b className="text-sm">{o.mine ? "Seu pedido" : o.village}</b><Ajuste o={o} /></span><span className="text-stone-400">quer <b className="text-stone-200">{fmt(o.qty)}</b> por até <b className="text-emerald-300">{o.price}</b></span></div>)}
+              {b.npcs?.filter((n) => n.buys).map((n) => <div key={n.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40"><b className="text-sm">{n.name}</b><span className="ml-1.5 rounded bg-stone-800 px-1 text-[9px] font-bold text-stone-400">NPC</span><br /><span className="text-stone-500">paga <b className="text-amber-200">{b.npc_sell}</b> na hora · caixa {fmt(n.purse)} ryō</span></span>
+                <button className="btn-ghost btn-sm" disabled={torre < 2 || b.stock < qty} onClick={() => npc("venda", n)}>Vender {fmt(qty)} ({fmt(Math.floor(qty * b.npc_sell))} ryō)</button></div>)}
+              <p className="text-[11px] text-stone-500">As vilas NPC produzem sem parar, negociam entre si e também compram as suas ordens de venda que custem até <b className="text-amber-200">{b.npc_limit} cada</b>, enquanto tiverem ryō em caixa.</p>
             </div>
             {b.mine.length > 0 && (
               <div className="panel">

@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Avatar, Traits } from "@/components/ui";
+import { Avatar, SpecTag, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { sfx } from "@/lib/sfx";
-import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, roomOf } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, roomOf } from "@/lib/kv";
 
-type Got = { id: number; name: string; image: string | null; sex: "M" | "F"; tier: "comum" | "raro" | "conhecido"; power: number; level: number; student: boolean;
+type Got = { id: number; name: string; image: string | null; sex: "M" | "F"; tier: "comum" | "raro" | "conhecido"; power: number; level: number; student: boolean; spec?: string | null; role?: string;
   clan: string | null; kekkei: string | null; traits: string[]; attrs: Record<string, number> };
 const TIER = { comum: { label: "Ninja habilidoso", c: "#a8a29e" }, raro: { label: "Prodígio raro", c: "#c084fc" }, conhecido: { label: "Personagem do anime!", c: "#fbbf24" } };
 
@@ -76,8 +76,8 @@ export default function Convocar() {
                     </div>
                   ))}
                 </div>
-                <Traits traits={got.traits} />
-                <p className="text-xs text-stone-400">{got.student ? "Entrou como estudante da academia. Você decide quando ele vira genin." : "Já chega pronto para missões."}</p>
+                <div className="flex flex-wrap justify-center gap-1"><SpecTag r={got} /><Traits traits={got.traits} /></div>
+                <p className="text-xs text-stone-400">{got.role === "civil" ? `Não é ninja: chega pronto para trabalhar como ${(JOB_LABEL[got.spec ?? ""] ?? "civil").toLowerCase()} e rende 50% a mais nisso.` : got.student ? "Entrou como estudante da academia. Você decide quando vira genin." : "Já chega pronto para missões."}</p>
                 <div className="mt-2 flex gap-2">
                   <Link href="/moradores/" className="btn-ghost">Ver moradores</Link>
                   <button className="btn" onClick={() => (n > 0 ? summon() : setPhase("idle"))}>{n > 0 ? `Convocar de novo (${n})` : "Fechar"}</button>
@@ -110,7 +110,7 @@ function Odds() {
   const rows: [string, string, string, number, string?][] = o ? [
     ["Ninja habilidoso", "#d6d3d1", "Sempre de um clã, acima de um viajante comum.", Math.max(0, 100 - o.raro - o.anime - o.elite - o.kage - o.deus)],
     ["Prodígio raro", "#c084fc", "Ainda mais forte e com o traço Prodígio.", o.raro],
-    ["Personagem do anime", "#fbbf24", "Com o clã e os atributos dele no anime.", o.anime, "anime"],
+    ["Personagem do anime", "#fbbf24", "Com o clã, os atributos e a especialidade dele. Nem todos são ninjas: há médicos, ferreiros, policiais…", o.anime, "anime"],
     ["Elite", TIERS[3]!.color, "Os ninjas de destaque do anime.", o.elite, "elite"],
     ["Nível Kage", TIERS[4]!.color, "Os mais poderosos do anime.", o.kage, "kage"],
     ["Deus shinobi", TIERS[5]!.color, "O sangue Ootsutsuki.", o.deus, "deus"]] : [];
@@ -121,7 +121,7 @@ function Odds() {
       {rows.map(([l, c, d, n, k]) => (
         <div key={l} className="flex items-start gap-3"><div className="min-w-0 flex-1"><b style={{ color: c }}>{l}</b><p className="text-xs text-stone-400">{d}{k ? (o!.free[k] ? ` Livres no mundo: ${o!.free[k]}.` : " Nenhum livre no mundo agora: no lugar vem um Prodígio raro.") : ""}</p></div>
           <div className="shrink-0 text-right"><b className="tabular-nums">{pct(n)}</b>{one(n) && <div className="text-[11px] text-stone-500">{one(n)}</div>}</div></div>))}
-      <p className="border-t border-stone-800 pt-2 text-[11px] text-stone-500">Só existe um de cada personagem do anime no mundo. Quando ele morre ou vai embora, volta a ficar livre.</p>
+      <p className="border-t border-stone-800 pt-2 text-[11px] text-stone-500">Só existe um de cada personagem do anime no mundo, e quem tem clã só aparece no país do clã. Quando ele morre ou vai embora, volta a ficar livre.</p>
     </div>
   );
 }
