@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Tabs, Avatar } from "@/components/ui";
 import { DuelLine, DuelReplay, ExamNinjaCard, ExamStage, Face, type ClanOf, type Duel, type Exam, type ExamNinja } from "@/components/ExamLive";
-import { until } from "@/lib/kv";
+import { until, rankName } from "@/lib/kv";
 
 type N = ExamNinja;
 type Data = { now: string; torre: number; me: string; current: Exam; last: Exam | null; mine: number[] };
@@ -67,21 +67,23 @@ export default function Exame() {
       {!e.live && <div className="panel mb-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">{open ? "Inscrições abertas" : "Exame em andamento"}</h2>
           <span className="text-xs text-stone-400">{e.teams} equipe{e.teams === 1 ? "" : "s"} de {e.villages} vila{e.villages === 1 ? "" : "s"}{open ? ` · fecham em ${until(e.times[0], clock)}` : ""}</span></div>
-        {data.torre < 2 && <p className="text-sm text-stone-400">Sua vila precisa da <Link href="/construcoes/" className="underline">Torre do Kage</Link> nível 2 para mandar equipes.</p>}
+        {open && <p className="text-xs text-stone-300">O exame não tem limite de equipes. O único limite é por vila: <b>até 4 equipes cada</b>.</p>}
+        {data.torre < 2 && <p className="rounded-lg border border-red-800 bg-red-950/40 p-2.5 text-sm text-red-100"><b>Sua vila ainda não pode inscrever equipes:</b> a <Link href="/construcoes/" className="underline">Torre do Kage</Link> precisa estar no nível 2 (a sua está no {data.torre}). Assim que a obra terminar, a inscrição é liberada.</p>}
         {open ? <>
           <p className="text-xs text-stone-400">Os genins precisam estar na vila quando a prova escrita começar (sem missão em andamento), ou a equipe perde a vaga. Feridos entram com 70% da força. Quem se inscreve pode morrer, mesmo sendo personagem do anime.</p>
           {s.teams.length === 0 ? <p className="text-sm text-stone-500">Você ainda não tem equipes. <Link href="/academia/" className="text-orange-300 underline">Monte uma na Academia</Link>.</p> : (
             <div className="grid gap-2 sm:grid-cols-2">{s.teams.map((t) => {
               const ms = t.member_ids.map(alive), ok = ms.every((r) => r && r.rank === 0), on = picked.includes(t.id), lead = alive(t.leader_id);
               return (
-                <button key={t.id} disabled={!ok} onClick={() => setSel(on ? picked.filter((x) => x !== t.id) : picked.length < 4 ? [...picked, t.id] : picked)}
+                <button key={t.id} disabled={!on && (!ok || picked.length >= 4)} onClick={() => setSel(on ? picked.filter((x) => x !== t.id) : picked.length < 4 ? [...picked, t.id] : picked)}
                   className={`flex items-center gap-3 rounded-xl border p-3 text-left ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
                   <div className="flex -space-x-2">{ms.map((r, i) => r ? <Avatar key={i} r={r} clan={clan(r.clan_id)} size={34} /> : null)}</div>
                   <div className="min-w-0 flex-1 text-xs"><b className="text-sm">{t.name}</b><div className="truncate text-stone-400">{ms.map((r) => r?.name ?? "vaga").join(", ")}</div>
-                    <div className="text-stone-500">{ok ? `Líder ${lead?.name ?? "—"} · INT média ${Math.round(ms.reduce((a, r) => a + r!.intel, 0) / 3)} · poder ${ms.reduce((a, r) => a + r!.power, 0)}` : "precisa de 3 genins"}</div></div>
+                    <div className="text-stone-500">{ok ? `Líder ${lead?.name ?? "—"} · INT média ${Math.round(ms.reduce((a, r) => a + r!.intel, 0) / 3)} · poder ${ms.reduce((a, r) => a + r!.power, 0)}` : <span className="text-amber-300">{ms.filter((r) => r && r.rank > 0).map((r) => `${r!.name} já é ${rankName(r!.rank)}`).concat(ms.some((r) => !r) ? ["falta membro"] : []).join(", ")}. Só entram equipes com 3 genins: troque na Academia.</span>}</div></div>
                   <span className={`grid h-5 w-5 place-items-center rounded border text-xs ${on ? "border-orange-400 bg-orange-600" : "border-stone-600"}`}>{on ? "✓" : ""}</span>
                 </button>);
             })}</div>)}
+          {s.teams.length > 0 && <p className="text-xs text-stone-500">{picked.length >= 4 && s.teams.length > 4 ? "Você já escolheu 4 equipes, o máximo por vila. Desmarque uma para trocar. " : ""}<Link href="/academia/" className="text-orange-300 underline">Montar ou editar equipes na Academia</Link></p>}
           {s.teams.length > 0 && (picked.length > 0 || data.mine.length > 0) && <button className="btn w-full" disabled={data.torre < 2 || sel === null || (sel.length === data.mine.length && sel.every((x) => data.mine.includes(x)))}
             onClick={async () => { const r = await act("kv_exam_enter", { p_teams: picked }, picked.length ? `${picked.length} equipe(s) inscrita(s) no Exame Chunin!` : "Inscrição cancelada."); if (r !== null) { setSel(null); reload(); } }}>
             {picked.length ? `Inscrever ${picked.length}/4 equipes` : "Cancelar inscrição"}</button>}
