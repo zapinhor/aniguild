@@ -51,7 +51,7 @@ export default function Exame() {
   return (
     <div>
       <h1 className="h1">Exame Chunin</h1>
-      <p className="sub">Toque em qualquer ninja para ver de quem ele é. Toda semana, até 4 equipes de genins por vila enfrentam as quatro fases do exame. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. As mortes são de verdade.</p>
+      <p className="sub">Toque em qualquer ninja para ver de quem ele é. <b>Todos os dias às 22h</b> (horário de Brasília), até 4 equipes de genins por vila enfrentam as quatro fases, uma atrás da outra, em cerca de 1h25. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. As mortes são de verdade.</p>
 
       <ExamStage x={e} clan={clan} clock={clock} open={(n) => setWho({ x: e, n })} watch={(d) => setDuel({ x: e, d })} />
       <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -90,8 +90,8 @@ export default function Exame() {
             onClick={async () => { const r = await act("kv_exam_enter", { p_teams: picked }, picked.length ? `${picked.length} equipe(s) inscrita(s) no Exame Chunin!` : "Inscrição cancelada."); if (r !== null) { setSel(null); reload(); } }}>
             {picked.length ? `Inscrever ${picked.length}/4 equipes` : "Cancelar inscrição"}</button>}
           {data.mine.length > 0 && sel === null && <p className="text-center text-sm text-emerald-300">{data.mine.length} equipe(s) da sua vila já estão inscritas.</p>}
-        </> : <p className="text-sm text-stone-400">Próxima fase: <b className="text-stone-200">{PH[next]?.n}</b>, em {until(e.times[next] ?? e.ends_at, clock)}. Novas inscrições abrem depois da final.</p>}
-        {open && e.extra && <p className="rounded-lg border border-orange-800 bg-orange-950/30 p-2 text-xs text-orange-100"><b>Exame extraordinário!</b> As quatro fases acontecem seguidas, em cerca de 1h30, com transmissão ao vivo. Equipe inscrita que estiver em missão na hora da prova fica para o próximo exame.</p>}
+        </> : <p className="text-sm text-stone-400">Próxima fase: <b className="text-stone-200">{PH[next]?.n}</b>, em {until(e.times[next] ?? e.ends_at, clock)}. As inscrições para o exame de amanhã abrem depois da final.</p>}
+        {open && e.extra && <p className="rounded-lg border border-orange-800 bg-orange-950/30 p-2 text-xs text-orange-100"><b>Exame extraordinário!</b> Este foi marcado fora do horário das 22h. Equipe inscrita que estiver em missão na hora da prova fica para o próximo exame.</p>}
         {open && e.entrants.length > 0 && <div className="border-t border-stone-800 pt-3"><h3 className="mb-2 text-sm font-bold">Quem já se inscreveu</h3>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{Object.values(e.entrants.reduce<Record<string, N[]>>((a, n) => { (a[n.team_key] ??= []).push(n); return a; }, {})).map((t) => (
             <div key={t[0].team_key} className="flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2 text-xs"><div className="flex -space-x-1.5">{t.map((n) => <Face key={n.id} n={n} clan={clan} size={34} onClick={() => setWho({ x: e, n })} country={e.players[n.village_id!]?.country} />)}</div>
