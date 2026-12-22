@@ -123,10 +123,12 @@ begin
   if (select count(distinct id) from kv_residents where id = any(p_ids) and village_id = v'),
     ('kv_team_save', 'if not exists (select 1 from kv_residents where id = p_leader', 'if v.professor_id = p_leader or v.professor_id = any(p_members) then raise exception ''O professor da academia não pode entrar em equipes.''; end if;
   if not exists (select 1 from kv_residents where id = p_leader'),
-    ('kv_process', '    -- descanso: quanto melhores', '    perform kv_mission_learn(m, md, ok);
-    -- descanso: quanto melhores'),
-    ('kv_process', '  -- 4. Personagens do anime são permanentes', '  perform kv_teams_train(v.id, d);
-  -- 4. Personagens do anime são permanentes'),
+    ('kv_process', '    update kv_residents set busy_until = null,
+      rest_until = m.ends_at', '    perform kv_mission_learn(m, md, ok);
+    update kv_residents set busy_until = null,
+      rest_until = m.ends_at'),
+    ('kv_process', '  update kv_residents kr set born_at = now()', '  perform kv_teams_train(v.id, d);
+  update kv_residents kr set born_at = now()'),
     ('kv_state', '''prep'', kv_prep(r))', '''prep'', kv_prep(r), ''teach'', kv_teach(r), ''rep'', kv_rep(r), ''teacher_q'', kv_teacher_q(r), ''mentor_q'', kv_mentor_q(r))'),
     ('kv_state', '''username'', kv_username(v.id),', '''username'', kv_username(v.id), ''professor_id'', (select p.id from kv_professor(v.id) p),'),
     ('kv_exam_step', '  for vil in select village_id, count(*) n, string_agg(name', '  update kv_residents led set rep_xp = least(60, led.rep_xp + 6 * agg.cnt), teach_xp = least(40, led.teach_xp + 2 * agg.cnt)
