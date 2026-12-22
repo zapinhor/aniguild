@@ -2,6 +2,7 @@
 // Hospital: feridos em recuperação, cura na hora com pergaminhos e os ninjas médicos de plantão.
 import Link from "next/link";
 import { useState } from "react";
+import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { useRpc } from "./useRpc";
@@ -18,6 +19,7 @@ export function HospitalPanel() {
   const hurt = s.residents.filter((r) => r.status === "morador" && r.injured_until && new Date(r.injured_until).getTime() > now);
   const { data, reload } = useRpc<Data>("kv_hospital");
   const [pick, setPick] = useState(false);
+  const fo = useSearch(data?.options ?? [], s.clans, (o) => s.residents.find((r) => r.id === o.id) ?? { name: "" });
   if (!data) return <p className="py-6 text-center text-sm text-stone-500">Abrindo o hospital…</p>;
   const by = (id: number) => s.residents.find((r) => r.id === id), clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null, sc = s.village.scrolls;
   const patients = data.patients.filter((p) => by(p.id) && new Date(p.eta).getTime() > now), all = patients.reduce((a, p) => a + p.cost, 0), nin = data.medics.filter((m) => m.ninja), civ = data.medics.filter((m) => !m.ninja);
@@ -47,8 +49,8 @@ export function HospitalPanel() {
       <section><div className="mb-1 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Equipe do hospital</h3>
         <button className="btn btn-sm" disabled={!pick && nin.length >= data.slots} onClick={() => setPick(!pick)}>{pick ? "Fechar lista" : nin.length >= data.slots ? "Vagas cheias" : "Escalar ninja médico"}</button></div>
         <p className="mb-2 text-xs text-stone-500">Ninja médico fica de plantão, sem sair em missões, e cura muito mais que um médico civil. Vale a inteligência e o chakra; quem sabe jutsu de cura rende 50% a mais. São 2 vagas por nível do hospital.</p>
-        {pick && <div className="mb-3 max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-stone-800 p-2">{data.options.length === 0 && <p className="text-sm text-stone-500">Nenhum ninja formado disponível.</p>}{data.options.map((o) => { const r = by(o.id); if (!r) return null; const t = inTeam(r.id), no = t ? `está na ${t.name}` : r.busy_until && new Date(r.busy_until).getTime() > now ? "fora da vila" : r.injured_until && new Date(r.injured_until).getTime() > now ? "ferido" : null; return (
-          <button key={o.id} disabled={!!no} onClick={async () => { if (await act("kv_medic_set", { p_id: r.id, p_on: true }, `${r.name} assumiu o plantão.`) !== null) { setPick(false); reload(); } }} className="flex w-full items-center gap-2.5 rounded-lg border border-stone-800 p-2 text-left text-sm hover:bg-stone-800 disabled:opacity-40"><Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-500">{rankName(r.rank)} · INT {r.intel} · CHK {r.chakra}{no ? ` · ${no}` : ""}</span></span><b className="text-xs text-emerald-300">+{Math.round(o.eff * 100)}%</b></button>); })}</div>}
+        {pick && <div className="mb-3 rounded-xl border border-stone-800 p-2">{fo.box}<div className="max-h-64 space-y-1.5 overflow-y-auto">{data.options.length === 0 && <p className="text-sm text-stone-500">Nenhum ninja formado disponível.</p>}{fo.shown.map((o) => { const r = by(o.id); if (!r) return null; const t = inTeam(r.id), no = t ? `está na ${t.name}` : r.busy_until && new Date(r.busy_until).getTime() > now ? "fora da vila" : r.injured_until && new Date(r.injured_until).getTime() > now ? "ferido" : null; return (
+          <button key={o.id} disabled={!!no} onClick={async () => { if (await act("kv_medic_set", { p_id: r.id, p_on: true }, `${r.name} assumiu o plantão.`) !== null) { setPick(false); reload(); } }} className="flex w-full items-center gap-2.5 rounded-lg border border-stone-800 p-2 text-left text-sm hover:bg-stone-800 disabled:opacity-40"><Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-500">{rankName(r.rank)} · INT {r.intel} · CHK {r.chakra}{no ? ` · ${no}` : ""}</span></span><b className="text-xs text-emerald-300">+{Math.round(o.eff * 100)}%</b></button>); })}</div></div>}
         <div className="space-y-1.5">{[...nin, ...civ].map((m) => { const r = by(m.id); return r && (
           <div key={m.id} className={`flex items-center gap-3 rounded-xl border p-2 text-sm ${m.ninja ? "border-emerald-800 bg-emerald-950/30" : "border-stone-800"} ${m.off ? "opacity-50" : ""}`}><Avatar r={r} clan={clan(r.clan_id)} size={36} /><div className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-400">{m.ninja ? "Ninja médico" : "Médico"} · nível {workLevel(r, m.ninja ? "medico_ninja" : "medico")}{m.off ? " · ferido" : ""}</span></div>
             <b className="text-xs text-emerald-300">+{Math.round(m.eff * 100)}%</b>{m.ninja && <button className="text-xs text-stone-500 hover:text-red-300" onClick={async () => { if (await act("kv_medic_set", { p_id: r.id, p_on: false }, `${r.name} saiu do plantão.`) !== null) reload(); }}>dispensar</button>}</div>); })}

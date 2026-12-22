@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
+import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
 import { PropostaFicha } from "@/components/Proposta";
 import { useRpc } from "@/components/useRpc";
@@ -239,6 +240,7 @@ function Proposals({ d, s, a, contacts, target, setTarget }: { d: Dip; s: S; a: 
   const me = s.residents.find((r) => r.id === mine);
   const singles = useMemo(() => s.residents.filter((r) => r.status === "morador" && r.age >= 16 && !r.spouse_id && !r.is_kage), [s]);
   const theirSingles = (visit?.residents ?? []).filter((r) => r.single && r.age >= 16 && !r.is_kage && (!me || r.sex !== me.sex));
+  const f1 = useSearch(singles, s.clans), f2 = useSearch(theirSingles, s.clans);
   return (
     <div className="space-y-4">
       {d.proposals.length > 0 && (
@@ -266,11 +268,11 @@ function Proposals({ d, s, a, contacts, target, setTarget }: { d: Dip; s: S; a: 
         )}
         {tgt && (
           <div className="grid gap-3 md:grid-cols-2">
-            <div><div className="mb-1 text-xs text-stone-500">Seu morador (solteiro, 16+)</div>
-              <div className="max-h-72 space-y-1 overflow-y-auto">{singles.map((r) => (
+            <div><div className="mb-1 text-xs text-stone-500">Seu morador (solteiro, 16+)</div>{f1.box}
+              <div className="max-h-72 space-y-1 overflow-y-auto">{f1.shown.map((r) => (
                 <button key={r.id} onClick={() => setMine(r.id)} className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left text-xs ${mine === r.id ? "border-red-500 bg-red-950/40" : "border-stone-800"}`}><Avatar r={r} clan={clan(r.clan_id)} size={26} />{r.name} · {Math.floor(r.age)}a<span className="ml-auto text-stone-500">{r.power}</span></button>))}</div></div>
-            <div><div className="mb-1 text-xs text-stone-500">Morador de {visit?.name ?? "…"}</div>
-              <div className="max-h-72 space-y-1 overflow-y-auto">{theirSingles.map((r) => (
+            <div><div className="mb-1 text-xs text-stone-500">Morador de {visit?.name ?? "…"}</div>{f2.box}
+              <div className="max-h-72 space-y-1 overflow-y-auto">{f2.shown.map((r) => (
                 <button key={r.id} onClick={() => setTheirs(r.id)} className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left text-xs ${theirs === r.id ? "border-red-500 bg-red-950/40" : "border-stone-800"}`}><Avatar r={{ ...r }} clan={clan(r.clan_id)} size={26} country={visit?.country} />{r.name} · {r.age}a<span className="ml-auto text-stone-500">{r.power}</span></button>))}
                 {visit && theirSingles.length === 0 && <p className="text-xs text-stone-500">Ninguém compatível.</p>}</div></div>
           </div>

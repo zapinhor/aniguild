@@ -2,6 +2,7 @@
 import { openChat } from "@/lib/chat";
 import { useState } from "react";
 import Link from "next/link";
+import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { Avatar, ClanTag, Item, NinjaPicker, Tabs, TierTag } from "./ui";
@@ -60,6 +61,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
   const group = (l: Res[], k: (r: Res) => string) => Object.entries(l.reduce<Record<string, Res[]>>((a, r) => { (a[k(r)] ??= []).push(r); return a; }, {})).sort((a, b) => b[1].length - a[1].length);
   const clans = group(R.filter((r) => r.clan_id), (r) => clan(r.clan_id)?.name ?? "?");
   const kage = R.find((r) => r.is_kage);
+  const fr = useSearch(R, s.clans), hit = new Set(fr.shown.map((r) => r.id)), only = (l: Res[]) => l.filter((r) => hit.has(r.id)), scroll = "max-h-[60vh] overflow-y-auto pr-1";
   const Person = (r: Res) => (
     <div key={r.id} className={`flex items-center gap-2 rounded-lg border border-stone-800 p-1.5 text-xs ${r.tier === 5 ? "kv-god-card" : ""}`}>
       <Avatar r={r} clan={clan(r.clan_id)} size={30} country={v.country} />
@@ -97,13 +99,14 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
         {clans.length > 0 && <div><div className="mb-1 text-xs font-bold text-stone-400">Clãs e famílias</div><div className="flex flex-wrap gap-1.5 text-xs">{clans.map(([n, l]) => <span key={n} className="flex items-center gap-1"><ClanTag clan={clan(l[0].clan_id)} /><span className="text-stone-500">{l.length}</span></span>)}</div></div>}
         <div><div className="mb-1 text-xs font-bold text-stone-400">Construções</div><div className="flex flex-wrap gap-1.5 text-xs">{Object.entries(v.buildings).filter(([, l]) => l > 0).map(([k, l]) => <span key={k} className="rounded-full bg-stone-800 px-2 py-0.5">{BUILD_LABEL[k] ?? k} <b className="text-orange-300">{l}</b></span>)}</div></div>
       </>}
-      {tab === "moradores" && <div className="grid gap-1.5 sm:grid-cols-2">{R.map(Person)}</div>}
-      {tab === "trabalho" && <div className="space-y-3">
-        {group(workers, (r) => JOB_LABEL[r.job!] ?? r.job!).map(([n, l]) => <div key={n}><div className="mb-1 text-xs font-bold text-stone-300">{n} <span className="text-orange-300">{l.length}</span></div><div className="grid gap-1.5 sm:grid-cols-2">{l.map(Person)}</div></div>)}
+      {tab !== "resumo" && fr.box}
+      {tab === "moradores" && <div className={`grid gap-1.5 sm:grid-cols-2 ${scroll}`}>{fr.shown.map(Person)}</div>}
+      {tab === "trabalho" && <div className={`space-y-3 ${scroll}`}>
+        {group(only(workers), (r) => JOB_LABEL[r.job!] ?? r.job!).map(([n, l]) => <div key={n}><div className="mb-1 text-xs font-bold text-stone-300">{n} <span className="text-orange-300">{l.length}</span></div><div className="grid gap-1.5 sm:grid-cols-2">{l.map(Person)}</div></div>)}
         {!workers.length && <p className="text-sm text-stone-500">Ninguém trabalhando nesta vila.</p>}
-        {idle.length > 0 && <div><div className="mb-1 text-xs font-bold text-stone-500">Desocupados {idle.length}</div><div className="grid gap-1.5 sm:grid-cols-2">{idle.map(Person)}</div></div>}
+        {idle.length > 0 && <div><div className="mb-1 text-xs font-bold text-stone-500">Desocupados {idle.length}</div><div className="grid gap-1.5 sm:grid-cols-2">{only(idle).map(Person)}</div></div>}
       </div>}
-      {tab === "anime" && (anime.length ? <div className="grid gap-1.5 sm:grid-cols-2">{anime.map((r) => (
+      {tab === "anime" && (anime.length ? <div className={`grid gap-1.5 sm:grid-cols-2 ${scroll}`}>{only(anime).map((r) => (
         <div key={r.id} className={`flex items-center gap-3 rounded-xl border border-stone-800 p-2 text-xs ${r.tier === 5 ? "kv-god-card" : ""}`} style={TIERS[r.tier] ? { borderColor: TIERS[r.tier]!.color + "66" } : undefined}>
           <Avatar r={r} clan={clan(r.clan_id)} size={46} country={v.country} />
           <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1"><b className="text-sm">{r.name}</b><TierTag r={r} /></div><ClanTag clan={clan(r.clan_id)} kekkei={r.kekkei} /><div className="text-stone-500">{RESIDENT_ROLE(r)} · poder {r.power}</div></div>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { workLevel } from "@/lib/work";
 import { useMemo, useState } from "react";
+import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
@@ -36,6 +37,7 @@ export default function Recursos() {
   const [sel, setSel] = useState<string>("food");
   const [assign, setAssign] = useState(false);
   const [onlyIdle, setOnlyIdle] = useState(true);
+  const fa = useSearch(s.residents, s.clans, undefined, { hint: "Pesquisar morador por nome ou clã…" });
   const v = s.village;
   const list = useMemo(() => (m ? resources(m, s) : []), [m, s]);
   const P = useMemo(() => (m ? computeProduction(s, m, now) : null), [m, s, now]);
@@ -98,8 +100,9 @@ export default function Recursos() {
       <Modal open={assign && !!cur} onClose={() => setAssign(false)} title={cur ? `Atribuir: ${itemName(s, cur.k)}` : ""}>
         {cur && <>
           <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyIdle} onChange={(e) => setOnlyIdle(e.target.checked)} className="accent-red-600" />Só desocupados</label>
+          {fa.box}
           <div className="max-h-[60vh] space-y-1.5 overflow-y-auto">
-            {adults.filter((r) => !r.is_kage && (onlyIdle ? r.role === "civil" && !r.job : !cur.jobs.includes(r.job ?? "")))
+            {adults.filter((r) => (!fa.q || fa.shown.some((x) => x.id === r.id)) && !r.is_kage && (onlyIdle ? r.role === "civil" && !r.job : !cur.jobs.includes(r.job ?? "")))
               .sort((a, b) => perDay(b, cur.jobs[0], s, m) - perDay(a, cur.jobs[0], s, m)).map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-800 p-2 text-sm">
                 <Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={32} />

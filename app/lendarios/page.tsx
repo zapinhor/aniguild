@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
+import { plain } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { NinjaPicker } from "@/components/ui";
@@ -21,7 +22,7 @@ export default function Lendarios() {
   const { data, reload } = useRpc<Info>("kv_legends_info");
   const [q, setQ] = useState("");
   if (!data) return <p className="text-stone-500">Carregando…</p>;
-  const shown = data.legends.filter((l) => !q || l.char.name.toLowerCase().includes(q.toLowerCase()));
+  const shown = data.legends.filter((l) => plain(l.char.name).includes(plain(q)));
   const myCount = s.residents.filter((r) => r.status === "morador" && r.is_legend).length;
 
   return (
@@ -36,7 +37,7 @@ export default function Lendarios() {
       </div>
       <div className="mb-2 flex items-center gap-2"><h2 className="font-bold">Todos os lendários ({data.legends.length})</h2>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="buscar…" className="ml-auto w-40 rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-sm" /></div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid max-h-[80vh] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((l) => (
           <div key={l.char.id} className={`overflow-hidden rounded-xl border ${l.mine ? "border-amber-500" : "border-stone-800"} bg-stone-900/50`}>
             <div className="relative aspect-[3/4] bg-stone-800">
@@ -105,7 +106,7 @@ function Event({ e, s, torre, now, reload }: { e: Ev; s: NonNullable<ReturnType<
           ) : e.my && (e.my.ninjas?.length || e.method === "felicidade") ? <p className="text-sm text-emerald-300">Sua vila está na disputa{e.method !== "felicidade" ? ` (pontuação ${Math.round(e.my.score)})` : ""}{e.my.gift ? `, com um presente de ${e.my.gift.toLocaleString("pt-BR")} ryō` : ""}. O resultado sai quando o tempo acabar.</p>
           : e.method === "felicidade" ? <button className="btn btn-sm w-full" onClick={() => act("kv_event_enter", { p_event: e.id, p_ninjas: [] }, "Vila inscrita! Ele vai observar a felicidade do seu povo.").then(reload)}>Inscrever a vila</button>
           : <>
-            <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={max} note={e.method === "alianca" ? (r) => `carisma ${r.charisma}` : undefined} minAge={["comboio", "resgate", "cura"].includes(e.method) ? 14 : 16} />
+            <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={max} top={e.method === "alianca" ? "charisma" : "power"} note={e.method === "alianca" ? (r) => `carisma ${r.charisma}` : undefined} minAge={["comboio", "resgate", "cura"].includes(e.method) ? 14 : 16} />
             {e.method === "alianca" && <label className="block text-xs text-stone-400">Presente (500 a 20.000 ryō)<input data-presente type="number" min={500} max={20000} step={100} value={gift || ""} onChange={(x) => setGift(Math.max(0, Math.floor(+x.target.value) || 0))} className="mt-0.5 block w-full rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>}
             <button className="btn btn-sm w-full" disabled={!team.length || (e.method === "alianca" && (gift < 500 || gift > 20000))} onClick={async () => { const r = await act("kv_event_enter", { p_event: e.id, p_ninjas: team, p_gift: e.method === "alianca" ? gift : 0 }, e.method === "alianca" ? "Embaixador a caminho com o presente!" : "Equipe enviada para a missão!"); if (r !== null) { setTeam([]); reload(); } }}>{e.method === "alianca" ? `Enviar embaixador e ${gift.toLocaleString("pt-BR")} ryō` : `Enviar (${team.length}/${max})`}</button>
           </>}

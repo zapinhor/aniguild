@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
@@ -118,6 +119,7 @@ function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => vo
   const [mine, setMine] = useState(false);
   const [ph, setPh] = useState(Math.min(4, Math.max(1, x.live ?? x.phase)));
   const rows = useMemo(() => [...x.ninjas].sort((a, b) => (sort === "total" && x.resolved ? (a.place ?? 99) - (b.place ?? 99) : b[sort] - a[sort] || b.total - a.total)).filter((n) => !mine || n.village_id === me), [x, sort, mine, me]);
+  const fr = useSearch(rows, [], (n) => [{ name: `${n.name} ${n.vname} ${n.team}` }], { hint: "Pesquisar ninja, vila ou equipe…" });
   const best = [1, 2, 3, 4].map((i) => Math.max(...x.ninjas.map((n) => n[`p${i}` as "p1"])));
   const log = x.log.filter((l) => l.p === ph);
   const cell = (n: N, i: 1 | 2 | 3 | 4) => {
@@ -136,10 +138,11 @@ function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => vo
         <div className="panel overflow-x-auto p-0">
           <div className="flex items-center justify-between p-3"><h2 className="font-bold">Ranking geral{x.resolved ? "" : " (parcial)"}</h2>
             <label className="flex items-center gap-1.5 text-xs text-stone-400"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="accent-orange-500" />só minha vila</label></div>
+          <div className="px-3">{fr.box}</div>
           <table className="w-full min-w-[520px] text-sm">
             <thead><tr className="border-y border-stone-800 text-[11px] text-stone-500"><th className="p-2 text-left">#</th><th className="text-left">Ninja</th>
               {(["p1", "p2", "p3", "p4", "total"] as const).map((k, i) => <th key={k} className="px-1"><button onClick={() => setSort(k)} className={sort === k ? "text-orange-300" : "hover:text-stone-300"}>{["Escrita", "Floresta", "Prelim.", "Final", "Média"][i]}</button></th>)}<th className="pr-3 text-right">Situação</th></tr></thead>
-            <tbody>{rows.map((n, i) => (
+            <tbody>{fr.shown.map((n) => { const i = rows.indexOf(n); return (
               <tr key={n.id} className={`border-b border-stone-900 ${n.village_id === me ? "bg-orange-950/25" : ""} ${n.fate === "morto" ? "opacity-60" : ""}`}>
                 <td className="p-2 tabular-nums text-stone-500">{x.resolved && sort === "total" ? n.place : i + 1}</td>
                 <td className="py-1.5"><button onClick={() => open(n)} className="flex items-center gap-2 text-left hover:brightness-125"><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={28} country={n.village_id ? x.players[n.village_id]?.country : undefined} />
@@ -147,7 +150,7 @@ function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => vo
                 {([1, 2, 3, 4] as const).map((k) => <td key={k} className="px-1 text-center tabular-nums">{cell(n, k)}</td>)}
                 <td className="px-1 text-center font-bold tabular-nums text-orange-200">{Number(n.total).toFixed(1).replace(".", ",")}</td>
                 <td className="whitespace-nowrap pr-3 text-right text-xs">{status(n)}</td>
-              </tr>))}</tbody>
+              </tr>); })}</tbody>
           </table>
         </div>
         <div className="panel min-w-0">

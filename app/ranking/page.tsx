@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { useRpc } from "@/components/useRpc";
 import { Tabs } from "@/components/ui";
@@ -17,6 +18,7 @@ export default function Ranking() {
   const now = useNow();
   const { data } = useRpc<R>("kv_ranking");
   const [tab, setTab] = useState<"vilas" | "aliancas" | "linhagens">("vilas");
+  const fv = useSearch(data?.villages ?? [], [], (v) => [v, { name: v.kage }], { hint: "Pesquisar vila ou Kage…" });
   if (!data) return <p className="text-stone-500">Carregando…</p>;
   const me = state!.village.id;
   return (
@@ -26,7 +28,7 @@ export default function Ranking() {
       <Tabs value={tab} onChange={setTab} items={[["vilas", "Vilas"], ["aliancas", "Alianças"], ["linhagens", "Linhagens mais fortes"]]} />
       {tab === "vilas" && (
         <div className="space-y-1.5">
-          {data.villages.map((v, i) => (
+          {fv.box}{fv.shown.map((v) => { const i = data.villages.indexOf(v); return (
             <div key={v.id} className={`flex items-center gap-3 rounded-xl border p-2.5 text-sm ${v.id === me ? "border-red-600 bg-red-950/30" : "border-stone-800 bg-stone-900/50"}`}>
               <span className={`w-7 text-center text-lg font-black ${i === 0 ? "text-amber-300" : i === 1 ? "text-stone-300" : i === 2 ? "text-orange-400" : "text-stone-600"}`}>{i + 1}</span>
               <div className="min-w-0 flex-1">
@@ -36,7 +38,7 @@ export default function Ranking() {
               </div>
               <span className="text-lg font-bold tabular-nums text-amber-200">{v.prestige}</span>
             </div>
-          ))}
+          ); })}
         </div>
       )}
       {tab === "aliancas" && (

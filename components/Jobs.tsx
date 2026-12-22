@@ -7,6 +7,7 @@ import { useRpc } from "@/components/useRpc";
 import { planJobs } from "@/lib/auto";
 import type { Mods } from "@/lib/production";
 import { FN_LABEL, FN_LIST, type Fn } from "@/lib/work";
+import { useSearch } from "./Finder";
 import { JOB_LABEL, age, facultyIds, rankName, type Resident } from "@/lib/kv";
 
 export function AutoJobs({ onClose }: { onClose: () => void }) {
@@ -14,6 +15,7 @@ export function AutoJobs({ onClose }: { onClose: () => void }) {
   const { data: mods } = useRpc<Mods>("kv_production");
   const plan = useMemo(() => (mods ? planJobs(s, mods, Date.now()) : null), [s, mods]);
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
+  const fm = useSearch(plan?.moves ?? [], s.clans, (m) => m.r);
   const before = (j: string) => s.residents.filter((r) => r.status === "morador" && r.role === "civil" && r.job === j && age(r) >= 16).length;
   return (
     <Modal open wide onClose={onClose} title="Atribuir funções automáticas">
@@ -24,7 +26,7 @@ export function AutoJobs({ onClose }: { onClose: () => void }) {
         {plan.food.made < plan.food.eat && <p className="mb-3 rounded-lg border border-orange-900 bg-orange-950/30 p-2 text-xs text-orange-200">Mesmo com essa divisão, a vila come mais do que produz. Faltam civis: aceite mais moradores ou tire alguns ninjas da função.</p>}
         {plan.moves.length === 0 ? <p className="text-sm text-emerald-300">Todo mundo já está no melhor lugar. Nada para mudar.</p> : <>
           <div className="mb-1.5 text-sm font-bold">{plan.moves.length} {plan.moves.length === 1 ? "pessoa muda" : "pessoas mudam"} de função{plan.kept > 0 && <span className="font-normal text-stone-500"> · {plan.kept} {plan.kept === 1 ? "continua" : "continuam"} onde {plan.kept === 1 ? "está" : "estão"}</span>}</div>
-          <div className="grid max-h-[38vh] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">{plan.moves.map(({ r, from, to }) => (
+          {fm.box}<div className="grid max-h-[38vh] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">{fm.shown.map(({ r, from, to }) => (
             <div key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 p-1.5 text-xs"><Avatar r={r} clan={clan(r.clan_id)} size={30} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="text-stone-500">{from ? JOB_LABEL[from] : "Desocupado"} → <b className="text-emerald-300">{JOB_LABEL[to]}</b></span></span></div>))}</div>
           <p className="mt-2 text-[11px] text-stone-500">A experiência na função antiga fica guardada.</p>
           <button className="btn mt-3 w-full" disabled={busy} onClick={async () => { setBusy(true); const n = plan.moves.length; const x = await act<number>("kv_jobs_set", { p: plan.moves.map((q) => ({ id: q.r.id, job: q.to })) }, `Funções atribuídas: ${n} ${n === 1 ? "mudança" : "mudanças"}.`); setBusy(false); if (x !== null) onClose(); }}>Aplicar as mudanças</button></>}

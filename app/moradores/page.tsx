@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
 import { Attrs, Avatar, ClanTag, Modal, ResidentRow, SpecTag, Traits, Bar } from "@/components/ui";
+import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { PurityTag } from "@/components/Clans";
@@ -44,12 +45,15 @@ export default function Moradores() {
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name) : k(a) - k(b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
   }, [s, filter, sort, fn, place, cand]);
 
+  const se = useSearch(list, s.clans, undefined, { min: 0, hint: "Pesquisar morador por nome, clã ou linhagem…" }), [lim, setLim] = useState(40);
+  useEffect(() => setLim(40), [se.q, filter, fn, sort, place]);
   const weak = useMemo(() => weakest(s.residents, now), [s, now]);
 
   return (
     <div>
       <h1 className="h1">Moradores</h1>
       <p className="sub">Cada morador é único. Veja o que cada um está sentindo e pensando, dê trabalho aos civis e cuide da felicidade de todos.</p>
+      {se.box}
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {FILTERS.map((f) => <button key={f.k} onClick={() => { setFilter(f.k); setSel(new Set()); }} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
         <select value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-auto disabled:opacity-40 rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs">
@@ -68,14 +72,15 @@ export default function Moradores() {
         {fn && <label className="mt-1.5 flex w-fit items-center gap-1.5 text-xs text-stone-400"><input type="checkbox" checked={cand} onChange={(e) => setCand(e.target.checked)} className="accent-red-600" />mostrar também quem poderia assumir esta função</label>}
         <p className="mt-1.5 text-[11px] text-stone-500">{fn ? `${cand ? "Quem está na função e quem poderia assumir" : "Só quem está nesta função agora"}, do melhor para o pior em ${FN_LABEL[fn]}. A nota vem de ${FN_WHY[fn]}, dos traços e da experiência na função.` : "Escolha uma função para ver quem trabalha nela. Ao lado de cada morador aparecem as funções em que ele mais rende (nota de 0 a 100)."}</p>
       </div>
-      <div className="space-y-2" data-tut="lista-moradores">
-        {list.map((r) => {
+      <div className="max-h-[75vh] space-y-2 overflow-y-auto pr-1" data-tut="lista-moradores">
+        {se.shown.slice(0, lim).map((r) => {
           const h = mood.happy.get(r.id) ?? r.happiness, e = emotionOf(r, h, now);
           const top = fn ? [{ fns: [fn] as Fn[], score: fitness(r, fn, s) }] : bestFns(r, s, 2), d = doing(r);
           const mark = filter === "ninjas" && canDismiss(r, now);
           return <div key={r.id} className={filter === "ninjas" ? "flex items-center gap-2" : ""}>{filter === "ninjas" && <input type="checkbox" aria-label={`Marcar ${r.name}`} disabled={!mark} checked={mark && sel.has(r.id)} onChange={() => setSel((x) => { const n = new Set(x); if (!n.delete(r.id)) n.add(r.id); return n; })} className="h-5 w-5 shrink-0 accent-red-600 disabled:opacity-20" />}<div className="min-w-0 flex-1"><ResidentRow r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)}
             extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{!fn && d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div></div>;
         })}
+        {se.shown.length > lim && <button className="btn-ghost btn-sm w-full" onClick={() => setLim(lim + 40)}>Mostrar mais ({se.shown.length - lim})</button>}
         {list.length === 0 && <p className="text-sm text-stone-500">{fn && !cand ? `Ninguém está como ${FN_LABEL[fn]} agora${filter !== "todos" || place ? " com esses filtros" : ""}.` : "Ninguém aqui."}</p>}
       </div>
       {auto && <AutoJobs onClose={() => setAuto(false)} />}

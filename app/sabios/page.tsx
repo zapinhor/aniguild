@@ -2,6 +2,7 @@
 // Treino sábio: 3 lugares, 3 dias, uma única tentativa por pessoa em cada lugar.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
+import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
 import { Avatar, Bar, Modal, TierTag } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
@@ -55,6 +56,7 @@ export default function Sabios() {
   useEffect(() => { if (!data) return; const k = done.map((t) => t.id + t.place).join(); if (seen.current !== null && seen.current !== k && done[0]?.result !== "falhou") sfx.sage(); seen.current = k; }, [data, done]);
   const staff = new Set(facultyIds(s.village)), sages = s.residents.filter((r) => r.status === "morador" && r.sage);
   const P = PLACES.find((x) => x.k === place), people = place && data ? data.people.map((q) => ({ ...q, r: by(q.id)!, ...sageChance(q.base, q.bond[place]), tried: data.tries.some((t) => t.id === q.id && t.place === place) })).filter((q) => q.r).sort((a, b) => Number(a.tried) - Number(b.tried) || b.p - a.p) : [];
+  const fs = useSearch(people, s.clans, (q) => q.r);
   const sel = people.find((q) => q.id === who) ?? null;
   const block = (r: NonNullable<ReturnType<typeof by>>, tried: boolean) => tried ? "já tentou aqui" : r.medic ? "de plantão no hospital" : staff.has(r.id) ? "trabalha na academia" : ms(r.busy_until) > now ? "fora da vila" : ms(r.injured_until) > now ? "ferido" : ms(r.rest_until) > now ? "descansando" : null;
   return (
@@ -71,8 +73,8 @@ export default function Sabios() {
 
       <Modal open={!!place} wide onClose={() => setPlace(null)} title={P ? `Quem vai para ${P.name}?` : ""}>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="max-h-[52vh] space-y-1.5 overflow-y-auto pr-1">{people.length === 0 && <p className="text-sm text-stone-500">Nenhum ninja formado na vila.</p>}{people.map((q) => { const no = block(q.r, q.tried); return (
-            <button key={q.id} disabled={!!no} onClick={() => setWho(q.id)} className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left text-sm ${who === q.id ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}><Avatar r={q.r} clan={clan(q.r.clan_id)} size={36} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1"><b className="truncate">{q.r.name}</b><TierTag r={q.r} /></span><span className="block text-[11px] text-stone-500">{q.r.is_kage ? "Kage" : rankName(q.r.rank)}{no ? ` · ${no}` : ""}</span></span><span className="text-right text-xs"><b className="text-emerald-300">{fmt(q.p)}%</b><span className="block text-amber-300">{fmt(q.i)}%</span></span></button>); })}</div>
+          <div>{fs.box}<div className="max-h-[46vh] space-y-1.5 overflow-y-auto pr-1">{people.length === 0 && <p className="text-sm text-stone-500">Nenhum ninja formado na vila.</p>}{fs.shown.map((q) => { const no = block(q.r, q.tried); return (
+            <button key={q.id} disabled={!!no} onClick={() => setWho(q.id)} className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left text-sm ${who === q.id ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}><Avatar r={q.r} clan={clan(q.r.clan_id)} size={36} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1"><b className="truncate">{q.r.name}</b><TierTag r={q.r} /></span><span className="block text-[11px] text-stone-500">{q.r.is_kage ? "Kage" : rankName(q.r.rank)}{no ? ` · ${no}` : ""}</span></span><span className="text-right text-xs"><b className="text-emerald-300">{fmt(q.p)}%</b><span className="block text-amber-300">{fmt(q.i)}%</span></span></button>); })}</div></div>
           <div className="space-y-3">{!sel ? <p className="rounded-xl border border-dashed border-stone-700 p-6 text-center text-sm text-stone-500">Escolha alguém para ver de onde vem a chance. Ela cresce com tudo o que a pessoa já viveu.</p> : <>
             <div className="flex h-7 overflow-hidden rounded-lg text-[11px] font-bold text-stone-950"><div className="grid place-items-center bg-emerald-400" style={{ width: `${sel.p}%` }}>{fmt(sel.p)}%</div><div className="grid place-items-center bg-amber-400" style={{ width: `${sel.i}%` }}>{fmt(sel.i)}%</div><div className="grid flex-1 place-items-center bg-stone-700 text-stone-200">{fmt(100 - sel.p - sel.i)}%</div></div>
             <div className="flex flex-wrap gap-x-3 text-[11px] text-stone-400"><span><b className="text-emerald-300">■</b> perfeito</span><span><b className="text-amber-300">■</b> imperfeito</span><span><b className="text-stone-500">■</b> não aprende</span></div>

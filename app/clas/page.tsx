@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ClanForm, ClanPanel, useClanGroups, useCodex } from "@/components/Clans";
 import { Crest } from "@/components/Crest";
+import { useSearch } from "@/components/Finder";
 import { useGame } from "@/components/Game";
 import { Tabs } from "@/components/ui";
 import { STAGES, mixes, stageOf } from "@/lib/clans";
@@ -25,10 +26,11 @@ export default function Clas() {
 
 function Mine({ open }: { open: (id: number) => void }) {
   const groups = useClanGroups();
+  const fc = useSearch(groups, [], (g) => ({ name: g.clan.name, kekkei: g.clan.kekkei }), { hint: "Pesquisar clã ou linhagem…" });
   if (!groups.length) return <p className="panel text-sm text-stone-400">Ninguém da sua vila tem clã ainda. Eles chegam com os viajantes e com as convocações, sempre de clãs do seu país.</p>;
-  return <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{groups.map(({ clan: c, who, best }) => { const st = STAGES[stageOf(best)], n = [0, 1, 2, 3].map((k) => who.filter((r) => stageOf(r.purity) === k).length); return (
+  return <>{fc.box}<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{fc.shown.map(({ clan: c, who, best }) => { const st = STAGES[stageOf(best)], n = [0, 1, 2, 3].map((k) => who.filter((r) => stageOf(r.purity) === k).length); return (
     <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-stone-600"><Crest clan={c} size={48} /><span className="min-w-0 flex-1"><b style={{ color: c.color }}>{c.name}</b> <span className="text-xs text-stone-400">{who.length} {who.length === 1 ? "pessoa" : "pessoas"}</span><span className="block truncate text-xs text-stone-400">{c.kekkei ?? "herança adormecida"}</span>
-      <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-stone-800">{n.map((x, k) => <span key={k} style={{ width: `${(x / who.length) * 100}%`, background: STAGES[k].color }} />)}</span><span className="mt-1 block text-[11px]" style={{ color: st.color }}>Mais pura: {best}% ({st.label.toLowerCase()})</span></span></button>); })}</div>;
+      <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-stone-800">{n.map((x, k) => <span key={k} style={{ width: `${(x / who.length) * 100}%`, background: STAGES[k].color }} />)}</span><span className="mt-1 block text-[11px]" style={{ color: st.color }}>Mais pura: {best}% ({st.label.toLowerCase()})</span></span></button>); })}</div></>;
 }
 
 function Lab({ open }: { open: (id: number) => void }) {
@@ -48,6 +50,7 @@ function Lab({ open }: { open: (id: number) => void }) {
 
 function Book({ open }: { open: (id: number) => void }) {
   const s = useGame().state!, codex = useCodex(), list = s.clans.filter((c) => c.custom).sort((a, b) => b.id - a.id), name = (id?: number) => s.clans.find((c) => c.id === id)?.name ?? "?";
+  const fc = useSearch(list, [], undefined, { hint: "Pesquisar clã ou linhagem…" });
   if (!list.length) return <p className="panel text-sm text-stone-400">Nenhum clã novo foi descoberto no mundo. O primeiro pode ser o seu.</p>;
-  return <div className="grid gap-2 sm:grid-cols-2">{list.map((c: Clan) => { const g = codex?.clans.find((x) => x.id === c.id); return <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-fuchsia-800"><Crest clan={c} size={60} /><span className="min-w-0"><b style={{ color: c.color }}>{c.named ? c.name : `${c.name} (sem nome oficial)`}</b><span className="block text-sm text-stone-200">{c.kekkei}</span><span className="block text-xs text-stone-400">{name(c.parent_a)} + {name(c.parent_b)}{(c.depth ?? 1) > 1 ? ` · ${c.depth}ª geração de mutação` : ""}</span>{g?.village && <span className="block text-[11px] text-stone-500">Descoberto em {g.village}</span>}</span></button>; })}</div>;
+  return <>{fc.box}<div className="grid gap-2 sm:grid-cols-2">{fc.shown.map((c: Clan) => { const g = codex?.clans.find((x) => x.id === c.id); return <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-fuchsia-800"><Crest clan={c} size={60} /><span className="min-w-0"><b style={{ color: c.color }}>{c.named ? c.name : `${c.name} (sem nome oficial)`}</b><span className="block text-sm text-stone-200">{c.kekkei}</span><span className="block text-xs text-stone-400">{name(c.parent_a)} + {name(c.parent_b)}{(c.depth ?? 1) > 1 ? ` · ${c.depth}ª geração de mutação` : ""}</span>{g?.village && <span className="block text-[11px] text-stone-500">Descoberto em {g.village}</span>}</span></button>; })}</div></>;
 }

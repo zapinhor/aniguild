@@ -7,6 +7,7 @@ import { STAGES, stageOf, type Codex, type Gene } from "@/lib/clans";
 import { ATTR_LABEL, age, rankName, type Clan, type Crest as C, type Resident } from "@/lib/kv";
 import { Built, Crest, FRAMES, SYMBOLS, shrink } from "./Crest";
 import { FamilyTree } from "./FamilyTree";
+import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { useRpc } from "./useRpc";
 import { Avatar, Modal } from "./ui";
@@ -80,10 +81,11 @@ export function ClanPanel({ id, onClose }: { id: number; onClose: () => void }) 
   const { state } = useGame(), s = state!, c = s.clans.find((x) => x.id === id), codex = useCodex(), gene = codex?.clans.find((g) => g.id === id);
   const { data: page } = useRpc<{ image: string | null; world: number; top: { village: string; n: number; purity: number }[] }>("kv_clan_page", { p_clan: id });
   const [who, setWho] = useState<number | null>(null), [tab, setTab] = useState<"gente" | "sangue">("gente"), [edit, setEdit] = useState(false), [lim, setLim] = useState(40);
-  if (!c) return null;
   const clan = (x: number | null) => s.clans.find((k) => k.id === x) ?? null, living = s.residents.filter((r) => r.status === "morador"), by = new Map(living.map((r) => [r.id, r]));
   const members = living.filter((r) => r.clan_id === id).sort((a, b) => (b.purity ?? 0) - (a.purity ?? 0) || b.power - a.power), sel = who === null ? null : by.get(who);
   const done = new Set<number>(), rows = members.flatMap((r) => { if (done.has(r.id)) return []; const m = r.spouse_id ? by.get(r.spouse_id) ?? null : null; done.add(r.id); if (m) done.add(m.id); return [{ r, m }]; });
+  const fc = useSearch(rows, s.clans, ({ r, m }) => m ? [r, m] : [r]);
+  if (!c) return null;
   const chip = (r: Resident) => <button key={r.id} onClick={() => setWho(r.id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left hover:bg-stone-800"><Avatar r={r} clan={clan(r.clan_id)} size={38} /><span className="min-w-0"><b className="block truncate text-sm">{r.name}</b><span className="block truncate text-[11px] text-stone-400">{Math.floor(age(r))} anos · {r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · poder {r.power}</span>{r.clan_id === id ? <PurityTag r={r} /> : <span className="text-[11px] font-semibold" style={{ color: clan(r.clan_id)?.color ?? "#a8a29e" }}>{clan(r.clan_id)?.name ?? "sem clã"}</span>}</span></button>;
   return (
     <Modal open wide onClose={onClose} title={`Clã ${c.name}`}>
@@ -97,8 +99,8 @@ export function ClanPanel({ id, onClose }: { id: number; onClose: () => void }) 
       {sel ? <><div className="mb-2 flex items-center gap-2"><button className="btn-ghost btn-sm" onClick={() => setWho(null)}>← Voltar ao clã</button><b className="truncate">{sel.name}</b><PurityTag r={sel} /></div><FamilyTree id={sel.id} clan={clan} onOpen={(x) => { if (by.has(x)) setWho(x); }} /></>
         : <><div className="mb-3 flex flex-wrap gap-1.5">{([["gente", `Moradores (${members.length})`], ["sangue", "Sangue e golpes"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}{(s.village.master || (c.mine && c.named)) && <button className="chip" onClick={() => setEdit(!edit)}>{edit ? "Fechar edição" : "Trocar logo e imagem"}</button>}</div>
           {edit && <div className="mb-3"><ClanForm clan={c} onDone={() => setEdit(false)} /></div>}
-          {tab === "gente" ? <><p className="mb-2 text-xs text-stone-500">Toque em alguém para abrir a árvore da família.</p><div className="grid gap-1.5 sm:grid-cols-2">{rows.slice(0, lim).map(({ r, m }) => <div key={r.id} className={`flex items-center gap-1 rounded-xl border border-stone-800 bg-stone-900/60 p-1 ${m ? "sm:col-span-2" : ""}`}>{chip(r)}{m && <><span className="shrink-0 text-pink-400" title="casados">♥</span>{chip(m)}</>}</div>)}</div>
-            {rows.length > lim && <button className="btn-ghost btn-sm mt-2 w-full" onClick={() => setLim(lim + 60)}>Mostrar mais</button>}{!members.length && <p className="text-sm text-stone-500">Ninguém deste clã mora na sua vila.</p>}</>
+          {tab === "gente" ? <><p className="mb-2 text-xs text-stone-500">Toque em alguém para abrir a árvore da família.</p>{fc.box}<div className="grid max-h-[55vh] overflow-y-auto pr-1 gap-1.5 sm:grid-cols-2">{fc.shown.slice(0, lim).map(({ r, m }) => <div key={r.id} className={`flex items-center gap-1 rounded-xl border border-stone-800 bg-stone-900/60 p-1 ${m ? "sm:col-span-2" : ""}`}>{chip(r)}{m && <><span className="shrink-0 text-pink-400" title="casados">♥</span>{chip(m)}</>}</div>)}</div>
+            {fc.shown.length > lim && <button className="btn-ghost btn-sm mt-2 w-full" onClick={() => setLim(lim + 60)}>Mostrar mais</button>}{!members.length && <p className="text-sm text-stone-500">Ninguém deste clã mora na sua vila.</p>}</>
           : <Blood c={c} gene={gene} top={page?.top ?? []} />}</>}
     </Modal>
   );

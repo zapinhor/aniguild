@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { PurityTag } from "@/components/Clans";
 import { Avatar, ClanTag } from "@/components/ui";
+import { useSearch } from "@/components/Finder";
 import { useRpc } from "@/components/useRpc";
 import { STAGES, MUTATION, childPurity, stageOf } from "@/lib/clans";
 import { ATTRS, ATTR_SHORT, age, until, type Clan, type Resident } from "@/lib/kv";
@@ -43,6 +44,7 @@ export default function Casamentos() {
   const singles = living.filter((r) => age(r) >= 16 && single(r, living));
   const couples = living.filter((r) => r.sex === "F" && r.spouse_id && !single(r, living)).map((f) => [living.find((m) => m.id === f.spouse_id)!, f] as const);
 
+  const ss = useSearch(singles, s.clans, undefined, { hint: "Pesquisar solteiro por nome ou clã…" }), sc = useSearch(couples, s.clans, (c) => c, { hint: "Pesquisar casal por nome ou clã…" });
   const suggestions = useMemo(() => {
     const out: { a: Resident; b: Resident; p: ReturnType<typeof preview> }[] = [];
     const men = singles.filter((r) => r.sex === "M"), women = singles.filter((r) => r.sex === "F");
@@ -56,9 +58,10 @@ export default function Casamentos() {
       <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si.</p>
 
       <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos os pares"], ["puro", "Linhagem pura"], ["mut", "Buscar mutação"]] as const).map(([k, l]) => <button key={k} className={`chip ${mode === k ? "chip-on" : ""}`} onClick={() => setMode(k)}>{l}</button>)}</div>
+      {ss.box}
       <div className="mb-3 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
         <button className={`chip ${pick === null ? "chip-on" : ""}`} onClick={() => setPick(null)}>Melhores pares</button>
-        {singles.map((r) => <button key={r.id} className={`chip ${pick === r.id ? "chip-on" : ""}`} onClick={() => setPick(pick === r.id ? null : r.id)}>{r.sex === "M" ? "♂" : "♀"} {r.name}</button>)}
+        {ss.shown.map((r) => <button key={r.id} className={`chip ${pick === r.id ? "chip-on" : ""}`} onClick={() => setPick(pick === r.id ? null : r.id)}>{r.sex === "M" ? "♂" : "♀"} {r.name}</button>)}
       </div>
 
       <div className="space-y-2" data-tut="casais">
@@ -85,8 +88,9 @@ export default function Casamentos() {
       {couples.length > 0 && (
         <>
           <h2 className="mt-6 mb-2 font-bold">Casais da vila</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {couples.map(([m, f]) => (
+          {sc.box}
+          <div className="grid max-h-[60vh] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+            {sc.shown.map(([m, f]) => (
               <div key={f.id} className="panel flex items-center gap-2 p-3 text-sm">
                 <Person r={m} clan={clan(m.clan_id)} /><span className="text-pink-400">♥</span><Person r={f} clan={clan(f.clan_id)} />
                 <div className="ml-auto text-right text-xs text-stone-400">

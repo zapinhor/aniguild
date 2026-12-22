@@ -5,6 +5,8 @@ import { NinjaFace } from "./NinjaFace";
 import { Crest } from "./Crest";
 import { MoodFace } from "./Mood";
 import type { Emotion } from "@/lib/mood";
+import { useState } from "react";
+import { useFinder } from "./Finder";
 import { useGame } from "./Game";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
@@ -114,34 +116,42 @@ export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: nu
 }
 
 // Seletor de ninjas usado em missões, expedições, ataques, eventos e no Exame
-export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime }: {
+export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime, top = "power" }: {
   s: GameState; now: number; value: number[]; onChange: (ids: number[]) => void; max: number; minAge?: number;
-  filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null; anytime?: boolean;
+  filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null; anytime?: boolean; top?: "power" | "charisma";
 }) {
-  const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
-  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && r.age >= minAge && (!filter || filter(r)));
+  const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null, [all, setAll] = useState(false);
+  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && r.age >= minAge && (!filter || filter(r))).sort((a, b) => b[top] - a[top] || b.power - a.power);
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
   const free = (r: Resident) => anytime || !r.medic && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
   const why = (r: Resident) => r.medic ? "de plantão no hospital" : t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
+  const ready = ninjas.filter(free), off = ninjas.length - ready.length, f = useFinder(all ? ninjas : ready, s.clans, top === "charisma" ? "Mais carisma primeiro" : "Mais fortes primeiro", true), chosen = ninjas.filter((r) => value.includes(r.id));
   if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Forme estudantes na aba Academia.</p>;
   const teams = max >= 4 ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
   return (
     <div className="space-y-1.5">
       {teams.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="text-stone-500">Equipe completa (+15%):</span>
         {teams.map(({ tm, ids }) => { const on = ids.length === value.length && ids.every((i) => value.includes(i)); return <button key={tm.id} onClick={() => onChange(on ? [] : ids)} className={`chip ${on ? "chip-on" : ""}`}>{tm.name}</button>; })}</div>}
-      {ninjas.sort((a, b) => b.power - a.power).map((r) => {
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="text-stone-500">{chosen.length ? `Escolhidos (${chosen.length}${max < 50 ? ` de ${max}` : ""}):` : max < 50 ? `Escolha até ${max}` : "Ninguém escolhido"}</span>
+        {chosen.slice(0, 10).map((r) => <button key={r.id} title="Tirar da equipe" onClick={() => onChange(value.filter((x) => x !== r.id))} className="chip chip-on">{r.name} ✕</button>)}
+        {chosen.length > 10 && <span className="text-stone-500">e mais {chosen.length - 10}</span>}
+        {off > 0 && <label className="ml-auto flex items-center gap-1.5 text-stone-400"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="accent-red-600" />ver indisponíveis ({off})</label>}</div>
+      {ninjas.length > 6 && f.bar}
+      <div className="max-h-72 space-y-1 overflow-y-auto overscroll-contain pr-1">
+      {f.shown.map((r) => {
         const on = value.includes(r.id) && free(r); const ok = free(r);
         const extra = note?.(r);
         return (
           <button key={r.id} disabled={!ok} onClick={() => onChange(on ? value.filter((x) => x !== r.id) : max === 1 ? [r.id] : value.length < max ? [...value, r.id] : value)}
-            className={`flex w-full items-center gap-2 rounded-lg border p-2 text-left text-sm ${on ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
+            className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-sm ${on ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
             <Avatar r={r} clan={clan(r.clan_id)} size={30} />
             <div className="min-w-0 flex-1"><div className="truncate font-semibold">{r.name}</div>
               <div className="text-[11px] text-stone-500">{roleLabel(r)} · {Math.floor(r.age)}a{!ok ? " · " + why(r) : ""}{extra ? " · " + extra : ""}</div></div>
             <span className="flex items-center gap-1 text-xs text-stone-400"><Icon name="sword" size={12} />{r.power}</span>
           </button>
         );
-      })}
+      })}{f.more}</div>
     </div>
   );
 }
