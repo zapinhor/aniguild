@@ -17,7 +17,7 @@ export default function Jounin() {
 
   return (
     <div className="space-y-4">
-      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">A prova é interna, uma vez por semana. Todo chunin da vila pode disputar: primeiro a prova tática, depois 3 rodadas de lutas. Ninguém morre, e só os melhores viram jounin.</p></div>
+      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">A prova é interna, uma vez por semana. Todo chunin da vila pode disputar: primeiro a prova tática, depois 3 rodadas de lutas, em que o mais forte leva vantagem, mas pode perder. Ninguém morre, e só os melhores viram jounin.</p></div>
 
       <InternalExam kind="jonin" />
 

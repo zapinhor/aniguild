@@ -51,7 +51,7 @@ export default function Exame() {
   return (
     <div>
       <h1 className="h1">Exame Chunin</h1>
-      <p className="sub">Toque em qualquer ninja para ver de quem ele é. <b>Todos os dias às 22h</b> (horário de Brasília), até 4 equipes de genins por vila enfrentam as quatro fases, uma atrás da outra, em cerca de 1h25. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. As mortes são de verdade.</p>
+      <p className="sub">Toque em qualquer ninja para ver de quem ele é. <b>Todos os dias às 22h</b> (horário de Brasília), até 4 equipes de genins por vila enfrentam as quatro fases, uma atrás da outra, em cerca de 1h25. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. Nas lutas, o poder dá vantagem, mas não garante: com o dobro da força, a chance de vencer é de uns 76%. As mortes são de verdade.</p>
 
       <ExamStage x={e} clan={clan} clock={clock} open={(n) => setWho({ x: e, n })} watch={(d) => setDuel({ x: e, d })} />
       <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
