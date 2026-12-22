@@ -18,7 +18,7 @@ export type Resident = {
   generation: number; inbreeding: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number;
   traits: string[]; role: "civil" | "ninja"; job: string | null; rank: number; xp: number;
-  happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; pregnant_until: string | null;
+  happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; guard_from?: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
