@@ -10,8 +10,8 @@ import { ago, fmt, stock } from "@/lib/kv";
 
 type Order = { id: number; qty: number; price: number; base?: number; auto?: boolean; village: string; mine: boolean };
 type Tab = "livro" | "auto" | "precos";
-type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean };
-type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npcs?: Npc[];
+type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean; purse: number };
+type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npc_limit: number; npcs?: Npc[];
   sells: Order[]; buys: Order[]; deals: { qty: number; price: number; at: string }[];
   mine: { id: number; side: string; item: string; qty: number; filled: number; price: number; auto?: boolean }[] };
 
@@ -100,11 +100,11 @@ export default function Mercado() {
             </div>
             <div className="panel space-y-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold"><Icon name="mapa" size={15} />Vilas NPC</h3>
-              <p className="text-[11px] text-stone-500">Produzem sem parar e repõem o estoque com o tempo. Compram por {b.npc_sell} e vendem por {b.npc_buy ?? "—"} cada — bem pior que o livro de ofertas.</p>
+              <p className="text-[11px] text-stone-500">Produzem sem parar e repõem o estoque com o tempo. Compram por {b.npc_sell} e vendem por {b.npc_buy ?? "—"} cada — bem pior que o livro de ofertas. Elas também negociam entre si e compram as suas ordens de venda que custem até <b className="text-amber-200">{b.npc_limit} cada</b>, enquanto tiverem ryō em caixa.</p>
               {!b.npcs?.length ? <p className="text-xs text-stone-500">Nenhuma vila NPC negocia esse item.</p> : b.npcs.map((n) => (
                 <div key={n.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1.5 text-xs">
                   <span className="min-w-0 flex-1"><b className="text-sm">{n.name}</b>
-                    <br /><span className="text-stone-500">{n.sells ? <>estoque <b className="text-stone-300">{fmt(n.stock)}</b>/{fmt(n.max)}</> : "não vende"}{n.buys ? " · compra" : ""}</span></span>
+                    <br /><span className="text-stone-500">{n.sells ? <>estoque <b className="text-stone-300">{fmt(n.stock)}</b>/{fmt(n.max)}</> : "não vende"}{n.buys ? <> · compra (caixa {fmt(n.purse)} ryō)</> : ""}</span></span>
                   {n.sells && b.npc_buy !== null && <button className="btn-ghost btn-sm" disabled={torre < 2 || n.stock < qty} onClick={() => npc("compra", n)}>Comprar {fmt(qty)} ({fmt(Math.ceil(qty * b.npc_buy))})</button>}
                   {n.buys && <button className="btn-ghost btn-sm" disabled={torre < 2 || b.stock < qty} onClick={() => npc("venda", n)}>Vender {fmt(qty)} ({fmt(Math.floor(qty * b.npc_sell))})</button>}
                 </div>

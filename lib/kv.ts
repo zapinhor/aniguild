@@ -57,7 +57,7 @@ export const roomOf = (s: GameState) => (s.buildings.casa?.level ?? 0) * (s.conf
 export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new Date(end).getTime() - now) / 21600000));
 export type Team = { id: number; name: string; leader_id: number; member_ids: number[] };
 export type GameState = {
-  teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; team_ids: number[] } | null;
+  teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; outgoing: Outgoing[]; council: Council[];
