@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Tabs, Avatar } from "@/components/ui";
 import { DuelLine, DuelReplay, ForestInside, ExamNinjaCard, ExamStage, Face, type ClanOf, type Duel, type Exam, type ExamNinja } from "@/components/ExamLive";
+import { Apostas } from "@/components/Apostas";
 import { ExameRisco } from "@/components/ExameRisco";
 import { hora, riscoDaEquipe } from "@/lib/exame";
 import { until, rankName } from "@/lib/kv";
@@ -71,6 +72,7 @@ export default function Exame() {
         })}
       </div>
 
+      <Apostas clock={clock} />
       {!e.live && <div className="panel mb-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">{open ? "Inscrições abertas" : "Exame em andamento"}</h2>
           <span className="text-xs text-stone-400">{e.teams} equipe{e.teams === 1 ? "" : "s"} de {e.villages} vila{e.villages === 1 ? "" : "s"}{open ? ` · fecham em ${until(e.times[0], clock)}` : ""}</span></div>

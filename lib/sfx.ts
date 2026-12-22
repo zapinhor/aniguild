@@ -56,6 +56,8 @@ export const sfx = {
   // avisos: um som para cada tipo
   avChat: () => { sweep(480, 920, 0.09, "sine", 0, 0.2); sweep(700, 1280, 0.1, "sine", 0.12, 0.2); },
   avMercado: () => { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.09, "square", i * 0.07, 0.045)); noise(0.12, 0.2, 0.06, 9000, 5000); tone(3136, 0.3, "triangle", 0.21, 0.06); },
+  avNegocio: () => { [392, 494].forEach((f, i) => tone(f, 0.16, "triangle", i * 0.14, 0.16)); [784, 988, 1175].forEach((f) => tone(f, 0.5, "sine", 0.32, 0.06)); noise(0.08, 0.32, 0.05, 6000, 3000); },
+  avLeilao: () => { [0, 0.24, 0.48].forEach((d, i) => { tone(i === 2 ? 150 : 190, 0.12, "square", d, 0.12); noise(0.06, d, 0.28, 1800, 300); }); tone(1319, 0.4, "triangle", 0.62, 0.07); },
   avMissao: () => [587, 659, 784, 880, 1175].forEach((f, i) => { tone(f, 0.45, "triangle", i * 0.1, 0.13); tone(f * 2, 0.2, "sine", i * 0.1, 0.04); }),
   avExpedicao: () => { sweep(147, 220, 0.35, "sawtooth", 0, 0.08); tone(220, 0.5, "sawtooth", 0.32, 0.06); tone(330, 0.7, "sawtooth", 0.6, 0.06); tone(165, 0.7, "sine", 0.6, 0.14); },
   avExame: () => { [0, 0.22, 0.44, 0.55].forEach((d) => { tone(92, 0.22, "sine", d, 0.32); noise(0.07, d, 0.14, 900, 200); }); tone(196, 1.3, "sine", 0.7, 0.22); tone(293, 1, "sine", 0.71, 0.09); },

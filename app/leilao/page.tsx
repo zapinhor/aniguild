@@ -1,0 +1,90 @@
+"use client";
+// Casa de leilões: lances ao vivo, lotes da casa e dos jogadores, e o direito de caçar uma besta com cauda.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BeastArt } from "@/components/Beast";
+import { useGame, useNow } from "@/components/Game";
+import { Icon } from "@/components/Icon";
+import { useRpc } from "@/components/useRpc";
+import { Modal, NinjaPicker } from "@/components/ui";
+import { ago, fmt, itemName, until } from "@/lib/kv";
+import { sfx } from "@/lib/sfx";
+
+type Lot = { id: number; kind: "item" | "convocacao" | "besta"; item: string | null; qty: number; tails: number | null; title: string; min: number; bid: number | null; bids: number; ends_at: string; seller: string | null; own: boolean | null; leader: string | null; winning: boolean | null; joined: boolean; last: { v: string; a: number; at: string }[] };
+type House = { now: string; me: string; torre: number; ryo: number; beast: boolean; lots: Lot[]; rights: { id: number; tails: number; beast: string; until: string; power: number }[]; next: { at: string; k: string }[];
+  done: { title: string; bid: number; winner: string | null; mine: boolean; at: string; result: { win?: boolean; refund?: boolean; expired?: boolean } | null }[] };
+type Hunt = { win?: boolean; refund?: boolean; beast?: string; chance?: number };
+const TIPO: Record<string, string> = { raro: "Item raro", pergaminhos: "Pergaminhos", besta: "Direito de caçar uma besta com cauda" };
+const DIA = new Intl.DateTimeFormat("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+export default function Leilao() {
+  const { state, act } = useGame(), s = state!, now = useNow();
+  const { data, reload } = useRpc<House>("kv_auction_house", undefined, 4000);
+  const [hunt, setHunt] = useState<House["rights"][number] | null>(null), [sell, setSell] = useState(false);
+  // som quando alguém cobre o seu lance com a tela aberta
+  const win = useRef<Set<number>>(new Set());
+  useEffect(() => { if (!data) return; const cur = new Set(data.lots.filter((l) => l.winning).map((l) => l.id)); if ([...win.current].some((id) => !cur.has(id) && data.lots.some((l) => l.id === id))) sfx.avMercado(); win.current = cur; }, [data]);
+  const skew = useMemo(() => (data ? new Date(data.now).getTime() - Date.now() : 0), [data]);
+  if (!data) return <p className="text-stone-500">Abrindo a casa de leilões…</p>;
+  const t = now + skew, master = !!s.village.master;
+  return (
+    <div className="space-y-5">
+      <div><h1 className="h1">Casa de leilões</h1>
+        <p className="sub !mb-0">Lances ao vivo entre as vilas. Seu ryō fica guardado enquanto você estiver na frente e volta na hora se alguém cobrir. Lance nos 2 minutos finais estica o leilão, para todos poderem responder.</p></div>
+      {master && <p className="panel text-sm text-amber-300">A vila mestre só assiste: com ryō infinito, ninguém conseguiria disputar com ela.</p>}
+      {data.torre < 2 && <p className="panel text-sm text-amber-300">Para dar lances, sua vila precisa da Torre do Kage nível 2.</p>}
+      {data.rights.map((r) => <div key={r.id} className="panel flex flex-wrap items-center gap-3 border-amber-600 bg-amber-950/30"><Icon name="besta" size={28} className="text-amber-300" /><div className="min-w-0 flex-1 basis-52"><b>O direito de caçar {r.beast} é seu!</b><p className="text-xs text-stone-300">Mande de 2 a 4 ninjas. A caçada só pode ser feita uma vez. Prazo: {until(r.until, t)}.</p></div><button className="btn" onClick={() => setHunt(r)}>Montar a caçada</button></div>)}
+      <section><div className="mb-2 flex items-center justify-between gap-2"><h2 className="font-bold">Lotes abertos ({data.lots.length})</h2>{!master && <button className="btn-ghost btn-sm" disabled={data.torre < 2} onClick={() => setSell(true)}>Pôr um lote em leilão</button>}</div>
+        {!data.lots.length && <p className="panel text-sm text-stone-500">Nenhum lote aberto agora. Veja abaixo quando abre o próximo.</p>}
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.lots.map((l) => <Lote key={l.id} l={l} d={data} now={t} master={master} reload={reload} />)}</div></section>
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="panel"><h2 className="mb-2 font-bold">Próximos lotes da casa</h2><div className="space-y-1.5 text-sm">{data.next.slice(0, 5).map((x) => <div key={x.at} className="flex justify-between gap-2"><span className={x.k === "besta" ? "font-bold text-amber-200" : ""}>{TIPO[x.k]}</span><span className="shrink-0 text-xs text-stone-400">{DIA.format(new Date(x.at))}</span></div>)}</div><p className="mt-2 text-xs text-stone-500">Todo sábado a casa leiloa o direito de caçar uma besta com cauda sem concorrência.</p></section>
+        <section className="panel"><h2 className="mb-2 font-bold">Últimos arremates</h2>{!data.done.length ? <p className="text-sm text-stone-500">Nenhum ainda.</p> : <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1 text-sm">{data.done.map((x, i) => <div key={i}><b>{x.title}</b> · {fmt(x.bid)} ryō<span className="block text-xs text-stone-500">{x.mine ? <b className="text-emerald-300">sua vila</b> : x.winner ?? "vila extinta"} · {ago(x.at, now)}{x.result?.win === true ? " · besta selada" : x.result?.win === false ? " · a besta escapou" : ""}</span></div>)}</div>}</section>
+      </div>
+      {sell && <Vender onClose={() => setSell(false)} done={() => { setSell(false); reload(); }} />}
+      {hunt && <Cacada r={hunt} beast={data.beast} onClose={() => { setHunt(null); reload(); }} act={act} />}
+    </div>
+  );
+}
+
+function Lote({ l, d, now, master, reload }: { l: Lot; d: House; now: number; master: boolean; reload: () => void }) {
+  const { act } = useGame(), [v, setV] = useState<number | null>(null), [busy, setBusy] = useState(false);
+  const left = new Date(l.ends_at).getTime() - now, val = Math.max(v ?? l.min, 0), hot = left < 600000, need = l.winning ? val - (l.bid ?? 0) : val;
+  return (
+    <div className={`flex flex-col gap-2 rounded-xl border p-3 ${l.kind === "besta" ? "border-amber-600 bg-gradient-to-br from-amber-950/60 to-stone-950" : l.winning ? "border-emerald-700 bg-emerald-950/20" : "border-stone-800 bg-stone-900/50"}`}>
+      <div className="flex items-start gap-3">{l.kind === "besta" ? <BeastArt b={{ tails: l.tails!, name: l.title, color: "#f59e0b" }} className="h-20 w-14 shrink-0" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-stone-800 text-amber-300"><Icon name={l.kind === "convocacao" ? "convocar" : "bag"} size={26} /></span>}
+        <div className="min-w-0 flex-1"><b className="block leading-tight">{l.title}</b><span className="text-xs text-stone-500">{l.own ? "seu lote" : l.seller ? `de ${l.seller}` : "da casa de leilões"}</span></div>
+        <span className={`flex shrink-0 items-center gap-1 text-xs ${hot ? "kv-pulse font-bold text-red-300" : "text-amber-300"}`}><Icon name="clock" size={13} />{left > 0 ? until(l.ends_at, now) : "fechando…"}</span></div>
+      <div className="rounded-lg bg-stone-950/70 p-2 text-sm"><div className="flex items-baseline justify-between"><span className="text-xs text-stone-400">{l.bid === null ? "Lance inicial" : `Lance atual · ${l.bids}`}</span><b className="text-lg tabular-nums text-amber-200">{fmt(l.bid ?? l.min)}</b></div>
+        {l.leader && <div className={`text-xs ${l.winning ? "text-emerald-300" : l.joined ? "text-red-300" : "text-stone-400"}`}>{l.winning ? "Você está na frente" : `${l.leader} está na frente${l.joined ? ": cobriram o seu lance" : ""}`}</div>}
+        {l.last.length > 1 && <div className="mt-1 space-y-0.5 border-t border-stone-800 pt-1 text-[11px] text-stone-500">{l.last.slice(1, 4).map((b, i) => <div key={i} className="flex justify-between"><span className="truncate">{b.v}</span><span className="tabular-nums">{fmt(b.a)}</span></div>)}</div>}</div>
+      {l.own ? <button className="btn-ghost btn-sm mt-auto" disabled={l.bid !== null || busy} onClick={async () => { setBusy(true); await act("kv_auction_cancel", { p_id: l.id }, "Lote retirado. Os itens voltaram."); setBusy(false); reload(); }}>{l.bid !== null ? "Já tem lance" : "Retirar o lote"}</button>
+        : !master && <div className="mt-auto space-y-1.5"><div className="flex gap-1.5">{[0, 0.1, 0.25].map((p) => { const x = Math.ceil(l.min * (1 + p)); return <button key={p} className={`chip flex-1 justify-center !px-1 text-xs ${val === x ? "chip-on" : ""}`} onClick={() => setV(p ? x : null)}>{fmt(x)}</button>; })}</div>
+          <div className="flex gap-1.5"><input type="number" aria-label={`Seu lance em ${l.title}`} min={l.min} value={val || ""} onChange={(e) => setV(Math.floor(+e.target.value) || 0)} className="input min-w-0 flex-1 !py-1.5 text-sm" />
+            <button className="btn btn-sm" disabled={busy || left <= 0 || val < l.min || need > d.ryo || d.torre < 2 || (l.kind === "besta" && d.beast)} onClick={async () => { setBusy(true); const r = await act("kv_auction_bid", { p_id: l.id, p_amount: val }, `Lance de ${fmt(val)} ryō registrado!`); setBusy(false); if (r !== null) setV(null); reload(); }}>{need > d.ryo ? "Falta ryō" : l.winning ? "Aumentar" : "Dar lance"}</button></div>
+          {l.kind === "besta" && d.beast ? <p className="text-[11px] text-stone-500">Sua vila já guarda uma besta.</p> : val < l.min ? <p className="text-[11px] text-red-300">O próximo lance é de {fmt(l.min)} ou mais.</p> : null}</div>}
+    </div>
+  );
+}
+
+function Vender({ onClose, done }: { onClose: () => void; done: () => void }) {
+  const { state, act } = useGame(), s = state!, have = Object.entries(s.village.items ?? {}).filter(([k, n]) => s.defs.items[k] && Math.floor(n) > 0).sort((a, b) => itemName(s, a[0]).localeCompare(itemName(s, b[0]), "pt-BR"));
+  const [item, setItem] = useState(have[0]?.[0] ?? ""), [qty, setQty] = useState(1), [min, setMin] = useState<number | null>(null), [h, setH] = useState(6), [busy, setBusy] = useState(false);
+  const max = Math.floor(s.village.items?.[item] ?? 0), sug = Math.max(10, Math.round((s.defs.items[item]?.price ?? 10) * qty * 0.7)), m = min ?? sug;
+  return <Modal open onClose={onClose} title="Pôr um lote em leilão">{!have.length ? <p className="text-sm text-stone-500">Sua vila não tem itens no estoque para leiloar.</p> : <div className="space-y-3 text-sm">
+    <label className="block text-xs text-stone-400">Item<select value={item} onChange={(e) => { setItem(e.target.value); setMin(null); setQty(1); }} className="input mt-1 text-sm">{have.map(([k, n]) => <option key={k} value={k}>{itemName(s, k)} ({fmt(Math.floor(n))})</option>)}</select></label>
+    <label className="block text-xs text-stone-400">Quantidade (até {fmt(max)})<input type="number" min={1} max={max} value={qty || ""} onChange={(e) => { setQty(Math.floor(+e.target.value) || 0); setMin(null); }} className="input mt-1 text-sm" /></label>
+    <label className="block text-xs text-stone-400">Lance inicial em ryō<input type="number" min={10} value={m || ""} onChange={(e) => setMin(Math.floor(+e.target.value) || 0)} className="input mt-1 text-sm" /></label>
+    <div className="flex flex-wrap gap-1.5">{[3, 6, 12, 24].map((x) => <button key={x} className={`chip ${h === x ? "chip-on" : ""}`} onClick={() => setH(x)}>{x} horas</button>)}</div>
+    <p className="text-xs text-stone-500">Os itens saem do estoque agora. Se ninguém der lance, voltam. A casa fica com 5% da venda. Cabem 3 lotes por vez.</p>
+    <button className="btn w-full" disabled={busy || qty < 1 || qty > max || m < 10} onClick={async () => { setBusy(true); const r = await act("kv_auction_create", { p_item: item, p_qty: qty, p_min: m, p_hours: h }, "Lote aberto!"); setBusy(false); if (r !== null) done(); }}>Abrir leilão</button></div>}</Modal>;
+}
+
+function Cacada({ r, beast, onClose, act }: { r: House["rights"][number]; beast: boolean; onClose: () => void; act: ReturnType<typeof useGame>["act"] }) {
+  const { state } = useGame(), s = state!, now = useNow(), [team, setTeam] = useState<number[]>([]), [res, setRes] = useState<Hunt | null>(null), [busy, setBusy] = useState(false);
+  const gear = 1 + Math.min(0.3, (s.village.items?.armas ?? 0) * 0.005), pw = s.residents.filter((x) => team.includes(x.id)).reduce((a, x) => a + x.power, 0) * gear, ch = Math.min(0.9, Math.max(0.1, 1 / (1 + Math.pow(r.power / Math.max(1, pw), 1.7))));
+  if (res) return <Modal open onClose={onClose} title={res.refund ? "Sem besta livre" : res.win ? `${res.beast} foi selada!` : `${res.beast} escapou`}><p className="text-sm text-stone-300">{res.refund ? "Todas as bestas já têm dono. O ryō do seu lance voltou inteiro." : res.win ? "A besta agora é a arma militar da sua vila. Veja na aba Bestas com cauda." : "A equipe volta em 3 horas, e parte dela se feriu. Todos ganharam experiência."}</p><button className="btn mt-3 w-full" onClick={onClose}>Fechar</button></Modal>;
+  return <Modal open onClose={onClose} title={`Caçar ${r.beast}`}><p className="mb-2 text-sm text-stone-400">Escolha de 2 a 4 ninjas com 16 anos ou mais. Quanto mais força, maior a chance, mas nunca é garantido.</p>
+    <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={16} />
+    <div className="my-3 flex items-center justify-between rounded-lg bg-stone-900 p-2 text-sm"><span className="text-stone-400">Poder {fmt(Math.round(pw))} contra {fmt(r.power)}</span><b className={ch >= 0.5 ? "text-emerald-300" : "text-amber-300"}>{team.length < 2 ? "—" : `${Math.round(ch * 100)}% de chance`}</b></div>
+    <button className="btn w-full" disabled={busy || team.length < 2 || beast} onClick={async () => { setBusy(true); const x = await act<Hunt>("kv_auction_hunt", { p_id: r.id, p_ninjas: team }); setBusy(false); if (x) { (x.win ? sfx.win : sfx.gong)(); setRes(x); } }}>{beast ? "Sua vila já guarda uma besta" : "Partir para a caçada"}</button></Modal>;
+}
