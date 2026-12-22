@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { rpc } from "@/lib/supabase";
 import { ago, fmt, type GameState } from "@/lib/kv";
-import { useGame } from "./Game";
+import { useNow } from "./Game";
 import { Icon } from "./Icon";
 
 const EVERY = 4000;
@@ -48,7 +48,7 @@ const KIND: Record<MarketEvent["kind"], { icon: string; color: string }> = {
 type Who = "tudo" | "item" | "jogadores" | "npc" | "meus";
 
 export function MarketFeed({ s, events, fresh, online, item, pick }: { s: GameState; events: MarketEvent[]; fresh: Set<number>; online: boolean; item: string; pick: (k: string) => void }) {
-  const { now } = useGame();
+  const now = useNow();
   const [f, setF] = useState<Who>("tudo");
   const name = (k: string) => s.defs.items[k]?.name ?? k;
   const list = events.filter((e) => f === "tudo" || (f === "item" ? e.item === item : f === "npc" ? e.npc : f === "meus" ? e.mine : !e.npc));

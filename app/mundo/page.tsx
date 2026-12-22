@@ -1,5 +1,5 @@
 "use client";
-import { useGame } from "@/components/Game";
+import { useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { ago } from "@/lib/kv";
@@ -11,7 +11,7 @@ const KIND: Record<string, [string, string]> = {
 };
 
 export default function Mundo() {
-  const { now } = useGame();
+  const now = useNow();
   const { data } = useRpc<F[]>("kv_feed_list", undefined, 30000);
   return (
     <div>

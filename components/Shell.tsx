@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { useGame } from "./Game";
+import { useGame, useNow } from "./Game";
 import { Found } from "./Found";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
@@ -42,7 +42,8 @@ const NAV = [
 const MOBILE = ["/", "/moradores/", "/missoes/", "/mapa/"];
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { session, ready, state, fallen, loaded, now } = useGame();
+  const { session, ready, state, fallen, loaded, offline } = useGame();
+  const now = useNow();
   const path = usePathname();
   const router = useRouter();
   const [muted, setM] = useState(false);
@@ -54,7 +55,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (ready && !session && !onLogin) router.replace("/login/"); }, [ready, session, onLogin, router]);
 
   if (onLogin) return <>{children}</>;
-  if (!ready || !session || !loaded) return <div className="grid min-h-screen place-items-center text-stone-500">Carregando a vila…</div>;
+  if (!ready || !session || !loaded) return <div className="grid min-h-screen place-items-center px-6 text-center text-stone-500">{offline ? "O servidor está demorando para responder. Sua vila está salva; tentando de novo…" : "Carregando a vila…"}</div>;
   if (!state) return <Found fallen={fallen} />;
 
   const v = state.village;
@@ -107,6 +108,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span title="Aprovação do Kage" className="flex items-center gap-1 font-semibold" style={{ color: happyColor(live.approval) }}><Icon name="crown" size={15} />{Math.round(live.approval)}%</span>
           </div>
         </div>
+        {offline && <div className="mt-2 rounded-lg border border-stone-700 bg-stone-900 px-3 py-1.5 text-sm text-stone-300">Conexão lenta. Reconectando…</div>}
         {state.exam && !active("/exame/") && (state.exam.live || (state.exam.phase === 0 && new Date(state.exam.starts_at).getTime() - now < 7200000)) && (
           <Link href="/exame/" className="mt-2 flex items-center gap-2 rounded-lg border border-orange-700 bg-orange-950/60 px-3 py-1.5 text-sm text-orange-100">
             <span className={state.exam.live ? "kv-pulse text-red-400" : "text-orange-300"}><Icon name="scroll" size={16} /></span>
@@ -158,7 +160,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 // Recursos no topo com a produção líquida por hora embaixo (mesma conta da aba Recursos)
 function TopResources() {
-  const { state, now } = useGame();
+  const { state } = useGame();
+  const now = useNow();
   const s = state!;
   const { data: mods } = useRpc<Mods>("kv_production");
   const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);

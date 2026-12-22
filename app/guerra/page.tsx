@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Item, NinjaPicker, Tabs } from "@/components/ui";
@@ -20,7 +20,8 @@ type War = {
 const FATE: Record<string, string> = { morto: "morto", ferido: "ferido", ileso: "ileso", capturado: "capturado" };
 
 export default function Guerra() {
-  const { state, act, now } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const s = state!;
   const { data: w, reload } = useRpc<War>("kv_war");
   const [tab, setTab] = useState<"defesa" | "ataque" | "conquista" | "relatorios">("defesa");
@@ -132,7 +133,8 @@ export default function Guerra() {
 }
 
 function Conquest({ s, torre, reload }: { s: NonNullable<ReturnType<typeof useGame>["state"]>; torre: number; reload: () => void }) {
-  const { act, now } = useGame();
+  const { act } = useGame();
+  const now = useNow();
   const { data } = useRpc<{ regions: MapRegion[] }>("kv_map");
   const [reg, setReg] = useState<number | null>(null);
   const [team, setTeam] = useState<number[]>([]);

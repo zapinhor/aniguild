@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Bar, Modal } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
@@ -21,7 +21,8 @@ const ALL: F = { who: WHO.map((w) => w[0]), danger: false, land: false };
 const group = (r: string) => (r === "pacto" ? "amigo" : r);
 
 export default function AoVivo() {
-  const { state, now, toast } = useGame();
+  const { state, toast } = useGame();
+  const now = useNow();
   const s = state!;
   const { data } = useRpc<{ me: string; regions: MapRegion[] }>("kv_map");
   const { data: world, reload } = useRpc<World>("kv_world_ops");

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Tabs, Avatar } from "@/components/ui";
@@ -9,7 +9,7 @@ import { DuelLine, DuelReplay, ExamNinjaCard, ExamStage, Face, type ClanOf, type
 import { until, rankName } from "@/lib/kv";
 
 type N = ExamNinja;
-type Data = { now: string; torre: number; me: string; current: Exam; last: Exam | null; mine: number[] };
+type Data = { now: string; torre: number; me: string; current: Exam; last?: Exam | null; last_id: number | null; mine: number[] };
 
 const PH = [
   { n: "Prova escrita", icon: "scroll", d: "Dez perguntas quase impossíveis. Conta a inteligência; quem não sabe tenta colar sem ser visto. A 10ª pergunta testa a coragem: quem desiste está fora." },
@@ -20,17 +20,19 @@ const PH = [
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Exame() {
-  const { state, act, now } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const s = state!;
   const [every, setEvery] = useState(0);
-  const { data, reload } = useRpc<Data>("kv_exam", undefined, every);
+  // na transmissão ao vivo só vem o exame atual; o anterior fica guardado aqui
+  const { data, reload } = useRpc<Data>("kv_exam", every ? { p_light: true } : undefined, every, (p, n) => ("last" in n ? n : { ...n, last: p?.last?.id === n.last_id ? p?.last : p?.current.id === n.last_id ? p?.current : p?.last ?? null }));
   // relógio do servidor: a transmissão tem hora marcada para cada golpe
   const skew = useMemo(() => (data ? new Date(data.now).getTime() - Date.now() : 0), [data]);
   const clock = now + skew;
   const [who, setWho] = useState<{ x: Exam; n: N } | null>(null);
   const [duel, setDuel] = useState<{ x: Exam; d: Duel } | null>(null);
   const cur = data?.current, near = cur ? cur.live !== null || cur.times.some((t, i) => i === cur.phase && new Date(t).getTime() - clock < 15000) : false;
-  useEffect(() => setEvery(near ? 4000 : 0), [near]);
+  useEffect(() => setEvery(near ? 5000 : 0), [near]);
   const [sel, setSel] = useState<number[] | null>(null);
   const [tab, setTab] = useState<"atual" | "ultimo">("atual");
   if (!data) return <div><h1 className="h1">Exame Chunin</h1><p className="text-stone-500">Carregando…</p></div>;

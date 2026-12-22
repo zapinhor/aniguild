@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Avatar, Item, Modal } from "@/components/ui";
@@ -28,7 +28,8 @@ function resources(m: Mods, s: GameState): Res[] {
 }
 
 export default function Recursos() {
-  const { state, act, now } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const s = state!;
   const { data: m } = useRpc<Mods>("kv_production");
   const [sel, setSel] = useState<string>("food");

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { useRpc } from "@/components/useRpc";
 import { Tabs } from "@/components/ui";
 import { COUNTRY_NAME, KAGE_TITLES, until } from "@/lib/kv";
@@ -13,7 +13,8 @@ type R = {
 };
 
 export default function Ranking() {
-  const { state, now } = useGame();
+  const { state } = useGame();
+  const now = useNow();
   const { data } = useRpc<R>("kv_ranking");
   const [tab, setTab] = useState<"vilas" | "aliancas" | "linhagens">("vilas");
   if (!data) return <p className="text-stone-500">Carregando…</p>;

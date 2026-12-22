@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
 import { ATTR_SHORT, age, bestAttr, gradeGain, mentorCap, mentorRate, quality, rankName, type Resident, type Team } from "@/lib/kv";
@@ -12,7 +12,8 @@ function Quality({ q, label }: { q: number; label: string }) {
 }
 
 export default function Academia() {
-  const { state, act, now } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const s = state!;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const living = s.residents.filter((r) => r.status === "morador");

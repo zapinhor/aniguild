@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useGame } from "./Game";
+import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { Avatar, ClanTag, Item, NinjaPicker, Tabs, TierTag } from "./ui";
 import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type GameState } from "@/lib/kv";
@@ -20,7 +20,8 @@ export type Visit = {
 const DANGER = ["", "Baixo", "Médio", "Alto", "Mortal"];
 
 export function ExpeditionForm({ s, region, onDone }: { s: GameState; region: { id: number; kind: string; name: string }; onDone?: () => void }) {
-  const { act, now } = useGame();
+  const { act } = useGame();
+  const now = useNow();
   const [team, setTeam] = useState<number[]>([]);
   const [hours, setHours] = useState(8);
   const d = s.defs.regions[region.kind] ?? s.defs.regions.campo;

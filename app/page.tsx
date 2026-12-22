@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Bar, ClanTag, Attrs, Item, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
@@ -11,7 +11,8 @@ import { computeProduction, fmtRate, type Mods } from "@/lib/production";
 import { TIERS, rankName, roomOf, ago, age, fmt, happyColor, stock, until, JOB_LABEL, type GameState, type Resident } from "@/lib/kv";
 
 export default function Vila() {
-  const { state, act, now, toast } = useGame();
+  const { state, act, toast } = useGame();
+  const now = useNow();
   const [showFx, setShowFx] = useState(false);
   const s = state!;
   const v = s.village;

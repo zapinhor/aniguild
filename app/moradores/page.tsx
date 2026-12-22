@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
 import { Attrs, Avatar, ClanTag, Modal, ResidentRow, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
@@ -15,7 +15,8 @@ const FILTERS = [
 ] as const;
 
 export default function Moradores() {
-  const { state, now } = useGame();
+  const { state } = useGame();
+  const now = useNow();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["k"]>("todos");
   const [sort, setSort] = useState<"idade" | "poder" | "felicidade" | "nome">("idade");
   const [open, setOpen] = useState<number | null>(null);
@@ -60,7 +61,8 @@ type Rel = { id: number; name: string; status: string; clan_id: number | null; a
 type Full = Resident & { father: Rel | null; mother: Rel | null; spouse: Rel | null; grandparents: Rel[]; siblings: Rel[]; kids: Rel[] };
 
 function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpen: (id: number) => void }) {
-  const { state, act, now } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const [full, setFull] = useState<Full | null>(null);
   const s = state!;
   const live = s.residents.find((r) => r.id === id);

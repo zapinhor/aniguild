@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Item } from "@/components/ui";
@@ -11,7 +11,8 @@ import { COUNTRY_NAME, REGION_KIND, until } from "@/lib/kv";
 const FATE: Record<string, string> = { morto: "morreu", capturado: "foi capturado", ferido: "voltou ferido", ileso: "voltou bem", atraso: "se atrasou" };
 
 export default function Expedicoes() {
-  const { state, now } = useGame();
+  const { state } = useGame();
+  const now = useNow();
   const s = state!;
   const { data } = useRpc<{ me: string; regions: MapRegion[] }>("kv_map");
   const [kind, setKind] = useState("floresta");

@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Item, RushButton } from "@/components/ui";
 import { COUNTRY_NAME, RANKS, age, rankName, until, type Resident, type Team } from "@/lib/kv";
 
 export default function Missoes() {
-  const { state, act, now, toast } = useGame();
+  const { state, act, toast } = useGame();
+  const now = useNow();
   const s = state!;
   const torre = s.buildings.torre?.level ?? 1;
   const open = s.missions.filter((m) => !m.done);

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { NinjaPicker } from "@/components/ui";
@@ -14,7 +14,8 @@ type Info = { mine: string | null; torre: number; events: Ev[];
   history: { name: string; winner: string | null; at: string }[] };
 
 export default function Lendarios() {
-  const { state, now } = useGame();
+  const { state } = useGame();
+  const now = useNow();
   const s = state!;
   const { data, reload } = useRpc<Info>("kv_legends_info");
   const [q, setQ] = useState("");

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { AutoTrade, PriceRules, type Trade } from "@/components/AutoTrade";
@@ -18,7 +18,8 @@ type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: nu
 const KIND_LABEL: Record<string, string> = { basico: "Básicos", regional: "Regionais", produzido: "Produzidos", raro: "Raros" };
 
 export default function Mercado() {
-  const { state, act, toast, refresh, now } = useGame();
+  const { state, act, toast, refresh } = useGame();
+  const now = useNow();
   const s = state!;
   const [tab, setTab] = useState<Tab>("livro");
   const { data: trade, reload: reloadTrade } = useRpc<Trade>("kv_trade", undefined, tab === "livro" ? 0 : 8000);

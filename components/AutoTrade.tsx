@@ -1,7 +1,7 @@
 "use client";
 // Comércio automático (venda de % da produção, compra com % da renda) e preços por vila, relação ou país.
 import { useState } from "react";
-import { useGame } from "./Game";
+import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { useRpc } from "./useRpc";
 import { Item } from "./ui";
@@ -35,7 +35,8 @@ const Check = ({ on, set, children }: { on: boolean; set: (b: boolean) => void; 
   <label className="flex cursor-pointer items-start gap-2 text-xs text-stone-300"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="mt-0.5 accent-orange-600" /><span>{children}</span></label>);
 
 export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: () => Promise<void> }) {
-  const { act, now } = useGame();
+  const { act } = useGame();
+  const now = useNow();
   const { data: mods } = useRpc<Mods>("kv_production");
   const prod = mods ? computeProduction(s, mods, now) : null;
   const perDay = (k: string) => (prod?.rate[k]?.h ?? 0) * 24;

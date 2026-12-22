@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Avatar, ClanTag } from "@/components/ui";
 import { ATTRS, ATTR_SHORT, age, until, type Clan, type Resident } from "@/lib/kv";
 
@@ -29,7 +29,8 @@ function preview(a: Resident, b: Resident, clans: Clan[]) {
 }
 
 export default function Casamentos() {
-  const { state, act, now } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const s = state!;
   const [pick, setPick] = useState<number | null>(null);
   const living = s.residents.filter((r) => r.status === "morador");

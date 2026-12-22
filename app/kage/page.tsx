@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useGame } from "@/components/Game";
+import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Attrs, Bar, ClanTag, Item, Modal, RushButton, Tabs, TierTag } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
@@ -17,7 +17,8 @@ const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m
 const tone = (c: number) => (c >= 70 ? "text-emerald-400" : c >= 35 ? "text-amber-300" : "text-red-400");
 
 export default function MeuKage() {
-  const { state, now, act } = useGame();
+  const { state, act } = useGame();
+  const now = useNow();
   const s = state!;
   const { data: k, reload } = useRpc<MyKage>("kv_my_kage");
   const [tab, setTab] = useState<"treino" | "batalha" | "tecnicas">("treino");
