@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -54,7 +55,8 @@ export default function Missoes() {
             return (
               <div key={m.id} className="panel p-3">
                 <div className="flex items-center justify-between text-sm"><b>{d.name}</b><span className="flex items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(m.ends_at, now)}</span></div>
-                <div className="text-xs text-stone-500">{m.ninja_ids.map(name).join(", ")}</div>
+                <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{m.ninja_ids.map(name).join(", ")}</span>
+                  <Link href={`/ao-vivo/?op=m${m.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600 transition-all" style={{ width: `${pct}%` }} /></div>
               </div>
             );

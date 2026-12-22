@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
@@ -17,6 +17,8 @@ export default function Mercado() {
   const { state, act, toast } = useGame();
   const s = state!;
   const [item, setItem] = useState("ferro");
+  // ?item=... vindo da aba Recursos (lido depois da navegação, quando a URL já mudou)
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get("item"); if (q && s.defs.items[q]) setItem(q); }, [s.defs.items]);
   const { data: b, reload } = useRpc<Book>("kv_market", { p_item: item });
   const [qty, setQty] = useState(10);
   const [price, setPrice] = useState(0);

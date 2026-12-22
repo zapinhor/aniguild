@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Avatar, Item, Modal } from "@/components/ui";
 import { computeProduction, fmtRate, perDay, working, type Mods } from "@/lib/production";
-import { ATTR_LABEL, BUILD_LABEL, JOB_LABEL, fmt, itemName, roleLabel, stock, type GameState, type Resident } from "@/lib/kv";
+import { ATTR_LABEL, BUILD_LABEL, COUNTRIES, JOB_LABEL, fmt, itemName, roleLabel, stock, type Country, type GameState, type Resident } from "@/lib/kv";
 
 type Res = { k: string; jobs: string[]; how: string; get: string[] };
 function resources(m: Mods, s: GameState): Res[] {
@@ -45,7 +45,7 @@ export default function Recursos() {
   return (
     <div>
       <h1 className="h1">Recursos</h1>
-      <p className="sub">Os recursos que a sua vila consegue produzir: quanto rende por hora, quem produz e como conseguir mais. Toque num recurso para ver os detalhes e colocar moradores para trabalhar nele.</p>
+      <p className="sub">Em cima, o que a sua vila produz: quanto rende por hora, quem produz e como conseguir mais. Embaixo, todos os recursos do mundo ninja — toque em qualquer um para comprar no mercado.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {produced.map((x) => {
           const n = net(x.k); const who = rate[x.k]?.who.length ?? 0;
@@ -85,11 +85,13 @@ export default function Recursos() {
                   <button title="Tirar do trabalho" className="text-stone-500 hover:text-red-300" onClick={() => act("kv_assign", { p_id: r.id, p_role: "civil", p_job: null }, `${r.name} saiu do trabalho.`)}>×</button>
                 </div>
               ))}
-              <p className="text-[11px] text-stone-500">Rende mais quem tem o atributo alto e está feliz. Bônus da vila: {m.region_mult > 1 ? `+${Math.round((m.region_mult - 1) * 100)}% (aliança/lendário)` : "nenhum"}{m.approval_mult < 1 ? " · −10% por protestos" : ""}.</p>
+              <p className="text-[11px] text-stone-500">Rende mais quem tem o atributo alto e está feliz. Multiplicador da vila: ×{m.region_mult.toFixed(1)} (produção 3×, início acelerado, alianças e lendários){m.approval_mult < 1 ? " · −10% por protestos" : ""}.</p>
             </div>
           )}
         </div>
       )}
+
+      <AllResources s={s} produced={P.keys} />
 
       <Modal open={assign && !!cur} onClose={() => setAssign(false)} title={cur ? `Atribuir: ${itemName(s, cur.k)}` : ""}>
         {cur && <>
@@ -117,5 +119,45 @@ export default function Recursos() {
         </>}
       </Modal>
     </div>
+  );
+}
+
+const KIND: Record<string, [string, string]> = { basico: ["Básicos", "#a8a29e"], regional: ["Regionais", "#38bdf8"], produzido: ["Produzidos", "#f97316"], raro: ["Raros", "#e879f9"] };
+function where(s: GameState, k: string, d: { kind: string; country?: string | null }, produced: string[]) {
+  if (produced.includes(k)) return "sua vila produz";
+  if (d.kind === "raro") return "expedições perigosas e jogadores";
+  if (d.country) return `típico do ${COUNTRIES[d.country as Country]?.name ?? ({ chuva: "País da Chuva", grama: "País da Grama", ondas: "País das Ondas", cachoeira: "País da Cachoeira" } as Record<string, string>)[d.country] ?? d.country}`;
+  if (k === "armas") return "ferreiros (precisa de Ferraria)";
+  return "mercado e expedições";
+}
+function AllResources({ s, produced }: { s: GameState; produced: string[] }) {
+  const items = Object.entries(s.defs.items);
+  return (
+    <section className="mt-8">
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><Icon name="bag" size={18} />Todos os recursos</h2>
+      <p className="mb-3 text-xs text-stone-500">Tudo que existe no jogo, mesmo o que você ainda não tem ou não consegue produzir. Toque para abrir no mercado.</p>
+      {Object.entries(KIND).map(([kind, [label, color]]) => {
+        const list = items.filter(([, d]) => d.kind === kind);
+        if (!list.length) return null;
+        return (
+          <div key={kind} className="mb-3">
+            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider" style={{ color }}>{label}</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {list.map(([k, d]) => {
+                const have = stock(s.village, k); const mine = produced.includes(k);
+                return (
+                  <Link key={k} href={`/mercado/?item=${k}`} className={`group rounded-xl border p-2.5 transition hover:-translate-y-0.5 hover:border-orange-600 ${have > 0 ? "border-stone-700 bg-stone-900/70" : "border-stone-800 bg-stone-950/60"}`}>
+                    <div className="flex items-center justify-between gap-2"><Item k={k} bare s={s} />{mine && <span className="rounded bg-emerald-950 px-1 text-[9px] font-bold text-emerald-300">produz</span>}</div>
+                    <div className={`mt-1 text-lg font-black tabular-nums ${have > 0 ? "" : "text-stone-600"}`}>{fmt(have)}</div>
+                    <div className="truncate text-[10px] text-stone-500">{where(s, k, d, produced)}</div>
+                    <div className="mt-1 flex items-center gap-1 text-[10px] text-orange-300 opacity-70 group-hover:opacity-100"><Icon name="mercado" size={11} />comprar no mercado</div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }

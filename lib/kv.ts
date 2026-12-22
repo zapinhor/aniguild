@@ -31,7 +31,7 @@ export type Village = {
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
-export type Expedition = { id: number; region_id: number; region: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
+export type Expedition = { id: number; region_id: number; region: string; kind?: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
   result: { ok: boolean; chance: number; loot: Record<string, number>; refugee: string | null; clue: string | null; fates: { name: string; fate: string }[]; peril: string } | null };
 export type Council = { id: number; code: string; text: string; data: Record<string, unknown>; expires_at: string };
 export type Incoming = { id: number; from: string; objective: string; arrives_at: string; n: number };

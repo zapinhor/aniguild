@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -33,7 +34,8 @@ export default function Expedicoes() {
             return (
               <div key={e.id} className="panel p-3">
                 <div className="flex items-center justify-between text-sm"><b>{e.region}</b><span className="flex items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(e.ends_at, now)}</span></div>
-                <div className="text-xs text-stone-500">{e.ninja_ids.map((id) => s.residents.find((r) => r.id === id)?.name ?? "—").join(", ")} · {e.hours}h</div>
+                <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{e.ninja_ids.map((id) => s.residents.find((r) => r.id === id)?.name ?? "—").join(", ")} · {e.hours}h</span>
+                  <Link href={`/ao-vivo/?op=e${e.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-emerald-600" style={{ width: `${pct}%` }} /></div>
               </div>
             );

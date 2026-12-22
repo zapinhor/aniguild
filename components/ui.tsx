@@ -64,7 +64,7 @@ export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "nam
   return (
     <div className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${r.is_legend ? "ring-2 ring-amber-400" : ""}`}
       style={{ width: size, height: size, background: `radial-gradient(circle at 30% 30%, ${c}, ${c}88)`, fontSize: size * 0.42 }}>
-      {r.image ? <img src={r.image} alt="" loading="lazy" className="h-full w-full rounded-full object-cover object-top" />
+      {r.image ? <span className="absolute inset-0 overflow-hidden rounded-full"><img src={r.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} /></span>
         : r.id !== undefined ? <div className="h-full w-full overflow-hidden rounded-full"><NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /></div>
         : r.name[0]}
       {r.is_kage && !(!r.image && r.id !== undefined) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
