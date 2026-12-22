@@ -23,6 +23,8 @@ const OFFICIAL: Record<string, [string, boolean]> = {
   Aburame: ["aburame", true], Akimichi: ["akimichi", true], Fuuma: ["fuma", true], Hatake: ["hatake", true], Hoozuki: ["hozuki", true], Hyuuga: ["hyuga", true], Inuzuka: ["inuzuka", true], "Clã de Juugo": ["jugo", true],
   Kaguya: ["kaguya", true], Kamizuru: ["kamizuru", true], Kurama: ["kurama", false], Nara: ["nara", true], Ootsutsuki: ["otsutsuki", true], Sarutobi: ["sarutobi", true], Senju: ["senju", true], Shimura: ["shimura", true],
   Tsuchigumo: ["tsuchigumo", true], Uchiha: ["uchiha", false], Uzumaki: ["uzumaki", false], Wasabi: ["wasabi", false], Yamanaka: ["yamanaka", true], Yotsuki: ["yotsuki", true], Yuki: ["yuki", true],
+  Amagiri: ["amagiri", true], Chinoike: ["chinoike", true], Hagoromo: ["hagoromo", true], Kagetsu: ["kagetsu", false], Kedoin: ["kedoin", true], Kohaku: ["kohaku", true], Rinha: ["rinha", true], Ryu: ["ryu", false],
+  Shiin: ["shiin", true], Shirogane: ["shirogane", false], Tenro: ["tenro", true], Wagarashi: ["wagarashi", true],
 };
 
 /* ---------- editor de logo ---------- */
