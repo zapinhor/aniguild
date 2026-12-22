@@ -51,7 +51,7 @@ export default function Vila() {
         <p className="flex items-center gap-2 text-xs text-sky-300"><Icon name="shield" size={14} />Vila protegida contra ataques por mais {until(v.protected_until, now)}.</p>
       )}
       {!kage && (
-        <Link href="/moradores/" className="panel block border-red-800 bg-red-950/40 text-sm">A vila está sem Kage. Abra um morador adulto e nomeie o sucessor.</Link>
+        <Link href="/moradores/" className="panel block border-red-800 bg-red-950/40 text-sm">Seu Kage se foi e a vila está sem comando. Abra um morador adulto e nomeie o sucessor: ele passa a ser você, e a escolha é definitiva.</Link>
       )}
 
       {/* Aprovação */}

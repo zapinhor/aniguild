@@ -155,9 +155,9 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
             </button>
           </div>
           {age(r) >= 30 && !(r.role === "ninja" && r.rank < 0) && <p className="text-[11px] text-stone-500">Com 30 anos ou mais, não dá mais para trocar entre civil e ninja.</p>}
-          {!r.is_kage && (
-            <button className="btn-ghost btn-sm mt-1" onClick={() => { if (confirm(`Passar o cargo de Kage para ${r.name}?`)) act("kv_set_kage", { p_id: r.id }, `${r.name} é o novo Kage.`); }}>
-              <Icon name="crown" size={15} />Nomear Kage
+          {!r.is_kage && !s.residents.some((x) => x.is_kage && x.status === "morador") && (
+            <button className="btn mt-1 w-full" onClick={() => { if (confirm(`${r.name} assume como seu novo Kage? A escolha é definitiva.`)) act("kv_set_kage", { p_id: r.id }, `${r.name} é o novo Kage.`); }}>
+              <Icon name="crown" size={15} />Nomear sucessor
             </button>
           )}
         </div>
