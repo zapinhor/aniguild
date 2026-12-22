@@ -1,7 +1,10 @@
 "use client";
 // Exame Chunin ao vivo: sala da prova, Floresta da Morte e arena, com a ficha de cada ninja ao tocar nele.
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { FightScene, type Fighter, type Hit } from "./Fight";
+import { useCues, type Cue } from "@/lib/useCues";
+import { sfx, sfxMove } from "@/lib/sfx";
 import { Icon } from "./Icon";
 import { Attrs, Avatar, ClanTag, Modal, TierTag, Traits } from "./ui";
 import { COUNTRY_NAME, KAGE_TITLES, type Clan, type Resident } from "@/lib/kv";
@@ -97,68 +100,158 @@ export function DuelView({ d, x, clan, clock, open, big }: { d: Duel; x: Exam; c
   );
 }
 
-// ───────── 1ª fase: sala da prova ─────────
-function Classroom({ x, clan, clock, open }: LiveProps) {
-  const s = ms(x.times[0]), f = (clock - s) / (x.mins[0] * 60000), q = Math.max(0, Math.min(10, Math.floor((f - 0.05) / 0.085) + 1)), over = f >= 0.95;
-  const recent = new Map(x.log.filter((l) => l.p === 1 && l.n && l.at && clock - ms(l.at) < 25000 && clock >= ms(l.at)).map((l) => [l.n!, l.t]));
+const fighter = (n: ExamNinja, x: Exam): Fighter => ({ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, clan_id: n.clan_id, tier: n.tier, age: n.age ?? 14, kekkei: n.kekkei, country: n.village_id ? x.players[n.village_id]?.country : undefined });
+const Names = ({ l, r, x }: { l: ExamNinja[]; r: ExamNinja[]; x: Exam }) => <div className="mt-2 flex items-start justify-between gap-3 text-sm">{[l, r].map((ns, i) => ns.length > 0 && <div key={i} className={`min-w-0 ${i ? "ml-auto text-right" : ""}`}><b className="block truncate">{ns.length === 1 ? ns[0].name : ns[0].team}</b><span className="block truncate text-[11px] text-stone-400">{ns[0].vname}{ns[0].village_id && x.players[ns[0].village_id] ? ` · ${x.players[ns[0].village_id].player}` : ""}</span>{ns.length > 1 && <span className="block text-[11px] text-stone-500">{ns.map((n) => n.name).join(", ")}</span>}</div>)}</div>;
+
+// a luta por dentro: arena, ninjas de corpo inteiro e cada golpe
+export function DuelArena({ d, x, clan, clock, open }: { d: Duel; x: Exam; clan: ClanOf; clock: number; open: (n: ExamNinja) => void }) {
+  const a = x.ninjas.find((n) => n.id === d.a), b = x.ninjas.find((n) => n.id === d.b);
+  if (!a || !b) return null;
+  const t = (clock - ms(d.s)) / 1000, done = d.w !== undefined && clock >= ms(d.e), last = d.h.filter((h) => h[0] <= t).slice(-3).reverse();
   return (
     <div>
-      <div className="mb-3 rounded-lg border-4 border-[#5b3a1e] bg-[#1d3b2f] px-3 py-2 text-center font-mono text-sm text-emerald-50">{over ? "Entreguem as provas!" : q < 1 ? "Leiam as regras. A prova já vai começar." : q >= 10 ? "10ª pergunta: aceitar… ou desistir?" : `Pergunta ${q} de 10`}
-        <div className="mt-1.5 flex justify-center gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-1.5 w-5 rounded-full ${i < q ? "bg-emerald-300" : "bg-emerald-950"}`} />)}</div></div>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {[...x.ninjas].sort((a, b) => a.team_key - b.team_key).map((n, i) => {
-          const out = n.out_phase === 1, ev = recent.get(n.id), caught = ev && ev.includes("pego");
-          const ans = Math.max(0, Math.min(q, Math.round(q * (0.55 + Math.min(1, n.intel / 90) * 0.45))));
+      <div className="mb-2 flex items-center justify-between text-xs"><b className="uppercase tracking-wider text-orange-300">{d.r}</b><span className="tabular-nums text-stone-400">{done ? "encerrada" : t < 0 ? `começa em ${mmss(-t * 1000)}` : `lutando · ${mmss(t * 1000)}`}</span></div>
+      <FightScene a={[fighter(a, x)]} b={[fighter(b, x)]} h={d.h} t={t} win={done ? (d.w === d.a ? 1 : 2) : null} end={(ms(d.e) - ms(d.s)) / 1000} clanOf={clan} place="arena" onPick={(f) => open(f.id === fighter(a, x).id ? a : b)} />
+      <Names l={[a]} r={[b]} x={x} />
+      <div className="mt-1 min-h-[52px] space-y-0.5 text-xs text-stone-400">
+        {done && <p className="font-bold text-amber-200">{d.w === a.id ? a.name : b.name} venceu!{d.f === "morto" ? ` ${d.w === a.id ? b.name : a.name} não resistiu ao golpe.` : d.f === "ferido" ? ` ${d.w === a.id ? b.name : a.name} saiu ferido.` : ""}</p>}
+        {last.map((h, i) => <p key={h[0]} className={i === 0 && !done ? "text-stone-100" : ""}><b>{h[1] === 1 ? a.name : b.name}</b>: {h[5]}! <span className="text-red-300">−{h[2]}</span></p>)}
+        {!last.length && t >= 0 && <p>Os dois se encaram…</p>}
+      </div>
+    </div>);
+}
+
+// ───────── 1ª fase: sala da prova ─────────
+const LINES = ["Quem decifrar a mensagem cifrada…", "Qual a trajetória da shuriken?", "Calcule o alcance do inimigo B.", "Qual a força do vento na árvore?", "Descreva o gasto de chakra.", "Quantos vigias cobrem o portão?", "Decifre o código do pergaminho.", "Qual a distância segura do papel-bomba?", "Explique a formação em cunha.", "Aceita a 10ª pergunta?"];
+const testAt = (x: Exam, clock: number) => { const f = (clock - ms(x.times[0])) / (x.mins[0] * 60000); return { q: Math.max(0, Math.min(10, Math.floor((f - 0.05) / 0.085) + 1)), over: f >= 0.95 }; };
+const answered = (n: ExamNinja, q: number) => Math.max(0, Math.min(q, Math.round(q * (0.55 + Math.min(1, n.intel / 90) * 0.45))));
+const evOf = (x: Exam, n: ExamNinja, clock: number) => x.log.find((l) => l.p === 1 && l.n === n.id && l.at && clock - ms(l.at) < 25000 && clock >= ms(l.at))?.t;
+function Classroom({ x, clan, clock, open }: LiveProps) {
+  const { q, over } = testAt(x, clock), [pick, setPick] = useState<number | null>(null), sheet = x.ninjas.find((n) => n.id === pick);
+  const seats = [...x.ninjas].sort((a, b) => a.team_key - b.team_key);
+  return (
+    <div className="overflow-hidden rounded-xl border-4 border-[#3b2817]" style={{ background: "linear-gradient(#cdbb95 0, #b9a57c 190px, #7a5a38 190px, #5d4128 100%)" }}>
+      <div className="relative h-[190px]">
+        {[4, 82].map((l) => <div key={l} className="absolute top-5 hidden h-28 w-[13%] border-4 border-[#5b3a1e] bg-gradient-to-b from-sky-300 to-sky-100 sm:block" style={{ left: `${l}%` }}><i className="absolute inset-y-0 left-1/2 w-1 bg-[#5b3a1e]" /><i className="absolute inset-x-0 top-1/2 h-1 bg-[#5b3a1e]" /></div>)}
+        <div className="absolute inset-x-3 top-3 mx-auto max-w-[560px] rounded border-[6px] border-[#5b3a1e] bg-[#1d3b2f] px-3 py-3 text-center text-emerald-50 shadow-lg sm:inset-x-[20%]">
+          <div className="text-[11px] text-emerald-200/70">第一試験 · Prova escrita</div><div className="font-ninja text-sm sm:text-lg">{over ? "Entreguem as provas!" : q < 1 ? "Leiam as regras em silêncio" : q >= 10 ? "10ª pergunta: aceitar… ou desistir?" : `Pergunta ${q} de 10`}</div>
+          <div className="mt-2 flex justify-center gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-2 w-4 rounded-full sm:w-6 ${i < q ? "bg-emerald-300" : "bg-emerald-950"}`} />)}</div></div>
+        {/* fiscal andando pela frente da sala */}
+        <svg viewBox="0 0 60 90" className="kv-stroll absolute bottom-0 left-[44%] h-[74px]" role="img" aria-label="Fiscal da prova"><path d="M12 90 L16 40 Q30 30 44 40 L48 90Z" fill="#26303f" stroke="#0f172a" /><path d="M16 42 L6 70 M44 42 L54 70" stroke="#26303f" strokeWidth="8" strokeLinecap="round" /><circle cx="30" cy="22" r="13" fill="#d9a47a" /><path d="M16 21 Q14 6 30 6 Q46 6 44 21 L42 17 H18Z" fill="#1f2937" /><rect x="22" y="11" width="16" height="6" rx="1" fill="#cbd5e1" /><path d="M24 23 h4 M33 23 h4 M22 16 L27 27 M26 30 h8" stroke="#3b2415" strokeWidth="1.6" /></svg>
+      </div>
+      <div className="grid grid-cols-3 gap-x-2 gap-y-3 p-3 sm:grid-cols-6">
+        {seats.map((n, i) => {
+          const out = n.out_phase === 1, ev = out ? undefined : evOf(x, n, clock), caught = ev?.includes("pego"), busy = !out && !over;
           return (
-            <button key={n.id} onClick={() => open(n)} className={`relative rounded-lg border p-1.5 text-center transition ${out ? "border-red-950 bg-red-950/20 opacity-50" : ev ? "border-amber-500 bg-amber-950/40" : "border-stone-800 bg-stone-900/70 hover:border-stone-600"}`}>
-              <span className={`mx-auto block w-fit ${!out && !over ? "kv-hop" : ""}`} style={{ animationDelay: `${(i % 7) * 0.13}s` }}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={36} /></span>
-              <span className="mt-1 block truncate text-[11px] font-semibold">{n.name}</span><span className="block truncate text-[9px] text-stone-500">{n.vname}</span>
-              <span className={`mt-0.5 block text-[9px] ${out ? "text-red-300" : ev ? "text-amber-300" : "text-stone-400"}`}>{out ? (n.note?.startsWith("desist") ? "desistiu" : "reprovado") : ev ? (caught ? "pego colando!" : "colando…") : over ? `nota ${Math.round(n.p1)}` : `${ans}/${q} respondidas`}</span>
+            <button key={n.id} onClick={() => setPick(n.id)} aria-label={`Ver a prova de ${n.name}`} className="group relative text-center transition hover:-translate-y-0.5">
+              {ev && <span className="kv-pop absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-stone-950">{caught ? "pego colando!" : "colando…"}</span>}
+              <span className={`mx-auto block w-fit ${out ? "opacity-20 grayscale" : busy ? "kv-bob" : ""}`} style={{ animationDelay: `${-(i % 7) * 0.17}s` }}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={44} /></span>
+              <span className={`relative -mt-2 block rounded-t-md border-t-4 px-1 pb-1.5 pt-2.5 shadow-md ${ev ? "border-amber-400 bg-[#8a5a24]" : "border-[#c89b63] bg-[#8f6539] group-hover:bg-[#a17443]"}`}>
+                <i className="absolute left-1/2 top-[-9px] h-2.5 w-8 -translate-x-1/2 -skew-x-12 bg-stone-50 shadow" />{busy && <i className="kv-write absolute left-1/2 top-[-17px] h-3.5 w-[2.5px] bg-stone-900" />}
+                <b className="block truncate text-[11px] text-white">{n.name}</b><span className="block truncate text-[9px] text-amber-100/70">{n.vname}</span>
+                <span className={`block text-[10px] font-semibold ${out ? "text-red-200" : "text-amber-50"}`}>{out ? (n.note?.startsWith("desist") ? "desistiu" : "reprovado") : over ? `nota ${Math.round(n.p1)}` : `${answered(n, q)}/${q}`}</span></span>
             </button>);
         })}
       </div>
+      {sheet && <ExamPaper x={x} n={sheet} clan={clan} clock={clock} onClose={() => setPick(null)} open={(n) => { setPick(null); open(n); }} />}
     </div>
   );
 }
+// a carteira de perto: a folha vai sendo preenchida
+function ExamPaper({ x, n, clan, clock, onClose, open }: LiveProps & { n: ExamNinja; onClose: () => void }) {
+  const { q, over } = testAt(x, clock), done = answered(n, q), ev = evOf(x, n, clock), out = n.out_phase === 1, calm = n.intel >= 70 ? "Responde com segurança." : n.intel >= 45 ? "Franze a testa, mas segue escrevendo." : "Sua frio e olha para os lados.";
+  useEffect(() => { if (!over && !out) sfx.pencil(); }, [done, over, out]);
+  return (
+    <Modal open wide onClose={onClose} title={`A prova de ${n.name}`}>
+      <div className="grid gap-4 rounded-xl p-4 sm:grid-cols-[170px_minmax(0,1fr)]" style={{ background: "repeating-linear-gradient(90deg,#8f6539 0 46px,#845b32 46px 48px)" }}>
+        <div className="flex items-center gap-3 sm:flex-col sm:text-center"><span className={over || out ? "" : "kv-bob"}><Face n={n} clan={clan} size={104} onClick={() => open(n)} /></span><div className="text-sm text-amber-50"><b>{n.name}</b><div className="text-xs text-amber-100/80">{n.vname} · INT {n.intel}</div>
+          <p className="mt-2 rounded-lg bg-black/45 px-2 py-1 text-xs italic">{out ? `“${n.note === "desistiu na 10ª pergunta" ? "Eu… não consigo. Desisto." : "Fui pego. Acabou."}”` : ev ? ev : over ? "Entregou a prova." : q >= 10 ? "“Se eu errar, nunca mais viro Chunin…”" : calm}</p></div></div>
+        <div className="relative -rotate-1 rounded bg-[#fdf8e7] p-4 text-stone-800 shadow-xl">
+          <div className="mb-2 flex items-end justify-between border-b-2 border-stone-800 pb-1"><b className="font-ninja">Exame Chunin</b><span className="text-xs">Nome: <u>{n.name}</u></span></div>
+          <ol className="space-y-1 text-[13px]">{LINES.map((l, i) => { const w = i < done, writing = !over && !out && i === done && i < q; return <li key={l} className={`flex items-center gap-2 ${i < q ? "" : "opacity-30"}`}><span className="w-5 text-right font-bold">{i + 1}.</span><span className="min-w-0 flex-1 truncate">{l}</span>
+            <span className="relative w-28 shrink-0 border-b border-dotted border-stone-500 text-right font-serif italic text-blue-900">{w ? ["～〜∽〜～", "⌒∿∿⌒", "∾〜⌇〜"][(i + n.id) % 3] : writing ? <i className="kv-write inline-block h-4 w-[3px] bg-stone-800" /> : i < q ? "?" : ""}</span></li>; })}</ol>
+          {(over || out) && <div className={`kv-reveal absolute bottom-6 right-6 rotate-[-14deg] rounded border-4 px-3 py-1 text-2xl font-black ${out ? "border-red-600 text-red-600" : "border-emerald-700 text-emerald-700"}`}>{out ? "失格 FORA" : `${Math.round(n.p1)}`}</div>}
+        </div>
+      </div>
+      <button className="btn-ghost btn-sm mt-3" onClick={() => open(n)}>Ver a ficha completa</button>
+    </Modal>);
+}
 
 // ───────── 2ª fase: Área 44 ─────────
-const TREES = Array.from({ length: 90 }, (_, i) => { const a = i * 2.399, r = 47 * Math.sqrt((i + 0.5) / 90); return [50 + r * Math.cos(a), 50 + r * Math.sin(a), 2 + ((i * 7) % 5) * 0.45]; }).filter(([x, y]) => Math.hypot(x - 50, y - 50) > 9);
+const rnd = (n: number) => { const z = Math.sin(n * 127.1 + 11.7) * 43758.5453; return z - Math.floor(z); };
+const WOOD = Array.from({ length: 210 }, (_, i) => { const a = rnd(i) * 6.283, r = Math.sqrt(rnd(i + 500)) * 1.04; return [500 + Math.cos(a) * 478 * r, 352 + Math.sin(a) * 232 * r, i % 4]; }).sort((a, b) => a[1] - b[1]);
+const MOVES = ["Chuva de shurikens", "Armadilha de fios", "Kunai com papel-bomba", "Bola de Fogo", "Clones das Sombras", "Lâmina de Vento", "Genjutsu", "Ataque pelas costas", "Punho de Pedra", "Chute giratório", "Dragão de Água", "Substituição e contra-ataque"];
+// golpes do combate na mata: iguais para todo mundo que assiste; o resultado só aparece quando o servidor revela
+export function forestHits(t: ForestTeam, secs: number, n: number): Hit[] {
+  const k = Math.min(t.k, t.vs ?? 99) * 31 + (t.vs ?? 7), out: Hit[] = []; let a = 100, b = 100;
+  for (let i = 0; i < n; i++) { const side = rnd(k + i * 3) < 0.5 ? 1 : 2, d = Math.max(2, Math.round((130 / n) * (0.6 + rnd(k + i * 7) * 0.8))); if (side === 1) b = Math.max(14, b - d); else a = Math.max(14, a - d); out.push([Math.round(((i + 0.6) / n) * secs * 10) / 10, side, d, a, b, MOVES[Math.floor(rnd(k + i * 11) * MOVES.length)]]); }
+  return out;
+}
+const membersOf = (x: Exam, k: number) => x.ninjas.filter((n) => n.team_key === k && (n.out_phase === null || n.out_phase >= 2));
+const WALKS = ["pula de galho em galho, sem fazer barulho.", "encontra pegadas frescas na lama.", "arma uma cilada com fios de aço.", "ouve um rugido e se esconde nas raízes.", "divide a última barra de ração.", "atravessa o rio por cima da água.", "fareja o ar: alguém esteve aqui.", "monta guarda enquanto os outros descansam.", "desvia de uma centopeia gigante."];
+export function ForestInside({ x, t, clan, clock, open, onClose }: LiveProps & { t: ForestTeam; onClose: () => void }) {
+  const foe = t.vs !== null ? x.forest.find((f) => f.k === t.vs) ?? null : null, flip = !!foe && t.k > foe.k, A = membersOf(x, flip ? foe!.k : t.k), B = foe ? membersOf(x, flip ? t.k : foe.k) : [], s = ms(t.s), e = ms(t.e);
+  const past = t.won !== undefined && clock > e + 6000, [from, setFrom] = useState(past ? clock : 0), len = 24;
+  const rt = from ? (clock - from) / 1000 : 0, replay = from > 0, secs = replay ? len : (e - s) / 1000, h = useMemo(() => forestHits(t, secs, replay ? 9 : Math.max(8, Math.min(60, Math.round(secs / 7)))), [t.k, t.vs, secs, replay]); // eslint-disable-line
+  const now = replay ? rt : (clock - s) / 1000, fighting = replay || (clock >= s && (clock < e + 6000 || t.won === undefined));
+  const firstWon = flip ? foe!.won : t.won, win: 0 | 1 | 2 | null = t.won === undefined ? null : foe ? (firstWon ? 1 : 2) : t.won ? 1 : 2;
+  const me = membersOf(x, t.k), who = me[Math.floor(clock / 9000) % Math.max(1, me.length)], hot = h.filter((z) => z[0] <= now).pop();
+  const base = replay ? from : s, cues = useMemo<Cue[]>(() => (fighting ? h.map((z) => ({ at: base + z[0] * 1000, play: () => sfxMove(z[5]) })) : []), [h, base, fighting]);
+  useCues(cues, clock);
+  return (
+    <Modal open wide onClose={onClose} title={fighting && foe ? `${A[0]?.team} × ${B[0]?.team}` : me[0]?.team ?? "Floresta da Morte"}>
+      <FightScene place="mata" a={(fighting ? A : me).map((n) => fighter(n, x))} b={(fighting ? B : []).map((n) => fighter(n, x))} beast={fighting && !foe ? "Feras gigantes" : undefined} h={fighting ? h : []} t={now} win={fighting ? win : null} end={secs} clanOf={clan} onPick={(f) => { const n = x.ninjas.find((z) => fighter(z, x).id === f.id); if (n) open(n); }}
+        quiet={fighting ? undefined : clock < s ? `${who?.name} ${WALKS[Math.floor(rnd(Math.floor(clock / 9000) + t.k) * WALKS.length)]}` : t.tower && clock >= ms(t.tower) ? "A equipe chegou à torre com os dois pergaminhos." : t.tower ? "Os pergaminhos estão na mochila. Agora é correr até a torre." : "Sem pergaminho, a equipe procura outra chance."} />
+      {fighting ? <><Names l={A} r={B} x={x} />
+        <p className="mt-2 min-h-5 text-sm">{win !== null && now >= secs ? <b className="text-amber-200">{win === 1 ? `${A[0]?.team} (${A[0]?.vname}) venceu e ficou com os pergaminhos.` : foe ? `${B[0]?.team} (${B[0]?.vname}) venceu e ficou com os pergaminhos.` : "As feras encurralaram a equipe."}</b> : hot ? <><b>{hot[1] === 1 ? A[Math.round(hot[0]) % Math.max(1, A.length)]?.name : B[Math.round(hot[0]) % Math.max(1, B.length)]?.name ?? "As feras"}</b>: {hot[5]}! <span className="text-red-300">−{hot[2]}</span></> : "As equipes se estudam entre as árvores…"}</p></> : null}
+      {past && <button className="btn-ghost btn-sm mt-3" onClick={() => setFrom(clock)}>Ver a luta de novo</button>}
+    </Modal>);
+}
 function Forest({ x, clan, clock, open }: LiveProps) {
-  const s = ms(x.times[1]), len = x.mins[1] * 60000, teams = x.forest;
+  const [pick, setPick] = useState<number | null>(null), s = ms(x.times[1]), len = x.mins[1] * 60000, teams = x.forest;
   const pos = (t: ForestTeam, i: number): [number, number, string] => {
     const g = (i / teams.length) * Math.PI * 2 - Math.PI / 2, gate = [50 + 45 * Math.cos(g), 50 + 45 * Math.sin(g)], side = t.k < (t.vs ?? 0) ? -1 : 1;
-    const meet = [t.x * 100 + side * 4.5, t.y * 100], a = ms(t.s), b = ms(t.e), mix = (p: number[], q: number[], f: number) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+    const meet = [t.x * 100 + side * 5, t.y * 100], a = ms(t.s), b = ms(t.e), mix = (p: number[], q: number[], f: number) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
     const wob = (k: number) => [Math.sin(clock / 9000 + t.k * k) * 2.2, Math.cos(clock / 7000 + t.k * k) * 2.2];
-    if (clock < a) { const f = Math.max(0, (clock - s) / (a - s)), p = mix(gate, meet, f), w = wob(2); const m = Math.sin(f * Math.PI); return [p[0] + w[0] * m * 2, p[1] + w[1] * m * 2, "avançando na mata"]; }
+    if (clock < a) { const f = Math.max(0, (clock - s) / (a - s)), p = mix(gate, meet, f), w = wob(2), m = Math.sin(f * Math.PI); return [p[0] + w[0] * m * 2, p[1] + w[1] * m * 2, "avançando na mata"]; }
     if (clock < b || t.won === undefined) return [meet[0], meet[1], "em combate"];
-    const spot = [50 + 5 * Math.cos(g), 50 + 5 * Math.sin(g)];
+    const spot = [50 + 7 * Math.cos(g), 57 + 6 * Math.sin(g)];
     if (t.tower) { const e = ms(t.tower), from = t.won ? b : e - len * 0.05, f = Math.max(0, Math.min(1, (clock - from) / (e - from))), p = mix(meet, spot, f); return [p[0], p[1], f >= 1 ? "na torre" : t.won ? "indo para a torre" : "virou o jogo! indo para a torre"]; }
     const w = wob(3); return [meet[0] + side * 5 + w[0], meet[1] + 4 + w[1], clock > s + len * 0.95 ? "eliminada" : "sem pergaminho"];
   };
-  const live = teams.map((t, i) => ({ t, m: x.ninjas.filter((n) => n.team_key === t.k && (n.out_phase === null || n.out_phase >= 2)), p: pos(t, i) }));
+  const live = teams.map((t, i) => ({ t, m: membersOf(x, t.k), p: pos(t, i) })), day = Math.max(1, Math.min(5, Math.ceil(((clock - s) / len) * 5))), night = Math.floor(((clock - s) / len) * 10) % 2 === 1;
+  const Y = (y: number) => 57 + (y - 50) * 0.76, clear = teams.map((t) => [t.x * 1000, Y(t.y * 100) * 6.2]);
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_230px]">
-      <div className="relative mx-auto aspect-square w-full max-w-[620px] overflow-hidden rounded-xl border-4 border-[#3b2a17] bg-[#10261a]">
-        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
-          <circle cx="50" cy="50" r="47" fill="#17382a" stroke="#6b5130" strokeWidth="1" strokeDasharray="2 1.2" />
-          <path d="M8 30 C30 38 36 62 58 66 S84 82 92 72" fill="none" stroke="#2b6f8a" strokeWidth="2.6" opacity=".8" />
-          {TREES.map(([a, b, r], i) => <circle key={i} cx={a} cy={b} r={r} fill={i % 3 ? "#1f5a3a" : "#2a6b43"} opacity=".75" />)}
-          <circle cx="50" cy="50" r="7.5" fill="#2b2118" opacity=".85" />
-          <path d="M46 53 h8 l-1-4 h-6z M47 49 h6 l-1-3.4 h-4z M48.3 45.6 h3.4 l-1.7-3z" fill="#b45309" stroke="#fde68a" strokeWidth=".3" />
-          {live.filter((l) => l.p[2] === "em combate").map(({ t }) => <g key={t.k} className="kv-hit"><path transform={`translate(${t.x * 100} ${t.y * 100})`} d="M0-5 1.4-1.4 5 0 1.4 1.4 0 5-1.4 1.4-5 0-1.4-1.4z" fill="#fbbf24" /></g>)}
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_230px]">
+      <div className="overflow-x-auto rounded-xl border-4 border-[#2b2016]"><div className="relative min-w-[640px]">
+        <svg viewBox="0 0 1000 620" className="block w-full">
+          <defs><linearGradient id="fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={night ? "#070d1c" : "#203a3a"} /><stop offset="1" stopColor={night ? "#142a33" : "#5c7a5a"} /></linearGradient><radialGradient id="fg" cx=".5" cy=".5" r=".6"><stop offset="0" stopColor="#25523a" /><stop offset="1" stopColor="#0d2219" /></radialGradient><radialGradient id="fw"><stop offset="0" stopColor="#fb923c" stopOpacity=".75" /><stop offset="1" stopColor="#fb923c" stopOpacity="0" /></radialGradient></defs>
+          <rect width="1000" height="620" fill="url(#fs)" />{night ? <circle cx="835" cy="58" r="26" fill="#fef3c7" /> : <circle cx="835" cy="66" r="24" fill="#fde68a" opacity=".6" />}
+          <path d="M0 170 L110 80 L220 150 L340 60 L470 140 L620 50 L760 140 L880 70 L1000 150 V260 H0Z" fill={night ? "#0c1a22" : "#35544a"} />
+          <ellipse cx="500" cy="352" rx="498" ry="250" fill="url(#fg)" stroke="#6b5130" strokeWidth="5" strokeDasharray="14 7" />
+          <path d="M30 250 C230 280 300 400 520 410 S840 470 960 420" fill="none" stroke="#2f7d9a" strokeWidth="20" opacity=".85" /><path d="M30 246 C230 276 300 396 520 406 S840 466 960 416" fill="none" stroke="#a5e3f5" strokeWidth="2.5" opacity=".5" className="kv-dash" strokeDasharray="16 22" />
+          {clear.map(([a, b], i) => <ellipse key={i} cx={a} cy={b + 10} rx="62" ry="24" fill="#3f5a2e" opacity=".85" />)}
+          {live.filter((l) => l.p[2] === "em combate").map(({ t }) => <circle key={t.k} cx={t.x * 1000} cy={Y(t.y * 100) * 6.2} r="75" fill="url(#fw)" className="kv-pulse" />)}
+          {/* torre central */}
+          <g transform="translate(500 372)"><ellipse cy="6" rx="74" ry="18" fill="#0b1710" /><path d="M-58 4 L-50 -46 H50 L58 4Z" fill="#8a7657" stroke="#241a0f" strokeWidth="2" /><path d="M-70 -44 Q0 -66 70 -44 L48 -62 H-48Z" fill="#7f1d1d" stroke="#240808" /><path d="M-38 -60 L-32 -98 H32 L38 -60Z" fill="#9c8662" stroke="#241a0f" strokeWidth="2" /><path d="M-50 -96 Q0 -118 50 -96 L30 -116 H-30Z" fill="#7f1d1d" stroke="#240808" /><path d="M-20 -114 L-15 -146 H15 L20 -114Z" fill="#a8916b" stroke="#241a0f" strokeWidth="2" /><path d="M-34 -143 L0 -178 L34 -143Z" fill="#991b1b" stroke="#240808" /><path d="M-11 4 V-24 Q0 -34 11 -24 V4Z" fill="#1c1208" />{[-32, 32].map((q) => <rect key={q} x={q - 5} y="-34" width="10" height="13" fill="#fde047" />)}{[-15, 15].map((q) => <rect key={q} x={q - 4} y="-86" width="8" height="11" fill="#fde047" />)}</g>
+          {WOOD.filter(([a, b]) => !(Math.hypot(a - 500, (b - 345) * 1.2) < 92) && !clear.some(([p, q]) => Math.hypot(a - p, (b - q) * 1.7) < 64)).map(([a, b, k], i) => { const z = 0.62 + ((b - 120) / 470) * 0.75, c = night ? ["#123527", "#17402f", "#0e2b20", "#1b4a35"][k] : ["#1f5a3a", "#2a6b43", "#184a30", "#357a4c"][k]; return <g key={i} transform={`translate(${a} ${b}) scale(${z})`}>{k % 2 ? <><rect x="-3" y="-16" width="6" height="16" fill="#2b1c10" /><path d="M0 -76 L15 -46 H8 L20 -26 H11 L25 -8 H-25 L-11 -26 H-20 L-8 -46 H-15Z" fill={c} /></> : <><path d="M-5 0 L-3 -34 H4 L7 0Z" fill="#33220f" /><circle cy="-46" r="20" fill={c} /><circle cx="-14" cy="-35" r="13" fill={c} /><circle cx="14" cy="-36" r="14" fill={c} /><circle cx="-5" cy="-53" r="9" fill="rgba(255,255,255,.07)" /></>}</g>; })}
+          {[210, 330, 470].map((y, i) => <ellipse key={y} className="kv-mist" style={{ animationDelay: `${-i * 9}s` }} cx={300 + i * 210} cy={y} rx="330" ry="26" fill="#cfe8dd" opacity={night ? 0.1 : 0.14} />)}
         </svg>
-        {live.map(({ t, m, p }) => (
-          <div key={t.k} className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 transition-all duration-1000 ease-linear ${p[2] === "eliminada" ? "opacity-40 grayscale" : ""}`} style={{ left: `${p[0]}%`, top: `${p[1]}%` }}>
-            <div className={`flex -space-x-2 ${p[2] === "em combate" ? (t.k < (t.vs ?? 0) ? "kv-clash" : "kv-clash-r") : p[2] === "na torre" || p[2] === "eliminada" ? "" : "kv-hop"}`}>{m.map((n) => <Face key={n.id} n={n} clan={clan} size={24} onClick={() => open(n)} />)}</div>
-            <div className="mx-auto mt-0.5 w-fit max-w-[92px] truncate rounded bg-black/70 px-1 text-center text-[8px] text-stone-200">{m[0]?.team} · {m[0]?.vname}</div>
-          </div>))}
-      </div>
+        <span className="absolute left-3 top-2 rounded bg-black/60 px-2 py-0.5 text-xs font-bold text-stone-100">{night ? "Noite" : "Dia"} {day} de 5</span>
+        {live.map(({ t, m, p }) => { const fight = p[2] === "em combate"; return (
+          <button key={t.k} onClick={() => setPick(t.k)} aria-label={`Ver de perto ${m[0]?.team} de ${m[0]?.vname}`} className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-1000 ease-linear hover:z-30 hover:brightness-125 ${p[2] === "eliminada" ? "opacity-40 grayscale" : ""}`} style={{ left: `${p[0]}%`, top: `${Y(p[1])}%`, zIndex: 10 + Math.round(p[1] / 8) }}>
+            {fight && <span className="kv-pulse absolute -top-4 left-1/2 -translate-x-1/2 text-amber-300"><Icon name="sword" size={16} /></span>}
+            <span className={`flex justify-center -space-x-2 drop-shadow-[0_3px_3px_#000] ${fight ? (t.k < (t.vs ?? 0) ? "kv-clash" : "kv-clash-r") : p[2] === "na torre" || p[2] === "eliminada" ? "" : "kv-hop"}`}>{m.map((n) => <span key={n.id} className={n.fate === "morto" ? "grayscale" : ""}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={28} /></span>)}</span>
+            <span className={`mx-auto mt-0.5 block w-fit max-w-[110px] truncate rounded px-1 text-center text-[9px] font-semibold text-white ${fight ? "bg-red-800/90" : "bg-black/75"}`}>{m[0]?.team} · {m[0]?.vname}</span>
+          </button>); })}
+      </div></div>
       <div className="max-h-[560px] space-y-1.5 overflow-y-auto">
-        {live.map(({ t, m, p }) => <div key={t.k} className="rounded-lg border border-stone-800 bg-stone-950/60 p-2 text-xs">
-          <div className="flex items-center justify-between gap-2"><b className="truncate">{m[0]?.team}</b><span className={`shrink-0 text-[10px] ${p[2] === "na torre" ? "text-emerald-300" : p[2] === "em combate" ? "text-red-300" : p[2] === "eliminada" ? "text-stone-500" : "text-amber-200"}`}>{p[2]}</span></div>
-          <div className="truncate text-[10px] text-stone-500">{m[0]?.vname}{m[0]?.village_id && x.players[m[0].village_id] ? ` · ${x.players[m[0].village_id].player}` : ""}</div>
-          <div className="mt-1 flex gap-1.5">{m.map((n) => <span key={n.id} className="relative"><Face n={n} clan={clan} size={28} onClick={() => open(n)} />{n.fate && <span className={`absolute -top-1 -right-1 text-[10px] font-black ${n.fate === "morto" ? "text-red-500" : "text-amber-400"}`}>{n.fate === "morto" ? "†" : "+"}</span>}</span>)}</div></div>)}
+        <p className="text-[11px] text-stone-500">Toque em uma equipe para ver de perto o que ela está vivendo.</p>
+        {live.map(({ t, m, p }) => <button key={t.k} onClick={() => setPick(t.k)} className="block w-full rounded-lg border border-stone-800 bg-stone-950/60 p-2 text-left text-xs hover:border-emerald-800">
+          <span className="flex items-center justify-between gap-2"><b className="truncate">{m[0]?.team}</b><span className={`shrink-0 text-[10px] ${p[2] === "na torre" ? "text-emerald-300" : p[2] === "em combate" ? "text-red-300" : p[2] === "eliminada" ? "text-stone-500" : "text-amber-200"}`}>{p[2]}</span></span>
+          <span className="block truncate text-[10px] text-stone-500">{m[0]?.vname} · {m.map((n) => n.name + (n.fate === "morto" ? " †" : "")).join(", ")}</span></button>)}
       </div>
+      {pick !== null && teams.some((t) => t.k === pick) && <ForestInside x={x} t={teams.find((t) => t.k === pick)!} clan={clan} clock={clock} onClose={() => setPick(null)} open={(n) => { setPick(null); open(n); }} />}
     </div>
   );
 }
@@ -168,9 +261,9 @@ function Arena({ x, clan, clock, open, watch }: LiveProps & { watch: (d: Duel) =
   const list = x.duels.filter((d) => d.p === x.live), run = list.filter((d) => ms(d.s) <= clock && clock < ms(d.e) + 6000), next = list.filter((d) => ms(d.s) > clock), past = list.filter((d) => clock >= ms(d.e) + 6000).reverse();
   return (
     <div className="space-y-3">
-      {run.length > 0 ? run.map((d) => <DuelView key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} big />) : next[0] ? <DuelView d={next[0]} x={x} clan={clan} clock={clock} open={open} big /> : <p className="py-6 text-center text-sm text-stone-400">As lutas desta fase terminaram. Aguardando o anúncio dos juízes…</p>}
-      <div className="grid gap-3 md:grid-cols-2">
-        <div><h3 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-500">Próximas lutas</h3>{(run.length ? next : next.slice(1)).length === 0 ? <p className="text-xs text-stone-500">{x.live === 4 && next.length === 0 && run.length ? "Os próximos confrontos saem no fim desta rodada." : "Nenhuma."}</p> : <div className="space-y-2">{(run.length ? next : next.slice(1)).slice(0, 6).map((d) => <DuelView key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div>}</div>
+      {run.length > 0 ? <div className={run.length > 1 ? "grid gap-3 lg:grid-cols-2" : "mx-auto max-w-4xl"}>{run.map((d) => <DuelArena key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div> : next[0] ? <div className="mx-auto max-w-4xl"><DuelArena d={next[0]} x={x} clan={clan} clock={clock} open={open} /></div> : <p className="py-6 text-center text-sm text-stone-400">As lutas desta fase terminaram. Aguardando o anúncio dos juízes…</p>}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+        <div className="min-w-0"><h3 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-500">Próximas lutas</h3>{(run.length ? next : next.slice(1)).length === 0 ? <p className="text-xs text-stone-500">{x.live === 4 && next.length === 0 && run.length ? "Os próximos confrontos saem no fim desta rodada." : "Nenhuma."}</p> : <div className="space-y-2">{(run.length ? next : next.slice(1)).slice(0, 6).map((d) => <DuelView key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div>}</div>
         <div><h3 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-500">Já lutaram</h3>{past.length === 0 ? <p className="text-xs text-stone-500">Ninguém ainda.</p> : <div className="space-y-1">{past.map((d) => <DuelLine key={d.i} d={d} x={x} onClick={() => watch(d)} />)}</div>}</div>
       </div>
     </div>
@@ -183,7 +276,14 @@ export function DuelLine({ d, x, onClick }: { d: Duel; x: Exam; onClick: () => v
 }
 
 type LiveProps = { x: Exam; clan: ClanOf; clock: number; open: (n: ExamNinja) => void };
+const ambient = (live: number | null) => (live === 1 ? sfx.pencil() : live === 2 ? (Math.random() < 0.3 ? sfx.owl() : sfx.leaves()) : undefined);
 export function ExamStage({ x, clan, clock, open, watch }: LiveProps & { watch: (d: Duel) => void }) {
+  const cues = useMemo<Cue[]>(() => !x.live ? [] : [
+    ...x.log.filter((l) => l.p === x.live && l.at).map((l) => ({ at: ms(l.at!), play: l.k === "morte" || l.k === "morto" ? sfx.death : x.live === 1 ? sfx.gasp : /torre/.test(l.t) ? sfx.ok : /encontraram|deu de cara/.test(l.t) ? sfx.kunai : () => {} })),
+    ...x.duels.filter((d) => d.p === x.live).flatMap((d) => [{ at: ms(d.s), play: sfx.gong }, ...d.h.map((h) => ({ at: ms(d.s) + h[0] * 1000, play: () => sfxMove(h[5]) })), { at: ms(d.e), play: sfx.win }])], [x]);
+  useCues(cues, clock);
+  const beat = Math.floor(clock / 8000), live = x.live;
+  useEffect(() => { if (live && document.visibilityState === "visible") ambient(live); }, [beat, live]);
   if (!x.live) return null;
   const i = x.live - 1, end = ms(x.times[i]) + x.mins[i] * 60000, log = x.log.filter((l) => l.p === x.live && l.at && ms(l.at) <= clock).slice(-40).reverse();
   return (
@@ -198,11 +298,14 @@ export function ExamStage({ x, clan, clock, open, watch }: LiveProps & { watch: 
   );
 }
 
-// replay de uma luta já encerrada, em cerca de 20 segundos
+// replay de uma luta já encerrada, em cerca de 24 segundos
 export function DuelReplay({ d, x, clan, now, onClose, open }: { d: Duel | null; x: Exam; clan: ClanOf; now: number; onClose: () => void; open: (n: ExamNinja) => void }) {
-  const [t0, setT0] = useState<[number, number]>([-1, 0]);
-  if (!d) return null;
-  if (t0[0] !== d.i) setT0([d.i, now]);
-  const len = ms(d.e) - ms(d.s), clock = t0[0] === d.i ? ms(d.s) + (now - t0[1]) * Math.max(1, len / 20000) : ms(d.s);
-  return <Modal open onClose={() => { setT0([-1, 0]); onClose(); }} title="Replay da luta"><DuelView d={d} x={x} clan={clan} clock={clock} open={open} big /><button className="btn-ghost btn-sm mt-3 w-full" onClick={() => setT0([d.i, now])}>Ver de novo</button></Modal>;
+  return d ? <Replay key={d.i} {...{ d, x, clan, now, onClose, open }} /> : null;
+}
+function Replay({ d, x, clan, now, onClose, open }: { d: Duel; x: Exam; clan: ClanOf; now: number; onClose: () => void; open: (n: ExamNinja) => void }) {
+  const [from, setFrom] = useState(now), len = 24;
+  const r = useMemo<Duel>(() => { const k = len / Math.max(1, (ms(d.e) - ms(d.s)) / 1000); return { ...d, s: new Date(from).toISOString(), e: new Date(from + len * 1000).toISOString(), h: d.h.map((h) => [h[0] * k, h[1], h[2], h[3], h[4], h[5]]) }; }, [d, from]);
+  const cues = useMemo<Cue[]>(() => [{ at: from + 400, play: sfx.gong }, ...r.h.map((h) => ({ at: from + h[0] * 1000, play: () => sfxMove(h[5]) })), { at: from + len * 1000, play: sfx.win }], [r, from]);
+  useCues(cues, now);
+  return <Modal open wide onClose={onClose} title="Replay da luta"><DuelArena d={r} x={x} clan={clan} clock={now} open={open} /><button className="btn-ghost btn-sm mt-3 w-full" onClick={() => setFrom(now)}>Ver de novo</button></Modal>;
 }

@@ -5,7 +5,7 @@ import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Tabs, Avatar } from "@/components/ui";
-import { DuelLine, DuelReplay, ExamNinjaCard, ExamStage, Face, type ClanOf, type Duel, type Exam, type ExamNinja } from "@/components/ExamLive";
+import { DuelLine, DuelReplay, ForestInside, ExamNinjaCard, ExamStage, Face, type ClanOf, type Duel, type Exam, type ExamNinja } from "@/components/ExamLive";
 import { until, rankName } from "@/lib/kv";
 
 type N = ExamNinja;
@@ -31,6 +31,7 @@ export default function Exame() {
   const clock = now + skew;
   const [who, setWho] = useState<{ x: Exam; n: N } | null>(null);
   const [duel, setDuel] = useState<{ x: Exam; d: Duel } | null>(null);
+  const [wood, setWood] = useState<{ x: Exam; k: number } | null>(null);
   const cur = data?.current, near = cur ? cur.live !== null || cur.times.some((t, i) => i === cur.phase && new Date(t).getTime() - clock < 15000) : false;
   useEffect(() => setEvery(near ? 5000 : 0), [near]);
   const [sel, setSel] = useState<number[] | null>(null);
@@ -99,8 +100,9 @@ export default function Exame() {
 
       {(e.phase > 0 || e.live || data.last) && <>
         {(e.phase > 0 || e.live) && data.last && <Tabs value={tab} onChange={setTab} items={[["atual", "Exame de agora"], ["ultimo", "Exame anterior"]]} />}
-        <Board key={board!.id} x={board!} me={data.me} clan={clan} open={(n) => setWho({ x: board!, n })} watch={(d) => setDuel({ x: board!, d })} />
+        <Board key={board!.id} x={board!} me={data.me} clan={clan} open={(n) => setWho({ x: board!, n })} watch={(d) => setDuel({ x: board!, d })} forest={(k) => setWood({ x: board!, k })} />
       </>}
+      {wood && <ForestInside x={fresh(wood.x)} t={fresh(wood.x).forest.find((f) => f.k === wood.k)!} clan={clan} clock={clock} onClose={() => setWood(null)} open={(n) => { setWood(null); setWho({ x: wood.x, n }); }} />}
       {duel && <DuelReplay d={duel.d} x={fresh(duel.x)} clan={clan} now={now} onClose={() => setDuel(null)} open={(n) => { setDuel(null); setWho({ x: duel.x, n }); }} />}
       {card && <ExamNinjaCard x={card.x} n={card.n} clan={clan} onClose={() => setWho(null)} onDuel={(d) => { setWho(null); if (d.w !== undefined) setDuel({ x: card.x, d }); }} />}
       {e.phase === 0 && !e.live && !data.last && <p className="panel text-sm text-stone-500">Nenhum exame encerrado ainda. O ranking completo aparece aqui depois da prova escrita.</p>}
@@ -108,7 +110,7 @@ export default function Exame() {
   );
 }
 
-function Board({ x, me, clan, open, watch }: { x: Exam; me: string; clan: ClanOf; open: (n: N) => void; watch: (d: Duel) => void }) {
+function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => void; x: Exam; me: string; clan: ClanOf; open: (n: N) => void; watch: (d: Duel) => void }) {
   const [sort, setSort] = useState<"total" | "p1" | "p2" | "p3" | "p4">("total");
   const [mine, setMine] = useState(false);
   const [ph, setPh] = useState(Math.min(4, Math.max(1, x.live ?? x.phase)));
@@ -152,6 +154,7 @@ function Board({ x, me, clan, open, watch }: { x: Exam; me: string; clan: ClanOf
             {log.map((l, i) => <li key={i} className={l.k === "morto" || l.k === "morte" ? "text-red-300" : "text-stone-300"}>{l.r && (i === 0 || log[i - 1].r !== l.r) && <div className="mb-0.5 mt-2 text-[11px] font-bold uppercase text-stone-500">{l.r}</div>}{l.t}</li>)}
             {!log.length && <li className="text-stone-500">Nada de especial nesta fase.</li>}
           </ul>
+          {ph === 2 && x.forest.some((f) => f.won !== undefined) && <div className="mt-3 space-y-1"><h3 className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Rever os combates na mata</h3>{x.forest.filter((f) => f.won !== undefined && (f.vs === null || f.k < f.vs)).map((f) => { const nm = (k: number) => { const n = x.ninjas.find((z) => z.team_key === k); return `${n?.team} (${n?.vname})`; }; return <button key={f.k} onClick={() => forest(f.k)} className="flex w-full items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1.5 text-left text-xs hover:bg-stone-900"><span className="min-w-0 flex-1">{nm(f.k)} × {f.vs === null ? "feras gigantes" : nm(f.vs)}</span><Icon name="aovivo" size={13} /></button>; })}</div>}
           {x.duels.some((d) => d.p === ph && d.w !== undefined) && <div className="mt-3 space-y-1"><h3 className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Rever as lutas</h3>{x.duels.filter((d) => d.p === ph && d.w !== undefined).map((d) => <DuelLine key={d.i} d={d} x={x} onClick={() => watch(d)} />)}</div>}
         </div>
       </div>

@@ -176,11 +176,11 @@ export function ResidentRow({ r, clan, onClick, right, now, emotion, thought }: 
   );
 }
 
-export function Modal({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string }) {
+export function Modal({ open, onClose, children, title, wide }: { wide?: boolean; open: boolean; onClose: () => void; children: React.ReactNode; title?: string }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/70 p-0 backdrop-blur-sm md:place-items-center md:p-4" onClick={onClose}>
-      <div className="kv-pop max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-stone-700 bg-stone-950 p-4 md:max-w-xl md:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className={`kv-pop max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-stone-700 bg-stone-950 p-4 md:rounded-2xl ${wide ? "md:max-w-4xl" : "md:max-w-xl"}`} onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
           <button onClick={onClose} className="rounded-lg px-2 text-2xl leading-none text-stone-500 hover:text-stone-200">×</button>

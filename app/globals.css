@@ -107,3 +107,29 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @keyframes kv-dash-l { 0%,100% { transform: none } 45% { transform: translateX(-46px) scale(1.12) rotate(-6deg) } }
 .kv-dash-r { animation: kv-dash-r .7s ease-in-out; } .kv-dash-l { animation: kv-dash-l .7s ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .kv-shake, .kv-leap, .kv-dash-r, .kv-dash-l { animation: none !important; } }
+/* cena de luta */
+@keyframes kv-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+.kv-bob { animation: kv-bob 1.1s ease-in-out infinite; transform-box: fill-box; }
+@keyframes kv-ko { to { transform: rotate(82deg) translate(12%, 8%); filter: grayscale(.8) brightness(.7) } }
+.kv-ko { animation: kv-ko .7s ease-in forwards; transform-origin: bottom center; }
+@keyframes kv-shot-r { 0% { left: 20%; opacity: 0; transform: scale(.4) } 15% { opacity: 1 } 65% { left: 66%; opacity: 1; transform: scale(1.1) } 100% { left: 70%; opacity: 0; transform: scale(2) } }
+.kv-shot-r { animation: kv-shot-r .85s ease-in both; }
+@keyframes kv-shot-l { 0% { left: 60%; opacity: 0; transform: scaleX(-1) scale(.4) } 15% { opacity: 1 } 65% { left: 14%; opacity: 1; transform: scaleX(-1) scale(1.1) } 100% { left: 10%; opacity: 0; transform: scaleX(-1) scale(2) } }
+.kv-shot-l { animation: kv-shot-l .85s ease-in both; }
+@keyframes kv-burst { 0% { opacity: 0; transform: scale(.2) rotate(-30deg) } 30% { opacity: 1; transform: scale(1.3) } 100% { opacity: 0; transform: scale(1.8) rotate(20deg) } }
+.kv-burst { animation: kv-burst .9s ease-out .1s both; }
+.kv-shuri { animation: kv-spin .35s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes kv-flashbg { 0%,100% { opacity: 0 } 45% { opacity: 1 } }
+.kv-flashbg { animation: kv-flashbg 1s ease-out both; }
+@keyframes kv-quake { 0%,100% { transform: scale(1.03) } 20% { transform: scale(1.03) translate(-5px,3px) } 40% { transform: scale(1.03) translate(5px,-3px) } 60% { transform: scale(1.03) translate(-3px,2px) } 80% { transform: scale(1.03) translate(2px,-1px) } }
+.kv-quake { animation: kv-quake .5s linear .45s 1 both; }
+@keyframes kv-move { 0% { opacity: 0; transform: translateX(-24px) } 15%,75% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateX(24px) } }
+.kv-move { animation: kv-move 2.3s ease-out both; }
+@keyframes kv-mist { from { transform: translateX(-12%) } to { transform: translateX(12%) } }
+.kv-mist { animation: kv-mist 26s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .kv-bob, .kv-shuri, .kv-quake, .kv-mist { animation: none !important; } }
+@keyframes kv-stroll { 0%,100% { transform: translateX(-7%) } 50% { transform: translateX(7%) } }
+.kv-stroll { animation: kv-stroll 14s ease-in-out infinite; }
+@keyframes kv-write { 0%,100% { transform: translate(0,0) rotate(8deg) } 25% { transform: translate(5px,-1px) rotate(-4deg) } 50% { transform: translate(10px,1px) rotate(9deg) } 75% { transform: translate(4px,2px) rotate(-3deg) } }
+.kv-write { animation: kv-write .6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .kv-stroll, .kv-write { animation: none !important; } }
