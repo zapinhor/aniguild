@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { useFinder } from "@/components/Finder";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
 import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, facultyIds, gradeGain, mentorCap, mentorRate, quality, rankName, type Resident, type Team } from "@/lib/kv";
 
@@ -31,6 +32,7 @@ export default function Academia() {
   const sc = s.village.school ?? NO_SCHOOL, lvl = sc.level;
   const [choosing, setChoosing] = useState<"diretor" | "professor" | null>(null);
   const teachers = living.filter((r) => age(r) >= 16 && !(r.role === "ninja" && r.rank < 0) && (choosing === "diretor" ? r.id !== s.village.director_id : !(s.village.prof_ids ?? []).includes(r.id))).sort((a, b) => b.teacher_q - a.teacher_q);
+  const fj = useFinder(candidates, s.clans, "Melhores líderes"), ft = useFinder(teachers, s.clans, "Melhores para ensinar");
   const special = sc.profs.reduce<Record<string, number>>((m, p) => ({ ...m, [p.best]: (m[p.best] ?? 0) + Math.round(p.eff / 10) }), {});
   const spText = Object.entries(special).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${ATTR_SHORT[k as keyof typeof ATTR_SHORT]}`).join(", ");
   const gain = (prep: number) => gradeGain(prep, sc);
@@ -113,10 +115,10 @@ export default function Academia() {
             const lead = find(t.leader_id), ms = t.member_ids.map(find), ok = lead && ms.every(Boolean);
             return (
               <div key={t.id} className={`rounded-xl border p-3 ${ok ? "border-stone-800 bg-stone-950/60" : "border-red-900 bg-red-950/20"}`}>
-                <div className="flex items-center justify-between gap-2"><b>{t.name}</b>
+                <div className="flex items-center justify-between gap-2"><TeamName t={t} />
                   <span className="flex items-center gap-1">{s.exam?.team_ids.includes(t.id) && <Link href="/exame/" className="rounded bg-amber-900/60 px-1.5 text-[10px] font-bold text-amber-200">Exame Chunin</Link>}
                     <button className="btn-ghost btn-sm" onClick={() => setEdit(t)}>Editar</button>
-                    <button className="btn-ghost btn-sm" onClick={() => { if (confirm(`Desfazer ${t.name}?`)) act("kv_team_delete", { p_id: t.id }, `${t.name} foi desfeita.`); }}>Desfazer</button></span></div>
+                    <button className="btn-ghost btn-sm" onClick={() => { if (confirm(`Desfazer ${t.name}?`)) act("kv_team_delete", { p_id: t.id }, `Equipe desfeita: ${t.name}.`); }}>Desfazer</button></span></div>
                 <div className="mt-2 grid grid-cols-4 gap-2 text-center text-[11px]">
                   {[lead, ...ms].map((r, i) => (
                     <div key={i} className="flex min-w-0 flex-col items-center gap-1">
@@ -137,17 +139,17 @@ export default function Academia() {
       </div>
 
       <Modal open={picking} onClose={() => setPicking(false)} title={`Nomear jounin (${picks} restante${picks === 1 ? "" : "s"})`}>
-        <div className="space-y-1.5">{candidates.map((r) => (
+        {fj.bar}<div className="space-y-1.5">{fj.shown.map((r) => (
           <button key={r.id} onClick={async () => { const ok = await act("kv_pick_jonin", { p_id: r.id }, `${r.name} agora é jounin!`); if (ok !== null && picks <= 1) setPicking(false); }}
             className="flex w-full items-center gap-3 rounded-lg border border-stone-800 p-2 text-left text-sm hover:bg-stone-800">
             <Avatar r={r} clan={clan(r.clan_id)} size={36} />
             <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1"><b>{r.name}</b><TierTag r={r} /></span><span className="block text-[11px] text-stone-500">{Math.floor(age(r))} anos · {r.role === "ninja" ? rankName(r.rank) : r.job ? "civil com trabalho" : "civil"}{r.kekkei ? ` · ✦ ${r.kekkei}` : ""}</span><span className="mt-0.5 block"><Quality q={r.mentor_q} label="Líder" /></span></span>
             <span className="flex items-center gap-1 text-xs text-stone-400"><Icon name="sword" size={12} />{r.power}</span>
-          </button>))}</div>
+          </button>))}</div>{fj.more}
       </Modal>
       <Modal open={!!choosing} onClose={() => setChoosing(null)} title={choosing === "diretor" ? "Escolher diretor(a)" : "Escolher professor(a)"}>
         <p className="mb-2 text-xs text-stone-400">Vale o <b>Ensino</b> (60%), os atributos de combate (25%) e a <b>Reputação</b> (15%). {choosing === "diretor" ? "O diretor deixa cada professor até 40% melhor." : "São até 3: o melhor ensina por inteiro, e os outros somam 25% e 15%. Cada um também puxa o atributo em que é especialista."} Quem trabalha na academia não sai em missões nem entra em equipes. O Kage também pode.</p>
-        <div className="space-y-1.5">{teachers.map((r) => {
+        {ft.bar}<div className="space-y-1.5">{ft.shown.map((r) => {
           const no = inTeam.has(r.id) ? "em equipe" : r.busy_until && new Date(r.busy_until).getTime() > now ? "fora da vila" : null, cur = r.id === s.village.director_id ? "diretor(a) hoje" : staff.has(r.id) ? "professor(a) hoje" : null;
           return (
             <button key={r.id} disabled={!!no} onClick={async () => { const x = await act("kv_set_faculty", { p_id: r.id, p_role: choosing }, `${r.name} assumiu ${choosing === "diretor" ? "a direção da academia" : "uma turma na academia"}!`); if (x !== null) setChoosing(null); }}
@@ -156,11 +158,19 @@ export default function Academia() {
               <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1"><b>{r.name}</b><TierTag r={r} /></span><span className="block text-[11px] text-stone-500">{r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · Ensino {r.teach} · Reputação {r.rep} · melhor em {ATTR_SHORT[bestAttr(r)]}{no || cur ? ` · ${no ?? cur}` : ""}</span></span>
               <Quality q={r.teacher_q} label="" />
             </button>);
-        })}</div>
+        })}</div>{ft.more}
       </Modal>
       {edit && <TeamForm team={edit === "new" ? null : edit} onClose={() => setEdit(null)} genins={genins} jonins={jonins} />}
     </div>
   );
+}
+
+// nome da equipe na lista, com edição no lugar
+function TeamName({ t }: { t: Team }) {
+  const { act } = useGame(), [v, setV] = useState<string | null>(null);
+  if (v === null) return <button className="group flex min-w-0 items-center gap-1.5 text-left" title="Mudar o nome" aria-label={`Mudar o nome de ${t.name}`} onClick={() => setV(t.name)}><b className="truncate">{t.name}</b><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-stone-500 group-hover:text-orange-300"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></svg></button>;
+  const save = async () => { if (v.trim() === t.name) return setV(null); if (await act("kv_team_rename", { p_id: t.id, p_name: v }, `Agora a equipe se chama ${v.trim()}.`) !== null) setV(null); };
+  return <form className="flex min-w-0 flex-1 items-center gap-1" onSubmit={(e) => { e.preventDefault(); save(); }}><input autoFocus value={v} maxLength={24} aria-label="Nome da equipe" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setV(null); }} className="min-w-0 flex-1 rounded-lg border border-orange-700 bg-stone-900 px-2 py-1 text-sm outline-none" /><button className="btn btn-sm" disabled={v.trim().length < 2}>Salvar</button><button type="button" className="btn-ghost btn-sm" aria-label="Cancelar" onClick={() => setV(null)}>✕</button></form>;
 }
 
 function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClose: () => void; genins: Resident[]; jonins: Resident[] }) {
@@ -171,9 +181,10 @@ function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClos
   const leads = jonins.filter((r) => !others.has(r.id));
   const [lead, setLead] = useState<number | null>(team && leads.some((r) => r.id === team.leader_id) ? team.leader_id : leads[0]?.id ?? null);
   const pool = [...mine, ...genins.filter((g) => !mine.some((m) => m.id === g.id))].filter((r) => !others.has(r.id) && r.id !== lead);
-  const used = new Set(s.teams.map((t) => t.name)); let num = 1; while (used.has(`Equipe ${num}`)) num++;
-  const name = team?.name ?? `Equipe ${num}`;
+  const used = new Set(s.teams.map((t) => t.name.toLowerCase())); let num = 1; while (used.has(`equipe ${num}`)) num++;
+  const [title, setTitle] = useState(team?.name ?? ""), name = title.trim() || team?.name || `Equipe ${num}`;
   const [ms, setMs] = useState<number[]>(mine.map((r) => r.id));
+  const fl = useFinder(leads, s.clans, "Melhores líderes"), fm = useFinder(pool, s.clans, "Genins primeiro");
   const jon = pool.filter((r) => ms.includes(r.id) && r.rank >= 2).length;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const card = (r: Resident, on: boolean, click: () => void, leader = false) => (
@@ -181,12 +192,21 @@ function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClos
       <Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="block text-stone-500">{rankName(r.rank)} · {leader ? `Ensino ${r.teach} · Reputação ${r.rep}` : `INT ${r.intel}`} · poder {r.power}</span>{leader && <Quality q={r.mentor_q} label="Líder" />}</span>
     </button>
   );
+  const chosen = [leads.find((r) => r.id === lead) ?? null, ...[0, 1, 2].map((i) => pool.find((r) => r.id === ms[i]) ?? null)];
   return (
-    <Modal open onClose={onClose} title={team ? `Editar ${name}` : `Montar a ${name}`}>
-      <div className="space-y-3">
-        <div><div className="mb-1 text-sm font-bold">Líder jounin <span className="font-normal text-stone-500">— quanto melhor, mais rápido a equipe evolui</span></div><div className="grid gap-1.5 sm:grid-cols-2">{leads.map((r) => card(r, lead === r.id, () => { setLead(r.id); setMs(ms.filter((x) => x !== r.id)); }, true))}{!leads.length && <p className="text-xs text-stone-500">Nenhum jounin livre.</p>}</div></div>
-        <div><div className="mb-1 text-sm font-bold">Membros ({ms.length}/3) <span className="font-normal text-stone-500">— genins, chunins e no máximo 1 jounin (algumas missões pedem)</span></div><div className="grid gap-1.5 sm:grid-cols-2">{pool.map((r) => card(r, ms.includes(r.id), () => setMs(ms.includes(r.id) ? ms.filter((x) => x !== r.id) : ms.length < 3 && !(r.rank >= 2 && jon >= 1) ? [...ms, r.id] : ms)))}</div></div>
-        <button className="btn w-full" disabled={ms.length !== 3 || !lead} onClick={async () => { const r = await act("kv_team_save", { p_id: team?.id ?? null, p_leader: lead, p_members: ms }, `${name} pronta para o serviço!`); if (r !== null) onClose(); }}>Salvar equipe</button>
+    <Modal open wide onClose={onClose} title={team ? `Editar ${team.name}` : "Montar equipe"}>
+      <div className="space-y-4">
+        <label className="block"><span className="mb-1 block text-sm font-bold">Nome da equipe</span><input value={title} maxLength={24} onChange={(e) => setTitle(e.target.value)} placeholder={team ? team.name : `Equipe ${num}`} className="input text-sm" /><span className="mt-1 block text-[11px] text-stone-500">{team ? "Em branco, mantém o nome atual." : `Em branco, vira Equipe ${num}.`} Outros jogadores veem esse nome no exame e nas missões.</span></label>
+        <div className="grid grid-cols-4 gap-2 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5 text-center text-[11px]">{chosen.map((r, i) => (
+          <div key={i} className="flex min-w-0 flex-col items-center gap-1">{r ? <button className="relative" aria-label={`Tirar ${r.name}`} title="Tirar" onClick={() => (i ? setMs(ms.filter((x) => x !== r.id)) : setLead(null))}><Avatar r={r} clan={clan(r.clan_id)} size={40} /><span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-stone-700 text-[10px] leading-none text-white">×</span></button> : <span className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-stone-600 text-stone-500">+</span>}
+            <span className="w-full truncate font-semibold">{r?.name ?? "vaga"}</span><span className="text-stone-500">{i ? (r ? rankName(r.rank) : "Membro") : "Líder"}</span></div>))}</div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <section><div className="mb-1.5 text-sm font-bold">Líder jounin <span className="font-normal text-stone-500">— quanto melhor, mais rápido a equipe evolui</span></div>{fl.bar}
+            <div className="max-h-[42vh] overflow-y-auto pr-1"><div className="grid gap-1.5">{fl.shown.map((r) => card(r, lead === r.id, () => { setLead(r.id); setMs(ms.filter((x) => x !== r.id)); }, true))}</div>{fl.more}</div></section>
+          <section><div className="mb-1.5 text-sm font-bold">Membros ({ms.length}/3) <span className="font-normal text-stone-500">— genins, chunins e no máximo 1 jounin</span></div>{fm.bar}
+            <div className="max-h-[42vh] overflow-y-auto pr-1"><div className="grid gap-1.5">{fm.shown.map((r) => card(r, ms.includes(r.id), () => setMs(ms.includes(r.id) ? ms.filter((x) => x !== r.id) : ms.length < 3 && !(r.rank >= 2 && jon >= 1) ? [...ms, r.id] : ms)))}</div>{fm.more}</div></section>
+        </div>
+        <button className="btn w-full" disabled={ms.length !== 3 || !lead || title.trim().length === 1} onClick={async () => { const r = await act("kv_team_save", { p_id: team?.id ?? null, p_leader: lead, p_members: ms, p_name: title.trim() || null }, `${name} pronta para o serviço!`); if (r !== null) onClose(); }}>Salvar equipe</button>
       </div>
     </Modal>
   );
