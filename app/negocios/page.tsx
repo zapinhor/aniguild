@@ -13,7 +13,7 @@ type P = Resident & { worth: number; will: number; pure: boolean; why?: string |
 type Kind = "contratar" | "trocar" | "emprestar" | "casal";
 type Pact = { id: number; kind: Kind; ryo: number; days: number | null; status: string; expires_at: string; seller: string; buyer: string | null; by: string; seller_name: string; seller_country: string; buyer_name: string | null; buyer_country: string | null; res: P[]; swap: P[]; kids: number };
 type Away = P & { until: string; village: string; price: number };
-type Data = { me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
+type Data = { me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
   districts: { clan_id: number; founders: string; from: string; at: string; n: number }[] };
 type People = { id: string; name: string; country: string; list: P[] };
 type Tab = "ofertas" | "propor" | "anunciar" | "fora";
@@ -109,7 +109,7 @@ function Propor({ d, own, alvo, setAlvo, done }: { d: Data; own?: boolean; alvo:
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">{kinds.map((k) => <button key={k} className={`chip ${kind === k ? "chip-on" : ""}`} onClick={() => { setKind(k); reset(); }}>{KIND[k].l}</button>)}</div>
       <p className="text-sm text-stone-400">{KIND[kind].d}</p>
-      {!own && <select aria-label="Vila" value={alvo} onChange={(e) => { setAlvo(e.target.value); reset(); }} className="input text-sm"><option value="">Escolha a vila…</option>{d.villages.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>}
+      {!own && <select aria-label="Vila" value={alvo} onChange={(e) => { setAlvo(e.target.value); reset(); }} className="input text-sm"><option value="">Escolha a vila…</option>{d.villages.map((v) => <option key={v.id} value={v.id} disabled={!!v.embargo}>{v.name}{v.embargo ? ` (embargo da aliança [${v.embargo.tag}])` : ""}</option>)}</select>}
       {(own || alvo) && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="panel">{!src ? <p className="text-sm text-stone-500">Carregando moradores…</p> : <>{f.box}
           <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">{f.shown.slice(0, 80).map((x) => { const no = x.find((r) => r.why); return (
