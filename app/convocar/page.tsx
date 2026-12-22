@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Traits } from "@/components/ui";
+import { useRpc } from "@/components/useRpc";
 import { sfx } from "@/lib/sfx";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, roomOf } from "@/lib/kv";
 
@@ -34,7 +35,7 @@ export default function Convocar() {
   return (
     <div>
       <h1 className="h1">Convocação</h1>
-      <p className="sub">Abra um Pergaminho de convocação e chame um ninja acima da média direto para a vila. Às vezes quem atende é um personagem do anime.</p>
+      <p className="sub">Abra um Pergaminho de convocação e chame um ninja acima da média direto para a vila. Com muita sorte, quem atende é um personagem do anime.</p>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="panel relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden text-center">
@@ -87,13 +88,7 @@ export default function Convocar() {
         </div>
 
         <div className="space-y-3">
-          <div className="panel space-y-2 text-sm">
-            <h2 className="font-bold">O que pode vir</h2>
-            <p><b className="text-stone-300">Ninja habilidoso</b> <span className="text-stone-400">· sempre de um clã, atributos bem acima de um viajante comum.</span></p>
-            <p><b className="text-purple-300">Prodígio raro</b> <span className="text-stone-400">· ainda mais forte e com o traço Prodígio.</span></p>
-            <p><b className="text-amber-300">Personagem do anime</b> <span className="text-stone-400">· cerca de 1 em 3 convocações. Cada um tem o clã e os atributos dele no anime.</span></p>
-            <p><b className="text-amber-200">Deus shinobi</b> <span className="text-stone-400">· Hagoromo, Hamura, Indra e Ashura: raríssimos, e só existe um de cada no mundo.</span></p>
-          </div>
+          <Odds />
           <div className="panel space-y-2 text-sm">
             <h2 className="font-bold">Como conseguir pergaminhos</h2>
             <p className="text-stone-400"><Icon name="missoes" size={15} className="mr-1 text-orange-400" />Missões concluídas: chance pequena nas fáceis, maior nas difíceis.</p>
@@ -103,6 +98,30 @@ export default function Convocar() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// chances de cada nível, lidas do banco (as mesmas que o sorteio usa)
+type OddsData = { raro: number; anime: number; elite: number; kage: number; deus: number; free: Record<string, number> };
+function Odds() {
+  const { data: o } = useRpc<OddsData>("kv_summon_odds");
+  const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`, one = (n: number) => (n > 0 && n < 5 ? `1 em ${Math.round(100 / n).toLocaleString("pt-BR")}` : "");
+  const rows: [string, string, string, number, string?][] = o ? [
+    ["Ninja habilidoso", "#d6d3d1", "Sempre de um clã, acima de um viajante comum.", Math.max(0, 100 - o.raro - o.anime - o.elite - o.kage - o.deus)],
+    ["Prodígio raro", "#c084fc", "Ainda mais forte e com o traço Prodígio.", o.raro],
+    ["Personagem do anime", "#fbbf24", "Com o clã e os atributos dele no anime.", o.anime, "anime"],
+    ["Elite", TIERS[3]!.color, "Os ninjas de destaque do anime.", o.elite, "elite"],
+    ["Nível Kage", TIERS[4]!.color, "Os mais poderosos do anime.", o.kage, "kage"],
+    ["Deus shinobi", TIERS[5]!.color, "O sangue Ootsutsuki.", o.deus, "deus"]] : [];
+  return (
+    <div className="panel space-y-2.5 text-sm">
+      <h2 className="font-bold">O que pode vir</h2>
+      {!o && <p className="text-stone-500">Carregando…</p>}
+      {rows.map(([l, c, d, n, k]) => (
+        <div key={l} className="flex items-start gap-3"><div className="min-w-0 flex-1"><b style={{ color: c }}>{l}</b><p className="text-xs text-stone-400">{d}{k ? (o!.free[k] ? ` Livres no mundo: ${o!.free[k]}.` : " Nenhum livre no mundo agora: no lugar vem um Prodígio raro.") : ""}</p></div>
+          <div className="shrink-0 text-right"><b className="tabular-nums">{pct(n)}</b>{one(n) && <div className="text-[11px] text-stone-500">{one(n)}</div>}</div></div>))}
+      <p className="border-t border-stone-800 pt-2 text-[11px] text-stone-500">Só existe um de cada personagem do anime no mundo. Quando ele morre ou vai embora, volta a ficar livre.</p>
     </div>
   );
 }
