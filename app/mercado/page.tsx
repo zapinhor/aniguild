@@ -33,17 +33,21 @@ export default function Mercado() {
     es.filter((e) => e.auto).slice(0, 2).forEach((e) => toast(e.sold ? `Vendeu ${fmt(e.qty)} ${name(e.item)} para ${e.buyer} por ${e.price} ryō cada.` : `Comprou ${fmt(e.qty)} ${name(e.item)} de ${e.seller} por ${e.price} ryō cada.`, "ok"));
   });
   const b = live?.book.item === item ? live.book : null;
-  const pick = (k: string) => { setItem(k); setPrice(0); };
+  const pick = (k: string) => { setItem(k); setPrice(0); setAte(0); };
   const [qty, setQty] = useState(10);
-  const [price, setPrice] = useState(0);
+  const [price, setPrice] = useState(0), [ate, setAte] = useState(0);   // venda: preço pedido · compra: o máximo por unidade
   const torre = s.buildings.torre?.level ?? 1;
   const name = (k: string) => s.defs.items[k]?.name ?? k;
   const best = b?.sells[0]?.price, bestBuy = b?.buys[0]?.price;
-  const p = price || best || b?.npc_sell || 1;
+  const p = price || best || s.defs.items[item]?.price || 1, teto = ate || best || b?.npc_buy || s.defs.items[item]?.price || 1;
+  // o que já dá para comprar agora até esse valor
+  const jaTem = b ? b.sells.filter((o) => !o.mine && o.price <= teto).reduce((t, o) => t + o.qty, 0) + (b.npc_buy !== null && b.npc_buy <= teto ? (b.npcs ?? []).reduce((t, n) => t + (n.sells ? n.stock : 0), 0) : 0) : 0;
 
   async function order(side: "compra" | "venda") {
-    const r = await act<{ filled: number; left: number }>("kv_order", { p_side: side, p_item: item, p_qty: qty, p_price: p });
-    if (r) { toast(r.filled > 0 ? `Negociado na hora: ${fmt(r.filled)}. ${r.left > 0 ? `${fmt(r.left)} ficaram no livro.` : ""}` : "Ordem colocada no livro.", "ok"); await reload(); }
+    const r = await act<{ filled: number; left: number; paid: number | null }>("kv_order", { p_side: side, p_item: item, p_qty: qty, p_price: side === "compra" ? teto : p });
+    if (r) { toast(side === "compra"
+      ? r.filled > 0 ? `Comprou ${fmt(r.filled)} ${name(item)} por ${r.paid} ryō cada.${r.left > 0 ? ` Os outros ${fmt(r.left)} entram sozinhos quando alguém vender por até ${teto}.` : ""}` : `Pedido feito: compra sozinho quando alguém vender ${name(item)} por até ${teto} ryō.`
+      : r.filled > 0 ? `Vendeu na hora: ${fmt(r.filled)}.${r.left > 0 ? ` ${fmt(r.left)} ficaram à venda.` : ""}` : "Colocado à venda.", "ok"); await reload(); }
   }
   async function npc(side: "compra" | "venda", who?: Npc) {
     const r = await act<number>("kv_npc", { p_side: side, p_item: item, p_qty: qty, p_npc: who?.id ?? null },
@@ -54,7 +58,7 @@ export default function Mercado() {
   return (
     <div>
       <h1 className="h1">Mercado</h1>
-      <p className="sub">Livro de ofertas entre jogadores: ordens de compra e venda se cruzam sozinhas pelo melhor preço. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
+      <p className="sub">Compre e venda com outras vilas. Diga até quanto paga e o jogo compra sozinho de quem vender por esse valor ou menos. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
       {torre < 2 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">O mercado abre com a Torre do Kage nível 2.</p>}
       <Tabs value={tab} onChange={setTab} items={[["livro", "Comprar e vender"], ["auto", "Comércio automático"], ["precos", "Meus preços"]]} />
       {tab === "auto" && (trade ? <AutoTrade s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
@@ -85,18 +89,24 @@ export default function Mercado() {
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Menor venda</div><b>{best ?? "—"}</b></div>
-                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Maior compra</div><b>{bestBuy ?? "—"}</b></div>
+                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Maior pedido, até</div><b>{bestBuy ?? "—"}</b></div>
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC vendem por</div><b className="text-red-300">{b.npc_buy ?? "não vendem"}</b></div>
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC pagam</div><b className="text-stone-400">{b.npc_sell}</b></div>
               </div>
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="text-xs text-stone-400">Quantidade<input type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, +e.target.value))} className="mt-0.5 block w-24 rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
-                <label className="text-xs text-stone-400">Preço unitário<input type="number" min={0.1} step={0.5} value={price || ""} placeholder={String(p)} onChange={(e) => setPrice(+e.target.value)} className="mt-0.5 block w-24 rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
-                <span className="pb-2 text-xs text-stone-500">total {fmt(qty * p)} ryō</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-sm" disabled={torre < 2} onClick={() => order("compra")}>Ordem de compra</button>
-                <button className="btn-ghost btn-sm" disabled={torre < 2} onClick={() => order("venda")}>Ordem de venda</button>
+              <label className="block text-xs text-stone-400">Quantidade<input type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Math.floor(+e.target.value) || 1))} className="mt-0.5 block w-28 rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-2 rounded-xl border border-stone-800 bg-stone-950/60 p-3">
+                  <label className="text-xs text-stone-400">Comprar até (ryō cada)<input data-ate type="number" min={0.1} step={0.5} value={ate || ""} placeholder={String(teto)} onChange={(e) => setAte(Math.max(0, +e.target.value))} className="mt-0.5 block w-full rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
+                  <p className="flex-1 text-[11px] text-stone-500">Compra sozinho de qualquer vila que vender por até <b className="text-emerald-300">{teto}</b>, começando pela mais barata. {jaTem > 0 ? <>Agora há <b className="text-stone-300">{fmt(jaTem)}</b> dentro desse valor.</> : "Ninguém vende por esse valor agora: o pedido fica esperando."}</p>
+                  <button className="btn btn-sm" disabled={torre < 2} onClick={() => order("compra")}>Comprar até {teto} cada</button>
+                  <p className="text-[11px] text-stone-500">Reserva {fmt(qty * teto)} ryō. Se sair mais barato, a diferença volta para você.</p>
+                </div>
+                <div className="flex flex-col gap-2 rounded-xl border border-stone-800 bg-stone-950/60 p-3">
+                  <label className="text-xs text-stone-400">Vender por (ryō cada)<input data-por type="number" min={0.1} step={0.5} value={price || ""} placeholder={String(p)} onChange={(e) => setPrice(Math.max(0, +e.target.value))} className="mt-0.5 block w-full rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
+                  <p className="flex-1 text-[11px] text-stone-500">Vende para quem aceita pagar <b className="text-red-300">{p}</b> ou mais. {bestBuy !== undefined ? <>O maior pedido de compra vai até <b className="text-stone-300">{bestBuy}</b>.</> : "Ninguém está pedindo este item agora."}</p>
+                  <button className="btn-ghost btn-sm" disabled={torre < 2} onClick={() => order("venda")}>Vender por {p} cada</button>
+                  <p className="text-[11px] text-stone-500">Total {fmt(qty * p)} ryō, menos {Math.round(b.fee * 100)}% de taxa.</p>
+                </div>
               </div>
             </div>
             <div className="panel space-y-2">
@@ -117,7 +127,7 @@ export default function Mercado() {
                   <h3 className="mb-2 text-sm font-bold">{t}</h3>
                   {list.length === 0 ? <p className="text-xs text-stone-500">Ninguém.</p> : (
                     <table className="w-full text-xs"><tbody>
-                      {list.slice(0, 12).map((o) => <tr key={o.id} className={o.mine ? "text-amber-200" : ""}><td className={`tabular-nums ${c}`}>{o.price}{o.base !== undefined && o.base !== o.price && <span title={o.price < o.base ? "Desconto para a sua vila" : "Preço mais alto para a sua vila"} className={`ml-1 rounded px-1 text-[9px] font-bold ${o.price < o.base ? "bg-emerald-950 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>{o.price < o.base ? "−" : "+"}{Math.round(Math.abs(o.price / o.base - 1) * 100)}%</span>}</td><td className="tabular-nums">{fmt(o.qty)}</td><td className="truncate text-right text-stone-500">{o.mine ? "você" : o.village}</td></tr>)}
+                      {list.slice(0, 12).map((o) => <tr key={o.id} className={o.mine ? "text-amber-200" : ""}><td className={`tabular-nums ${c}`}>{t === "Comprando" && "até "}{o.price}{o.base !== undefined && o.base !== o.price && <span title={o.price < o.base ? "Desconto para a sua vila" : "Preço mais alto para a sua vila"} className={`ml-1 rounded px-1 text-[9px] font-bold ${o.price < o.base ? "bg-emerald-950 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>{o.price < o.base ? "−" : "+"}{Math.round(Math.abs(o.price / o.base - 1) * 100)}%</span>}</td><td className="tabular-nums">{fmt(o.qty)}</td><td className="truncate text-right text-stone-500">{o.mine ? "você" : o.village}</td></tr>)}
                     </tbody></table>
                   )}
                 </div>
@@ -129,7 +139,7 @@ export default function Mercado() {
                 {b.mine.map((o) => (
                   <div key={o.id} className="flex items-center gap-2 border-t border-stone-800 py-1.5 text-xs first:border-0">
                     <span className={o.side === "compra" ? "text-emerald-300" : "text-red-300"}>{o.side}</span>
-                    <span>{name(o.item)}</span><span className="tabular-nums">{fmt(o.qty - o.filled)}/{fmt(o.qty)} @ {o.price}</span>{o.auto && <span className="rounded bg-orange-950 px-1 text-[9px] font-bold text-orange-300">AUTO</span>}
+                    <span>{name(o.item)}</span><span className="tabular-nums">{fmt(o.qty - o.filled)}/{fmt(o.qty)} {o.side === "compra" ? "até" : "por"} {o.price}</span>{o.auto && <span className="rounded bg-orange-950 px-1 text-[9px] font-bold text-orange-300">AUTO</span>}
                     <button className="ml-auto text-stone-400 hover:text-red-300" onClick={() => act("kv_order_cancel", { p_id: o.id }, "Ordem cancelada.").then(() => reload())}><Icon name="logout" size={13} /> cancelar</button>
                   </div>
                 ))}

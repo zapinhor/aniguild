@@ -78,7 +78,7 @@ export function MarketFeed({ s, events, fresh, online, item, pick }: { s: GameSt
             <button key={e.id} onClick={() => pick(e.item)} className={`flex w-full items-start gap-2 px-1 py-1.5 text-left text-xs text-stone-400 hover:bg-stone-900 ${fresh.has(e.id) ? "kv-new" : ""}`}>
               <span className="mt-0.5 shrink-0" style={{ color: KIND[e.kind].color }}><Icon name={KIND[e.kind].icon} size={14} /></span>
               <span className="min-w-0 flex-1">{line(e)}
-                <span className="block text-[10px] text-stone-500">{e.price !== null && `${e.price} ryō cada · `}{ago(e.at, now)}{e.auto && " · automático"}</span></span>
+                <span className="block text-[10px] text-stone-500">{e.price !== null && `${e.kind === "compra" ? "até " : ""}${e.price} ryō cada · `}{ago(e.at, now)}{e.auto && " · automático"}</span></span>
             </button>
           ))}
         </div>

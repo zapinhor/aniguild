@@ -9,7 +9,8 @@ export const ATTR_COLOR: Record<Attr, string> = {
   atk: "#f87171", def: "#a8a29e", chakra: "#60a5fa", intel: "#c084fc", speed: "#34d399", charisma: "#f9a8d4",
 };
 
-export type KageLook = { pele: string; corte: string; cabelo: string; roupa: string; olhar: string; iris: string; boca: string; chapeu: string };
+export type { KageLook } from "./kage";
+import type { KageLook } from "./kage";
 export type Resident = {
   id: number; village_id: string; status: "morador" | "viajante" | "morto" | "desertor" | "capturado";
   name: string; sex: "M" | "F"; born_at: string; lifespan: number; died_at: string | null; death_cause: string | null;

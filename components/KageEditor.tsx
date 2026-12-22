@@ -1,55 +1,67 @@
 "use client";
-// Montar a aparência do Kage, em Meu Kage.
+// Montar a aparência do Kage, em Meu Kage. Cada cor abre o painel do navegador e aceita qualquer RGB.
 import { useState } from "react";
 import { useGame } from "./Game";
 import { KageFace } from "./KageFace";
 import { Modal } from "./ui";
 import { LAND } from "./VillageScene";
-import type { KageLook, Resident } from "@/lib/kv";
+import { CORES, PECAS, SUGERE, lookInicial, lookNovo, type KageCor, type KageLook, type KagePeca } from "@/lib/kage";
+import type { Resident } from "@/lib/kv";
 
-const PELE: Record<string, [string, string]> = { clara: ["Clara", "#f6d3b0"], dourada: ["Dourada", "#e9b98e"], morena: ["Morena", "#c98d62"], castanha: ["Castanha", "#94603f"], escura: ["Escura", "#6f4630"] };
-const CABELO: Record<string, [string, string]> = { nanquim: ["Preto", "#2a2236"], castanho: ["Castanho", "#6a3f28"], cobre: ["Cobre", "#b5532c"], prata: ["Prata", "#d8dde4"], azul: ["Azul", "#3d5fa0"], musgo: ["Verde", "#3f6a4a"] };
-const IRIS: Record<string, [string, string]> = { castanho: ["Castanhos", "#7a4a2a"], ambar: ["Âmbar", "#d98a1e"], azul: ["Azuis", "#2f8fc8"], verde: ["Verdes", "#4f8a4a"], violeta: ["Violeta", "#8a5ac0"] };
-const CHAPEU: Record<string, [string, string]> = { vermelho: ["Vermelho", "#c0262b"], azul: ["Azul", "#2b5f9c"], verde: ["Verde", "#4b7a35"], ocre: ["Ocre", "#c98a22"], turquesa: ["Turquesa", "#1f8a80"], sem: ["Sem chapéu", ""] };
-const CORTE = { curto: "Curto", espetado: "Espetado", longo: "Longo", rabo: "Rabo de cavalo", chanel: "Chanel", cacheado: "Cacheado" };
-const OLHAR = { firme: "Firme", calmo: "Calmo", vivo: "Vivo" }, BOCA = { serio: "Séria", "meio-sorriso": "Meio sorriso", sorriso: "Sorriso", grito: "Grito" };
-const ROUPA: Record<string, [string, string[]]> = { manto: ["Manto", ["#b3262b", "#2f5f8c", "#4a6a3a", "#3a3348"]], armadura: ["Armadura", ["#b3262b", "#2f4a44", "#3a2f4c", "#6a4a2a"]], quimono: ["Quimono", ["#8c4a5a", "#33607c", "#e0a33c", "#3a3348"]] };
-const DO_PAIS: Record<string, [string, string]> = { fogo: ["vermelho", "manto-1"], agua: ["azul", "manto-2"], vento: ["verde", "manto-3"], terra: ["ocre", "manto-4"], raio: ["turquesa", "manto-4"] };
-const um = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+type Aba = "rosto" | "olhos" | "cabelo" | "roupa" | "cabeca" | "extras";
+const ABAS: [Aba, string][] = [["cabelo", "Cabelo"], ["rosto", "Rosto"], ["olhos", "Olhos"], ["roupa", "Roupa"], ["cabeca", "Chapéu"], ["extras", "Acessórios"]];
+const um = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], quase = (n: number) => Math.random() < n;
+const DUAS = new Set(["roupa-monge", "roupa-manto", "roupa-armadura", "roupa-colete", "roupa-capa", "roupa-haori", "roupa-general", "roupa-pelo", "roupa-cachecol", "roupa-gola", "acess-raposa"]);
 
 export function KageEditor({ r, country, onClose }: { r: Resident; country: string; onClose: () => void }) {
   const { act } = useGame();
-  const [chapeu, manto] = DO_PAIS[country] ?? DO_PAIS.fogo;
-  const [l, setL] = useState<KageLook>(() => r.look ?? { pele: "clara", corte: r.sex === "F" ? "longo" : "curto", cabelo: "nanquim", roupa: manto, olhar: "firme", iris: "castanho", boca: "serio", chapeu });
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof KageLook, v: string) => setL((o) => ({ ...o, [k]: v }));
+  const [l, setL] = useState<KageLook>(() => (r.look ? lookNovo(r.look) : lookInicial(r.sex, country)));
+  const [aba, setAba] = useState<Aba>("cabelo"), [busy, setBusy] = useState(false), [solto, setSolto] = useState({ cabelo2: l.cabelo2 !== l.cabelo, iris2: l.iris2 !== l.iris });
   const save = async (v: KageLook | null) => { setBusy(true); const ok = await act("kv_kage_look", { p_look: v }, v ? "Aparência do Kage salva." : "O Kage voltou à aparência original."); setBusy(false); if (ok !== null || !v) onClose(); };
-  const [tipo, cor] = l.roupa.split("-");
-  const Cor = ({ k, o }: { k: "pele" | "cabelo" | "iris" | "chapeu"; o: Record<string, [string, string]> }) => <div className="flex flex-wrap gap-2">{Object.entries(o).map(([v, [n, c]]) =>
-    <button key={v} type="button" title={n} aria-label={n} aria-pressed={l[k] === v} onClick={() => set(k, v)} className={`grid h-9 w-9 place-items-center rounded-full border-2 text-sm ${l[k] === v ? "border-orange-400 ring-2 ring-orange-500/50" : "border-stone-700 hover:border-stone-500"}`} style={{ background: c || "#1c1917" }}>{c ? "" : "✕"}</button>)}</div>;
-  const Tipo = ({ k, o }: { k: "corte" | "olhar" | "boca"; o: Record<string, string> }) => <div className="flex flex-wrap gap-1.5">{Object.entries(o).map(([v, n]) => <button key={v} type="button" aria-pressed={l[k] === v} onClick={() => set(k, v)} className={`chip ${l[k] === v ? "chip-on" : ""}`}>{n}</button>)}</div>;
-  const Linha = ({ t, children }: { t: string; children: React.ReactNode }) => <div><div className="mb-1.5 text-xs font-bold text-stone-400">{t}</div>{children}</div>;
+  const pinta = (k: KageCor, c: string) => setL((o) => ({ ...o, [k]: c, ...(k === "cabelo" && !solto.cabelo2 ? { cabelo2: c } : {}), ...(k === "iris" && !solto.iris2 ? { iris2: c } : {}) }));
+  const troca = (k: KagePeca, v: string) => setL((o) => ({ ...o, [k]: v, ...(o[k] === v ? {} : SUGERE[`${k}-${v}`]) }));
+  const sortear = () => {
+    const cor = (k: KageCor) => (quase(0.35) ? "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0") : um(CORES[k])), n = { ...lookInicial(r.sex, country) };
+    for (const k of ["frente", "tras", "sobr", "olhos", "boca", "roupa", "chapeu"] as const) n[k] = um(Object.keys(PECAS[k]));
+    for (const [k, p] of [["padrao", 0.25], ["rosto", 0.4], ["barba", r.sex === "M" ? 0.3 : 0], ["acess", 0.35], ["brinco", 0.3]] as const) if (quase(p)) n[k] = um(Object.keys(PECAS[k]));
+    for (const k of ["fundo", "cabelo", "iris", "roupa1", "roupa2", "chapeu1", "chapeu2"] as const) n[k] = cor(k);
+    n.pele = um(CORES.pele); n.cabelo2 = n.barba1 = n.cabelo; n.iris2 = n.iris;
+    for (const k of ["padrao", "roupa", "chapeu", "rosto", "acess"] as const) if (k !== "roupa" && k !== "chapeu" || quase(0.5)) Object.assign(n, SUGERE[`${k}-${n[k]}`]);
+    setSolto({ cabelo2: false, iris2: false }); setL(n);
+  };
+  const Cor = ({ k, t }: { k: KageCor; t: string }) => <div><div className="mb-1.5 text-xs font-bold text-stone-400">{t}</div><div className="flex flex-wrap items-center gap-2">
+    <label className="relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border-2 border-stone-600 bg-stone-900 pl-1 pr-3 text-xs font-bold hover:border-orange-400" title="Escolher qualquer cor"><span className="h-6 w-6 rounded-full border border-black/40" style={{ background: l[k] }} />Escolher cor
+      <input type="color" data-cor={k} aria-label={`${t}: escolher qualquer cor`} value={l[k]} onChange={(e) => pinta(k, e.target.value.toLowerCase())} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" /></label>
+    {CORES[k].map((c) => <button key={c} type="button" aria-label={`${t} ${c}`} aria-pressed={l[k] === c} onClick={() => pinta(k, c)} className={`h-7 w-7 rounded-full border-2 ${l[k] === c ? "border-orange-400 ring-2 ring-orange-500/50" : "border-stone-700 hover:border-stone-500"}`} style={{ background: c }} />)}</div></div>;
+  const Pecas = ({ k, t }: { k: KagePeca; t: string }) => <div><div className="mb-1.5 text-xs font-bold text-stone-400">{t}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">{Object.entries(PECAS[k]).map(([v, n]) =>
+    <button key={v} type="button" data-peca={`${k}-${v}`} aria-pressed={l[k] === v} onClick={() => troca(k, v)} className={`min-w-0 overflow-hidden rounded-lg border-2 text-[10px] leading-tight ${l[k] === v ? "border-orange-400 bg-orange-950/40 text-orange-100" : "border-stone-800 text-stone-400 hover:border-stone-600"}`}>
+      <span className="block aspect-square w-full overflow-hidden"><span className="block h-full w-full" style={ZOOM[k]}><KageFace look={{ ...l, ...(k === "frente" || k === "tras" ? { chapeu: "sem", ...(k === "tras" ? { frente: l.frente } : {}) } : {}), ...(l[k] === v ? {} : SUGERE[`${k}-${v}`]), [k]: v }} /></span></span><span className="block truncate px-1 py-1">{n}</span></button>)}</div></div>;
+  const solta = (k: "cabelo2" | "iris2", base: "cabelo" | "iris", t: string) => <label className="flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" checked={solto[k]} onChange={(e) => { setSolto({ ...solto, [k]: e.target.checked }); if (!e.target.checked) setL({ ...l, [k]: l[base] }); }} />{t}</label>;
+  const B = (k: KagePeca) => l[k] !== "sem" && l[k] !== "nenhum" && l[k] !== "nenhuma";
   return (
     <Modal open wide onClose={onClose} title="Aparência do Kage">
       <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
-        <div className="space-y-2 sm:sticky sm:top-0 sm:self-start">
-          <div data-kage-previa className="mx-auto aspect-square w-44 overflow-hidden rounded-2xl border-2 sm:w-full" style={{ borderColor: (LAND[country] ?? LAND.fogo).accent }}><KageFace look={l} /></div>
-          <button type="button" className="btn-ghost btn-sm w-full" onClick={() => setL({ pele: um(Object.keys(PELE)), corte: um(Object.keys(CORTE)), cabelo: um(Object.keys(CABELO)), roupa: `${um(Object.keys(ROUPA))}-${um([1, 2, 3, 4])}`, olhar: um(Object.keys(OLHAR)), iris: um(Object.keys(IRIS)), boca: um(Object.keys(BOCA)), chapeu: um(Object.keys(CHAPEU)) })}>Sortear</button>
+        <div className="sticky -top-4 z-10 -mx-4 flex items-end gap-3 border-b border-stone-800 bg-stone-950 px-4 pb-3 pt-1 sm:static sm:mx-0 sm:block sm:space-y-2 sm:self-start sm:border-0 sm:p-0">
+          <div data-kage-previa className="aspect-square w-32 shrink-0 overflow-hidden rounded-2xl border-2 sm:w-full" style={{ borderColor: (LAND[country] ?? LAND.fogo).accent }}><KageFace look={l} /></div>
+          <button type="button" className="btn-ghost btn-sm w-full" onClick={sortear}>Sortear</button>
         </div>
-        <div className="space-y-3">
-          {Linha({ t: "Pele", children: Cor({ k: "pele", o: PELE }) })}
-          {Linha({ t: "Cabelo", children: <div className="space-y-2">{Tipo({ k: "corte", o: CORTE })}{Cor({ k: "cabelo", o: CABELO })}</div> })}
-          {Linha({ t: "Olhos", children: <div className="space-y-2">{Tipo({ k: "olhar", o: OLHAR })}{Cor({ k: "iris", o: IRIS })}</div> })}
-          {Linha({ t: "Boca", children: Tipo({ k: "boca", o: BOCA }) })}
-          {Linha({ t: "Roupa", children: <div className="space-y-2"><div className="flex flex-wrap gap-1.5">{Object.entries(ROUPA).map(([v, [n]]) => <button key={v} type="button" aria-pressed={tipo === v} onClick={() => set("roupa", `${v}-${cor}`)} className={`chip ${tipo === v ? "chip-on" : ""}`}>{n}</button>)}</div>
-            <div className="flex flex-wrap gap-2">{ROUPA[tipo][1].map((c, i) => <button key={c} type="button" aria-label={`Cor ${i + 1} da roupa`} aria-pressed={cor === String(i + 1)} onClick={() => set("roupa", `${tipo}-${i + 1}`)} className={`h-9 w-9 rounded-full border-2 ${cor === String(i + 1) ? "border-orange-400 ring-2 ring-orange-500/50" : "border-stone-700 hover:border-stone-500"}`} style={{ background: c }} />)}</div></div> })}
-          {Linha({ t: "Chapéu de Kage", children: Cor({ k: "chapeu", o: CHAPEU }) })}
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap gap-1.5">{ABAS.map(([k, t]) => <button key={k} type="button" className={`chip ${aba === k ? "chip-on" : ""}`} onClick={() => setAba(k)}>{t}</button>)}</div>
+          {aba === "cabelo" && <>{Cor({ k: "cabelo", t: "Cor do cabelo" })}{l.tras !== "nenhum" && solta("cabelo2", "cabelo", "Outra cor na parte de trás")}{solto.cabelo2 && l.tras !== "nenhum" && Cor({ k: "cabelo2", t: "Cor de trás" })}{Pecas({ k: "frente", t: "Frente" })}{Pecas({ k: "tras", t: "Trás" })}</>}
+          {aba === "rosto" && <>{Cor({ k: "pele", t: "Cor da pele" })}{Pecas({ k: "boca", t: "Boca" })}{Pecas({ k: "rosto", t: "Marcas" })}{B("rosto") && Cor({ k: "rosto1", t: "Cor da marca" })}{Pecas({ k: "barba", t: "Barba" })}{B("barba") && Cor({ k: "barba1", t: "Cor da barba" })}</>}
+          {aba === "olhos" && <>{Cor({ k: "iris", t: solto.iris2 ? "Cor do olho esquerdo" : "Cor dos olhos" })}{solta("iris2", "iris", "Um olho de cada cor")}{solto.iris2 && Cor({ k: "iris2", t: "Cor do olho direito" })}{Pecas({ k: "olhos", t: "Formato" })}{["firme", "calmo", "vivo"].includes(l.olhos) ? Pecas({ k: "padrao", t: "Olhos especiais" }) : <p className="text-xs text-stone-500">Os olhos especiais aparecem nos formatos Firme, Calmo e Vivo.</p>}{Pecas({ k: "sobr", t: "Sobrancelhas" })}{B("sobr") && Cor({ k: "sobr1", t: "Cor das sobrancelhas" })}</>}
+          {aba === "roupa" && <>{Cor({ k: "roupa1", t: "Cor principal" })}{DUAS.has(`roupa-${l.roupa}`) && Cor({ k: "roupa2", t: "Cor dos detalhes" })}{Pecas({ k: "roupa", t: "Roupa" })}{Cor({ k: "fundo", t: "Cor do fundo" })}</>}
+          {aba === "cabeca" && <>{B("chapeu") && <>{Cor({ k: "chapeu1", t: "Cor principal" })}{Cor({ k: "chapeu2", t: "Cor dos detalhes" })}</>}{Pecas({ k: "chapeu", t: "Na cabeça" })}</>}
+          {aba === "extras" && <>{Pecas({ k: "acess", t: "Acessório" })}{B("acess") && Cor({ k: "acess1", t: "Cor do acessório" })}{DUAS.has(`acess-${l.acess}`) && Cor({ k: "acess2", t: "Cor dos detalhes" })}{l.acess === "raposa" && ["kage", "palha", "capuz"].includes(l.chapeu) && <p className="text-xs text-amber-200">A máscara de raposa não aparece com este chapéu.</p>}{Pecas({ k: "brinco", t: "Brinco" })}{B("brinco") && Cor({ k: "brinco1", t: "Cor do brinco" })}</>}
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-stone-800 pt-3">
+      <div className="sticky -bottom-4 -mx-4 mt-4 flex flex-wrap justify-end gap-2 border-t border-stone-800 bg-stone-950 px-4 py-3">
         {r.look && <button className="btn-ghost btn-sm mr-auto" disabled={busy} onClick={() => save(null)}>{r.image ? "Voltar para a foto do anime" : "Voltar ao desenho original"}</button>}
         <button className="btn-ghost btn-sm" onClick={onClose}>Cancelar</button><button className="btn btn-sm" disabled={busy} onClick={() => save(l)}>Salvar aparência</button>
       </div>
     </Modal>
   );
 }
+// nas miniaturas, aproxima do que muda
+const perto = (z: number, y: number) => ({ transform: `scale(${z})`, transformOrigin: `50% ${y}%` });
+const ZOOM: Partial<Record<KagePeca, React.CSSProperties>> = { olhos: perto(3, 56), padrao: perto(3.4, 56), sobr: perto(3, 50), boca: perto(3, 68), rosto: perto(2.2, 58), barba: perto(1.8, 72), acess: perto(1.5, 52), brinco: { transform: "scale(3)", transformOrigin: "26% 66%" }, roupa: perto(1.3, 100) };
