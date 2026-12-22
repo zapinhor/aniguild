@@ -101,7 +101,7 @@ export const BUILD_DESC: Record<string, string> = {
   casa: "Cada casa abriga 12 moradores. Com a vila cheia, ninguém novo entra, e superlotação deixa todos infelizes.",
   fazenda: "+20% na comida dos agricultores por nível.",
   templo: "+5 de felicidade para toda a vila por nível.",
-  torre: "Patente do Kage. Nível 2: mercado e Exame Chunin · 3: expedições e rotas · 4: ataques · 5: alianças e lendários · 6: conquistar regiões.",
+  torre: "Patente do Kage. Nível 2: mercado · 3: expedições e rotas · 4: ataques · 5: alianças e lendários · 6: conquistar regiões.",
   ferraria: "Libera ferreiros, que transformam ferro em armas (+0,5% de poder por arma, até +30%).",
   mercado: "Libera comerciantes (taxa menor no mercado).",
   dojo: "+25% de experiência em missões por nível.",

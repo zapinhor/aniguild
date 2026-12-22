@@ -22,7 +22,7 @@ const STEPS: Step[] = [
   { title: "Formatura e Equipe 1", page: "/academia/", target: "equipes", text: "Três estudantes já estão prontos. Veja os atributos, forme-os genin e toque em Montar equipe: 1 jounin + 3 genins = Equipe 1.", done: (s) => s.teams.length > 0 },
   { title: "Primeira missão", page: "/missoes/", target: "missoes-lista", text: "Escolha a missão rank D de 5 minutos, toque na Equipe 1 e envie. Missões trazem ryō, experiência e, às vezes, pergaminhos.", done: (s) => s.missions.length > 0 },
   { title: "Impostos e festivais", page: "/", target: "imposto", text: "Imposto alto enche o cofre, mas deixa o povo infeliz. Festivais custam caro e alegram todo mundo. Fique de olho no Conselho: os moradores fazem pedidos." },
-  { title: "Torre do Kage", page: "/construcoes/", target: "build-torre", text: "Subir a Torre libera o mundo: nível 2 mercado e Exame Chunin, 3 expedições, 4 guerra, 5 alianças e lendários, 6 conquista de regiões." },
+  { title: "Torre do Kage", page: "/construcoes/", target: "build-torre", text: "Subir a Torre libera o mundo: nível 2 mercado, 3 expedições, 4 guerra, 5 alianças e lendários, 6 conquista de regiões." },
   { title: "O mundo ninja", page: "/mapa/", target: "mapa", text: "Este é o mapa. Toque num país para ver as vilas dos outros jogadores, os recursos típicos, os clãs e os locais de exploração." },
   { title: "Mercado", page: "/mercado/", target: "mercado", text: "Cada país produz um recurso raro (ferro, ervas, sal...). Compre e venda com outros jogadores aqui para construir o que falta." },
   { title: "Lendários", page: "/lendarios/", target: "lendarios", text: "Personagens famosos do anime aparecem pelo mundo. Vença a prova (duelo, enigma, cura...) e ele vira morador da sua vila!" },

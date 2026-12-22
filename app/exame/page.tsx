@@ -67,8 +67,7 @@ export default function Exame() {
       {!e.live && <div className="panel mb-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">{open ? "Inscrições abertas" : "Exame em andamento"}</h2>
           <span className="text-xs text-stone-400">{e.teams} equipe{e.teams === 1 ? "" : "s"} de {e.villages} vila{e.villages === 1 ? "" : "s"}{open ? ` · fecham em ${until(e.times[0], clock)}` : ""}</span></div>
-        {open && <p className="text-xs text-stone-300">O exame não tem limite de equipes. O único limite é por vila: <b>até 4 equipes cada</b>.</p>}
-        {data.torre < 2 && <p className="rounded-lg border border-red-800 bg-red-950/40 p-2.5 text-sm text-red-100"><b>Sua vila ainda não pode inscrever equipes:</b> a <Link href="/construcoes/" className="underline">Torre do Kage</Link> precisa estar no nível 2 (a sua está no {data.torre}). Assim que a obra terminar, a inscrição é liberada.</p>}
+        {open && <p className="text-xs text-stone-300">O exame não tem limite de equipes. O único limite é por vila: <b>até 4 equipes cada</b>, com qualquer nível de Torre do Kage.</p>}
         {open ? <>
           <p className="text-xs text-stone-400">Os genins precisam estar na vila quando a prova escrita começar (sem missão em andamento), ou a equipe perde a vaga. Feridos entram com 70% da força. Quem se inscreve pode morrer, mesmo sendo personagem do anime.</p>
           {s.teams.length === 0 ? <p className="text-sm text-stone-500">Você ainda não tem equipes. <Link href="/academia/" className="text-orange-300 underline">Monte uma na Academia</Link>.</p> : (
@@ -84,7 +83,7 @@ export default function Exame() {
                 </button>);
             })}</div>)}
           {s.teams.length > 0 && <p className="text-xs text-stone-500">{picked.length >= 4 && s.teams.length > 4 ? "Você já escolheu 4 equipes, o máximo por vila. Desmarque uma para trocar. " : ""}<Link href="/academia/" className="text-orange-300 underline">Montar ou editar equipes na Academia</Link></p>}
-          {s.teams.length > 0 && (picked.length > 0 || data.mine.length > 0) && <button className="btn w-full" disabled={data.torre < 2 || sel === null || (sel.length === data.mine.length && sel.every((x) => data.mine.includes(x)))}
+          {s.teams.length > 0 && (picked.length > 0 || data.mine.length > 0) && <button className="btn w-full" disabled={sel === null || (sel.length === data.mine.length && sel.every((x) => data.mine.includes(x)))}
             onClick={async () => { const r = await act("kv_exam_enter", { p_teams: picked }, picked.length ? `${picked.length} equipe(s) inscrita(s) no Exame Chunin!` : "Inscrição cancelada."); if (r !== null) { setSel(null); reload(); } }}>
             {picked.length ? `Inscrever ${picked.length}/4 equipes` : "Cancelar inscrição"}</button>}
           {data.mine.length > 0 && sel === null && <p className="text-center text-sm text-emerald-300">{data.mine.length} equipe(s) da sua vila já estão inscritas.</p>}
