@@ -87,8 +87,9 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
           <button className="btn-ghost btn-sm text-red-300" onClick={() => act("kv_enemy_set", { p_target: v.id, p_on: true }, `${v.name} agora é inimiga. Você pode emboscar as missões dela.`).then(onAction)}>Marcar inimiga</button>
           <Link href={`/guerra/?alvo=${v.id}`} className="btn-ghost btn-sm text-red-300">Atacar</Link>
           <Link href={`/diplomacia/?vila=${v.id}`} className="btn-ghost btn-sm">Rota / casamento</Link>
-          <Link href={`/negocios/?vila=${v.id}`} className="btn-ghost btn-sm">Negociar moradores</Link>
-          {v.reserva !== false && <Link href={`/reserva/?vila=${v.id}`} className="btn-ghost btn-sm">Alugar lote na reserva</Link>}
+          {/* a vila mestre vem com reserva=false: fica fora dos negócios e da reserva */}
+          {v.reserva !== false && <><Link href={`/negocios/?vila=${v.id}`} className="btn-ghost btn-sm">Negociar moradores</Link>
+          <Link href={`/reserva/?vila=${v.id}`} className="btn-ghost btn-sm">Alugar lote na reserva</Link></>}
         </div>
       )}
       <Tabs value={tab} onChange={setTab} items={[["resumo", "Resumo"], ["moradores", `Moradores (${R.length})`], ["trabalho", `Trabalhadores (${workers.length})`], ["anime", `Do anime (${anime.length})`]]} />

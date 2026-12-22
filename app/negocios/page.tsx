@@ -36,6 +36,7 @@ export default function Negocios() {
   const [tab, setTab] = useState<Tab>("ofertas"), [alvo, setAlvo] = useState("");
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("vila"); if (q) { setAlvo(q); setTab("propor"); } }, []);
   if (!data) return <p className="text-stone-500">Carregando…</p>;
+  if (s.village.master) return <div className="space-y-3"><h1 className="h1">Negócios</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora dos negócios: com ryō infinito, ninguém conseguiria disputar os moradores com ela. Só o resgate de prisioneiros de guerra continua.</p><Fora d={data} reload={reload} /></div>;
   const n = data.incoming.length, f = data.lent.length + data.borrowed.length + data.taken.length + data.held.length;
   return (
     <div>
