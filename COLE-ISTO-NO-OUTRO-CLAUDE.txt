@@ -1,0 +1,12 @@
+No repositório zapinhor/aniguild, rode "git fetch origin" e leia inteiro o arquivo INSTRUCOES-PARA-O-CLAUDE.md do branch pacote/batalhas-animadas:
+git show origin/pacote/batalhas-animadas:INSTRUCOES-PARA-O-CLAUDE.md
+
+Depois aplique só a Etapa 1 (batalhas animadas) no jogo.
+
+Regras:
+- Trabalhe no branch feat/batalhas-animadas, criado a partir de origin/main. Não faça merge do branch do pacote. Não mexa na main, no banco, nas regras de combate nem no mapa ao vivo.
+- O servidor decide a luta; a animação só mostra.
+- Faça os testes da seção 6 e me mostre capturas das lutas no computador e em tamanho de celular.
+- Não faça commit, push nem merge sem eu autorizar.
+- As outras artes (retratos, Kage, emblemas, vila) ficam para depois: antes delas, me pergunte.
+- No fim, diga o que fez, o que falhou e o que não testou.
