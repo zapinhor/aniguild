@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useGame, useNow } from "./Game";
 import { Found } from "./Found";
+import { KageClanStart, semCla } from "./KageClan";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
@@ -83,6 +84,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
                 <Icon name={n.icon} />{n.label}
                 {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
+                {n.href === "/kage/" && semCla(state) && <span title="Sorteie o clã do seu Kage" className="kv-pulse ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">clã</span>}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
                 {n.href === "/academia/" && grads > 0 && <span title="Estudantes prontos para a formatura" className="ml-auto rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{grads}</span>}
                 {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
@@ -115,6 +117,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {offline && <div className="mt-2 rounded-lg border border-stone-700 bg-stone-900 px-3 py-1.5 text-sm text-stone-300">Conexão lenta. Reconectando…</div>}
+        {semCla(state) && !active("/kage/") && (
+          <Link href="/kage/" data-aviso-cla className="mt-2 flex items-center gap-2 rounded-lg border border-amber-600 bg-gradient-to-r from-amber-950/80 to-red-950/60 px-3 py-1.5 text-sm text-amber-100">
+            <span className="kv-pulse text-amber-300"><Icon name="crown" size={16} /></span>Seu Kage ainda não tem clã. Entre em Meu Kage, gire a roleta e escolha 1 entre 3!
+          </Link>
+        )}
         {state.exam && !active("/exame/") && (state.exam.live || (state.exam.phase === 0 && new Date(state.exam.starts_at).getTime() - now < 7200000)) && (
           <Link href="/exame/" className="mt-2 flex items-center gap-2 rounded-lg border border-orange-700 bg-orange-950/60 px-3 py-1.5 text-sm text-orange-100">
             <span className={state.exam.live ? "kv-pulse text-red-400" : "text-orange-300"}><Icon name="scroll" size={16} /></span>
@@ -131,6 +138,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <main className="mx-auto max-w-6xl p-3 md:p-6">{children}</main>
       <Tutorial />
+      <KageClanStart />
 
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>

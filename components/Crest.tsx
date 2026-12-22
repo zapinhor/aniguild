@@ -27,6 +27,8 @@ const OFFICIAL: Record<string, [string, boolean]> = {
   Shiin: ["shiin", true], Shirogane: ["shirogane", false], Tenro: ["tenro", true], Wagarashi: ["wagarashi", true],
 };
 
+export const temSimbolo = (c: Clan) => !c.custom && !c.crest && c.name in OFFICIAL;
+
 /* ---------- editor de logo ---------- */
 const SHAPES: Record<string, (c: string) => React.ReactNode> = {
   espiral: (c) => <path d={spiral(2.4, 27)} fill="none" stroke={c} strokeWidth="6.5" strokeLinecap="round" />,

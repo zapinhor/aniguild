@@ -1,11 +1,12 @@
 "use client";
 import { Icon } from "./Icon";
+import { KageFace } from "./KageFace";
 import { NinjaFace } from "./NinjaFace";
 import { Crest } from "./Crest";
 import { MoodFace } from "./Mood";
 import type { Emotion } from "@/lib/mood";
 import { useGame } from "./Game";
-import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type Resident, rushCost } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
 export function Res({ k, v, need }: { k: keyof typeof RES; v: number; need?: number }) {
@@ -69,17 +70,18 @@ export function Attrs({ r, compact }: { r: Resident; compact?: boolean }) {
   );
 }
 
-export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number }; clan?: Clan | null; size?: number; country?: string }) {
+export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number }; clan?: Clan | null; size?: number; country?: string }) {
   const { state } = useGame();
   const c = clan?.color ?? "#78716c";
   const tier = r.tier ?? 0;
   return (
     <div title={TIERS[tier]?.label} className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${tier >= 3 ? `kv-tier kv-tier-${tier}` : r.is_legend ? "ring-2 ring-amber-400" : ""}`}
       style={{ width: size, height: size, background: `radial-gradient(circle at 30% 30%, ${c}, ${c}88)`, fontSize: size * 0.42 }}>
-      {r.image ? <span className="absolute inset-0 overflow-hidden rounded-full"><img src={r.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} /></span>
+      {r.look ? <div className="h-full w-full overflow-hidden rounded-full"><KageFace look={r.look} /></div>
+        : r.image ? <span className="absolute inset-0 overflow-hidden rounded-full"><img src={r.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} /></span>
         : r.id !== undefined ? <div className="h-full w-full overflow-hidden rounded-full"><NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /></div>
         : r.name[0]}
-      {r.is_kage && !(!r.image && r.id !== undefined) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
+      {r.is_kage && (r.look ? r.look.chapeu === "sem" : r.image || r.id === undefined) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
       {r.is_legend && !r.is_kage && tier < 5 && <span className="absolute -top-1.5 -right-1.5 text-amber-300"><Icon name="lendario" size={13} /></span>}
       {tier === 5 && <span className="kv-god-mark absolute -top-2 left-1/2 -translate-x-1/2" style={{ fontSize: Math.max(9, size * 0.24) }}>神</span>}
       <span className={`absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] ${r.sex === "M" ? "bg-sky-900 text-sky-200" : "bg-pink-900 text-pink-200"}`}>{r.sex === "M" ? "♂" : "♀"}</span>

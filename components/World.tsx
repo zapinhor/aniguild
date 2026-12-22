@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { Avatar, ClanTag, Item, NinjaPicker, Tabs, TierTag } from "./ui";
-import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type GameState } from "@/lib/kv";
+import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type GameState, type KageLook } from "@/lib/kv";
 
 export type MapRegion = {
   id: number; x: number; y: number; country: string; kind: string; name: string; owner_alliance: number | null; alliance_tag: string | null;
@@ -13,7 +13,7 @@ export type MapRegion = {
 export type Visit = {
   id: string; name: string; country: string; kage: string; status: string; prestige: number; approval: number; titles: string[]; torre: number;
   alliance: { id: number; name: string; tag: string } | null; traitor: boolean; created_at: string; buildings: Record<string, number>; population: number;
-  residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
+  residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; look?: KageLook | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
   avatar?: string | null; happiness: number | null; missions_ok: number; teams: number;
 };
 

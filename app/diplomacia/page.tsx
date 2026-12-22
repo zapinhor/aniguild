@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { PropostaFicha } from "@/components/Proposta";
 import { useRpc } from "@/components/useRpc";
 import { Avatar, Tabs } from "@/components/ui";
 import type { Visit } from "@/components/World";
@@ -229,6 +230,7 @@ function Routes({ d, s, a, target, setTarget }: { d: Dip; s: S; a: A; target: st
 
 function Proposals({ d, s, a, contacts, target, setTarget }: { d: Dip; s: S; a: A; contacts: { id: string; name: string }[]; target: string; setTarget: (v: string) => void }) {
   const { toast } = useGame();
+  const [ver, setVer] = useState<number | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
   const [mine, setMine] = useState<number | null>(null); const [theirs, setTheirs] = useState<number | null>(null); const [dowry, setDowry] = useState(0);
   const tgt = contacts.some((c) => c.id === target) ? target : "";
@@ -244,13 +246,16 @@ function Proposals({ d, s, a, contacts, target, setTarget }: { d: Dip; s: S; a: 
           <h2 className="font-bold">Propostas abertas</h2>
           {d.proposals.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
-              <span><b>{p.from}</b> propõe casar <b>{p.incoming ? p.theirs : p.mine}</b> com <b>{p.incoming ? p.mine : p.theirs}</b>{p.dowry > 0 && ` (dote de ${fmt(p.dowry)} ryō)`}</span>
+              <button onClick={() => setVer(p.id)} className="min-w-0 rounded-lg text-left hover:brightness-125" title="Ver os dois e o que pode resultar">
+                <span>{p.incoming ? <><b>{p.from}</b> quer casar <b className="underline decoration-dotted underline-offset-4">{p.theirs}</b> <span className="text-emerald-300">(sua vila)</span> com <b className="underline decoration-dotted underline-offset-4">{p.mine}</b> <span className="text-sky-300">({p.from})</span></> : <>Você pediu <b className="underline decoration-dotted underline-offset-4">{p.theirs}</b> <span className="text-sky-300">({p.to})</span> em casamento para <b className="underline decoration-dotted underline-offset-4">{p.mine}</b> <span className="text-emerald-300">(sua vila)</span></>}{p.dowry > 0 && ` · dote de ${fmt(p.dowry)} ryō`}</span>
+                <span className="mt-0.5 block text-xs text-red-400">Ver os dois, os clãs e o que pode resultar →</span></button>
               {p.incoming ? <span className="ml-auto flex gap-2"><button className="btn btn-sm" onClick={() => a("kv_proposal_answer", { p_id: p.id, p_ok: true }, "Casamento celebrado!")}>Aceitar</button><button className="btn-ghost btn-sm" onClick={() => a("kv_proposal_answer", { p_id: p.id, p_ok: false }, "Recusado.")}>Recusar</button></span>
                 : <span className="ml-auto text-xs text-stone-500">aguardando {p.to}</span>}
             </div>
           ))}
         </div>
       )}
+      {ver !== null && <PropostaFicha id={ver} onClose={() => setVer(null)} answer={(ok) => a("kv_proposal_answer", { p_id: ver, p_ok: ok }, ok ? "Casamento celebrado!" : "Recusado.")} />}
       <div className="panel space-y-3">
         <h2 className="font-bold">Arranjar casamento com outra vila</h2>
         <p className="text-[11px] text-stone-500">Só com amigos e aliados. O morador deles se muda para a sua vila e casa com o seu: sangue novo, outra kekkei genkai. O dote é pago por você a eles.</p>

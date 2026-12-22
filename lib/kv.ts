@@ -9,6 +9,7 @@ export const ATTR_COLOR: Record<Attr, string> = {
   atk: "#f87171", def: "#a8a29e", chakra: "#60a5fa", intel: "#c084fc", speed: "#34d399", charisma: "#f9a8d4",
 };
 
+export type KageLook = { pele: string; corte: string; cabelo: string; roupa: string; olhar: string; iris: string; boca: string; chapeu: string };
 export type Resident = {
   id: number; village_id: string; status: "morador" | "viajante" | "morto" | "desertor" | "capturado";
   name: string; sex: "M" | "F"; born_at: string; lifespan: number; died_at: string | null; death_cause: string | null;
@@ -18,7 +19,7 @@ export type Resident = {
   traits: string[]; role: "civil" | "ninja"; job: string | null; rank: number; xp: number;
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
-  char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
+  char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
 };
 export type Crest = { s: string; f: string; a: string; b: string };

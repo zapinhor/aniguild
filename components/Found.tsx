@@ -18,6 +18,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
 
   async function go(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
+    sessionStorage.setItem("kv-sortear-cla", "1");   // assim que a vila abre, o Kage sorteia o clã
     await act("kv_found", { p_name: name, p_country: country, p_kage_name: kage, p_kage_sex: sex, p_survivor: survivor, p_invite: invite.trim() || null }, "Vila fundada!");
     setBusy(false);
   }
@@ -91,7 +92,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
           <label className="block"><span className="mb-1 block text-sm font-semibold text-stone-300">4. Código de convite <span className="font-normal text-stone-500">(opcional: você ganha +2 pergaminhos e 500 ryō)</span></span>
             <input className="input uppercase tracking-widest" value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())} placeholder="ABC123" maxLength={8} /></label>
         )}
-        <p className="text-sm text-stone-400">Você começa com o Kage, 3 moradores (pelo menos um de um clã), duas casas, a Torre do Kage, 3 Pergaminhos de convocação e recursos para as primeiras obras. Viajantes chegam em levas a cada poucos minutos. Na vila, 1 dia real = 1 ano.</p>
+        <p className="text-sm text-stone-400">Depois de fundar, você gira a roleta e escolhe o clã do seu Kage entre 3 sorteados. Você começa com o Kage, 3 moradores (pelo menos um de um clã), duas casas, a Torre do Kage, 3 Pergaminhos de convocação e recursos para as primeiras obras. Viajantes chegam em levas a cada poucos minutos. Na vila, 1 dia real = 1 ano.</p>
         <button className="btn w-full py-3 text-lg" disabled={busy}>{busy ? "Fundando…" : "Fundar a vila"}</button>
         <button type="button" onClick={() => supabase().auth.signOut()} className="w-full text-sm text-stone-500">Sair da conta</button>
       </form>
