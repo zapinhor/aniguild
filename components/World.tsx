@@ -79,6 +79,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
         <div className="flex flex-wrap gap-2">
           <button className="btn-ghost btn-sm" onClick={() => act("kv_friend_request", { p_target: v.id }, "Pedido de amizade enviado.").then(onAction)}>Pedir amizade</button>
           <button className="btn-ghost btn-sm" onClick={() => act("kv_treaty_propose", { p_target: v.id }, "Pacto de não agressão proposto.").then(onAction)}>Propor pacto</button>
+          <button className="btn-ghost btn-sm text-red-300" onClick={() => act("kv_enemy_set", { p_target: v.id, p_on: true }, `${v.name} agora é inimiga. Você pode emboscar as missões dela.`).then(onAction)}>Marcar inimiga</button>
           <Link href={`/guerra/?alvo=${v.id}`} className="btn-ghost btn-sm text-red-300">Atacar</Link>
           <Link href={`/diplomacia/?vila=${v.id}`} className="btn-ghost btn-sm">Rota / casamento</Link>
         </div>

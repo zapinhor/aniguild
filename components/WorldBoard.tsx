@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NinjaFace } from "./NinjaFace";
 import { BASE, LANDMARKS, LANDS } from "@/lib/geo";
-import { FOE, route, whereIs, type Op, type Pt, type VillageDot } from "@/lib/ops";
-import { TIERS, type Clan, type Resident } from "@/lib/kv";
+import { FOE, REL, route, whereIs, type Op, type OpNinja, type Pt, type VillageDot } from "@/lib/ops";
+import { TIERS, type Clan } from "@/lib/kv";
 
 const W = 1200, H = 706, R = H / W;
 type View = { x: number; y: number; w: number };
 const fit = (v: View): View => { const w = Math.min(W, Math.max(150, v.w)); return { w, x: Math.min(W - w, Math.max(0, v.x)), y: Math.min(H - w * R, Math.max(0, v.y)) }; };
 
-function Token({ r, clan, country, x, y, rad, cls = "" }: { r: Resident; clan?: Clan | null; country: string; x: number; y: number; rad: number; cls?: string }) {
+function Token({ r, clan, country, x, y, rad, cls = "" }: { r: OpNinja; clan?: Clan | null; country: string; x: number; y: number; rad: number; cls?: string }) {
   const ring = TIERS[r.tier]?.color ?? (r.is_legend ? "#fbbf24" : "#fef3c7"), id = `tk${r.id}`;
   return (
     <g transform={`translate(${x},${y})`}><g className={cls}>
@@ -56,7 +56,7 @@ export function WorldBoard({ ops, dots, sel, onOp, onVillage, clans, country, no
     anim.current = requestAnimationFrame(step);
   }, []);
   const focus = useCallback((o: Op) => {
-    const [a, b] = [o.from, o.to], w = Math.max(230, Math.abs(a[0] - b[0]) * 1.7, (Math.abs(a[1] - b[1]) * 1.9) / R);
+    const xs = [o.from, ...(o.via ?? []), o.to], a = [Math.min(...xs.map((p) => p[0])), Math.min(...xs.map((p) => p[1]))], b = [Math.max(...xs.map((p) => p[0])), Math.max(...xs.map((p) => p[1]))], w = Math.max(230, Math.abs(a[0] - b[0]) * 1.7, (Math.abs(a[1] - b[1]) * 1.9) / R);
     glide({ w, x: (a[0] + b[0]) / 2 - w / 2, y: (a[1] + b[1]) / 2 - (w * R) / 2 });
   }, [glide]);
   const okey = op?.key;
@@ -110,17 +110,17 @@ export function WorldBoard({ ops, dots, sel, onOp, onVillage, clans, country, no
         </defs>
         {land}
         {ops.map((o) => { const on = o.key === sel, rt = route(o); return <g key={"r" + o.key} style={{ pointerEvents: "none" }}>
-          <path d={rt.d} fill="none" stroke={o.kind === "invasao" || o.kind === "ataque" ? "#b91c1c" : on ? "#7c2d12" : "#57534e"} strokeWidth={(on ? 3.2 : 2) * u} strokeDasharray="8 4" opacity={on ? 0.95 : 0.45} className={on ? "kv-dash" : ""} />
+          <path d={rt.d} fill="none" stroke={o.kind === "invasao" || o.kind === "ataque" || o.kind === "emboscada" ? "#b91c1c" : o.other ? REL[o.other.relation].c : on ? "#7c2d12" : "#57534e"} strokeWidth={(on ? 3.2 : 2) * u} strokeDasharray={o.other ? "3 5" : "8 4"} opacity={on ? 0.95 : o.other ? 0.35 : 0.45} className={on ? "kv-dash" : ""} />
           {!o.oneWay && <g transform={`translate(${o.to[0]},${o.to[1]}) scale(${u})`} opacity={on ? 1 : 0.6}><path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="#b91c1c" strokeWidth="3.5" strokeLinecap="round" />
             {on && <text y="18" textAnchor="middle" fontSize="11" fontWeight={700} fill="#450a0a" stroke="#f5e6c8" strokeWidth="3" paintOrder="stroke">{o.place}</text>}</g>}
         </g>; })}
         {dots.map((d) => (
-          <g key={d.id} transform={`translate(${d.pos[0]},${d.pos[1]}) scale(${u})`} className="cursor-pointer" onClick={tap(() => onVillage(d.id))}>
-            <title>{`${d.name} · Kage ${d.kage}`}</title>
+          <g key={d.id} transform={`translate(${d.pos[0]},${d.pos[1]}) scale(${u})`} className={d.npc ? "" : "cursor-pointer"} onClick={d.npc ? undefined : tap(() => onVillage(d.id))} opacity={d.npc ? 0.9 : 1}>
+            <title>{d.npc ? `${d.name} (vila NPC)` : `${d.name} · Kage ${d.kage}`}</title>
             <circle r="17" fill="transparent" />
             {d.mine && <circle r="17" fill="none" stroke="#facc15" strokeWidth="2.5" className="kv-pulse" />}
             <ellipse cy="10" rx="12" ry="3.5" fill="#000" opacity=".3" />
-            <path d="M-10,9 V0 L0,-9 L10,0 V9 Z" fill={d.mine ? "#dc2626" : d.ally ? "#2563eb" : d.friend ? "#059669" : "#57534e"} stroke="#fff7e0" strokeWidth="1.8" strokeLinejoin="round" />
+            <path d="M-10,9 V0 L0,-9 L10,0 V9 Z" fill={d.npc ? "#a16207" : d.mine ? "#dc2626" : d.ally ? "#2563eb" : d.enemy ? "#450a0a" : d.friend ? "#059669" : "#57534e"} stroke="#fff7e0" strokeWidth="1.8" strokeLinejoin="round" />
             <path d="M-13,1 L0,-11 L13,1" fill="none" stroke="#3f2a14" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /><rect x="-3" y="2" width="6" height="7" fill="#fff7e0" />
             <text y="23" textAnchor="middle" fontSize="11" fontWeight={800} fill="#1c1917" stroke="#f5e6c8" strokeWidth="3.2" paintOrder="stroke">{d.name}</text>
           </g>))}
@@ -132,11 +132,12 @@ export function WorldBoard({ ops, dots, sel, onOp, onVillage, clans, country, no
             <g key={o.key} className="cursor-pointer" opacity={sel && !on ? 0.8 : 1} onClick={tap(() => onOp(o.key))}
               style={{ transform: `translate(${w.pos[0]}px,${w.pos[1] - rad * 0.4}px)`, transition: "transform 1s linear" }}>
               <title>{`${o.title} — ${w.phase}`}</title>
+              {o.other && <circle r={rad * 2.1} fill={REL[o.other.relation].c} opacity=".22" stroke={REL[o.other.relation].c} strokeWidth={1.6 * u} />}
               {on && <circle r={rad * 2.5} fill="#fb923c" opacity=".16" stroke="#ea580c" strokeWidth={1.5 * u} strokeDasharray="4 3" />}
               {o.kind === "invasao" ? Array.from({ length: Math.min(4, o.count ?? 1) }, (_, i) => <Pawn key={i} x={FORM[i][0] * rad} y={FORM[i][1] * rad} rad={rad * 0.9} kanji="敵" color="#991b1b" cls="kv-hop" />)
                 : <g transform={fight ? `translate(${-rad * 1.5},0)` : undefined}>
-                  {(o.ninjas.length ? o.ninjas : []).slice(0, 8).map((n, i) => ({ n, i })).sort((a, b) => FORM[a.i][1] - FORM[b.i][1]).map(({ n, i }) => <Token key={n.id} r={n} clan={clan(n.clan_id)} country={country} x={FORM[i][0] * rad} y={FORM[i][1] * rad} rad={rad * 0.92} cls={fight ? "kv-clash" : hop} />)}
-                  {!o.ninjas.length && <Pawn x={0} y={0} rad={rad} kanji="忍" color="#c2410c" />}
+                  {(o.ninjas.length ? o.ninjas : []).slice(0, 8).map((n, i) => ({ n, i })).sort((a, b) => FORM[a.i][1] - FORM[b.i][1]).map(({ n, i }) => <Token key={n.id} r={n} clan={clan(n.clan_id)} country={o.country ?? country} x={FORM[i][0] * rad} y={FORM[i][1] * rad} rad={rad * 0.92} cls={fight ? "kv-clash" : hop} />)}
+                  {!o.ninjas.length && (o.other?.npc ? [0, 1, 2].map((i) => <Pawn key={i} x={FORM[i][0] * rad} y={FORM[i][1] * rad} rad={rad * 0.85} kanji="商" color="#a16207" cls={fight ? "kv-clash" : hop} title={o.other!.village} />) : <Pawn x={0} y={0} rad={rad} kanji="忍" color="#c2410c" />)}
                 </g>}
               {fight && w.foe && <g transform={`translate(${rad * 1.9},0)`}>
                 {Array.from({ length: w.foes }, (_, i) => <Pawn key={i} x={FORM[i][0] * rad} y={FORM[i][1] * rad} rad={rad * (w.seg.type === "final" ? 1.45 : 0.92)} kanji={FOE[w.foe!].kanji} color={FOE[w.foe!].color} cls="kv-clash-r" title={w.bossName ?? FOE[w.foe!].name} />)}

@@ -39,7 +39,7 @@ export type Incoming = { id: number; from: string; from_id: string; objective: s
 export type Outgoing = { id: number; to: string | null; to_id: string | null; region_id: number | null; objective: string; started_at: string; arrives_at: string; ninja_ids: number[] };
 export type ItemDef = { name: string; price: number; kind: "basico" | "regional" | "produzido" | "raro"; country?: string };
 export type RegionDef = { danger: number; name: string; peril: string; fail: string; loot: string[] };
-export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; result: { ok: boolean; chance: number; casualty: string | null } | null };
+export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; route?: string[] | null; result: { ok: boolean; chance: number; casualty: string | null; ambush?: string } | null };
 export type LogEntry = { id: number; at: string; kind: string; text: string };
 export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
 export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number; items?: Record<string, number> };
@@ -144,6 +144,7 @@ export const REGION_KIND: Record<string, { label: string; color: string }> = {
 export const COUNTRY_NAME: Record<string, string> = {
   fogo: "País do Fogo", vento: "País do Vento", agua: "País da Água", terra: "País da Terra", raio: "País do Raio",
   chuva: "País da Chuva", grama: "País da Grama", cachoeira: "País da Cachoeira", ondas: "País das Ondas",
+  som: "País do Som", geada: "País da Geada", termas: "País das Termas", rio: "País do Rio", passaro: "País dos Pássaros",
 };
 export const METHOD: Record<string, { label: string; desc: string }> = {
   duelo: { label: "Duelo", desc: "Mande 1 ninja. O mais poderoso (com equipamento) vence." },

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Item, RushButton } from "@/components/ui";
-import { RANKS, age, rankName, until, type Resident, type Team } from "@/lib/kv";
+import { COUNTRY_NAME, RANKS, age, rankName, until, type Resident, type Team } from "@/lib/kv";
 
 export default function Missoes() {
   const { state, act, now, toast } = useGame();
@@ -66,6 +66,7 @@ export default function Missoes() {
                 <div className="flex items-center justify-between text-sm"><b>{m.team_name ? <span className="text-orange-300">{m.team_name} · </span> : null}{d.name}</b><span className="flex shrink-0 items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(m.ends_at, now)}</span></div>
                 <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{m.ninja_ids.map(name).join(", ")}</span>
                   <Link href={`/ao-vivo/?op=m${m.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
+                {!!m.route?.length && <div className="mt-1 text-[11px] text-stone-500">Passa por {m.route.map((k) => COUNTRY_NAME[k] ?? k).join(" → ")}</div>}
                 <div className="mt-2"><RushButton end={m.ends_at} now={now} scrolls={s.village.scrolls} label="Concluir agora" onClick={async () => { const r = await act<{ ok: boolean; casualty: string | null }>("kv_mission_now", { p_id: m.id }); if (r) toast(`${m.team_name ?? "A equipe"} ${r.ok ? "cumpriu a missão!" : "falhou na missão."}${r.casualty ? ` ${r.casualty}.` : ""}`, r.ok ? "ok" : "err"); }} /></div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600 transition-all" style={{ width: `${pct}%` }} /></div>
               </div>
@@ -94,6 +95,7 @@ export default function Missoes() {
                   <span>+{d.xp} XP</span>
                   <span>dificuldade {d.diff}</span>
                   {d.risk > 0 && <span className="text-red-400">risco de morte {Math.round(d.risk * 100)}% se falhar</span>}
+                  {d.risk >= 0.06 && <span title="Missões perigosas viajam por outros países. Vilas inimigas de lá podem atacar a equipe e roubar a recompensa." className="text-orange-300">pode ser emboscada no caminho</span>}
                   {d.prestige > 0 && <span className="text-amber-200">+{d.prestige} prestígio</span>}
                   {d.min_rank > 0 && <span>líder {RANKS[d.min_rank]}+{d.min_rank > 1 ? `, equipe ${rankName(Math.min(d.min_rank - 1, 1))}+` : ""}</span>}
                   {locked && <span>Torre nível {d.torre}</span>}
@@ -144,7 +146,7 @@ export default function Missoes() {
           <div className="space-y-1.5 text-sm">
             {done.map((m) => (
               <div key={m.id} className={`rounded-lg border px-3 py-2 ${m.result?.ok ? "border-emerald-900 bg-emerald-950/20" : "border-red-900 bg-red-950/20"}`}>
-                <b>{m.result?.ok ? "Sucesso" : "Falha"}</b> · {m.team_name ? `${m.team_name} · ` : ""}{s.defs.missions[m.code]?.name} <span className="text-xs text-stone-500">({m.result?.chance}% de chance · {m.ninja_ids.map(name).join(", ")})</span>
+                <b>{m.result?.ok ? "Sucesso" : m.result?.ambush ? `Emboscada por ${m.result.ambush}` : "Falha"}</b> · {m.team_name ? `${m.team_name} · ` : ""}{s.defs.missions[m.code]?.name} <span className="text-xs text-stone-500">({m.result?.chance}% de chance · {m.ninja_ids.map(name).join(", ")})</span>
                 {m.result?.casualty && <div className="text-xs text-red-300">{m.result.casualty}</div>}
               </div>
             ))}

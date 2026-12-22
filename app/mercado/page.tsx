@@ -3,20 +3,26 @@ import { useEffect, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
+import { AutoTrade, PriceRules, type Trade } from "@/components/AutoTrade";
+import { Tabs } from "@/components/ui";
 import { ago, fmt, stock } from "@/lib/kv";
 
-type Order = { id: number; qty: number; price: number; village: string; mine: boolean };
+type Order = { id: number; qty: number; price: number; base?: number; auto?: boolean; village: string; mine: boolean };
+type Tab = "livro" | "auto" | "precos";
 type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean };
 type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npcs?: Npc[];
   sells: Order[]; buys: Order[]; deals: { qty: number; price: number; at: string }[];
-  mine: { id: number; side: string; item: string; qty: number; filled: number; price: number }[] };
+  mine: { id: number; side: string; item: string; qty: number; filled: number; price: number; auto?: boolean }[] };
 
 const KIND_LABEL: Record<string, string> = { basico: "Básicos", regional: "Regionais", produzido: "Produzidos", raro: "Raros" };
 
 export default function Mercado() {
   const { state, act, toast } = useGame();
   const s = state!;
+  const [tab, setTab] = useState<Tab>("livro");
+  const { data: trade, reload: reloadTrade } = useRpc<Trade>("kv_trade");
   const [item, setItem] = useState("ferro");
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get("aba"); if (t === "auto" || t === "precos") setTab(t); }, []);
   // ?item=... vindo da aba Recursos (lido depois da navegação, quando a URL já mudou)
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("item"); if (q && s.defs.items[q]) setItem(q); }, [s.defs.items]);
   const { data: b, reload } = useRpc<Book>("kv_market", { p_item: item });
@@ -42,7 +48,10 @@ export default function Mercado() {
       <h1 className="h1">Mercado</h1>
       <p className="sub">Livro de ofertas entre jogadores: ordens de compra e venda se cruzam sozinhas pelo melhor preço. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
       {torre < 2 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">O mercado abre com a Torre do Kage nível 2.</p>}
-      <div className="grid gap-4 md:grid-cols-[220px_1fr]" data-tut="mercado">
+      <Tabs value={tab} onChange={setTab} items={[["livro", "Comprar e vender"], ["auto", "Comércio automático"], ["precos", "Meus preços"]]} />
+      {tab === "auto" && (trade ? <AutoTrade s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
+      {tab === "precos" && (trade ? <PriceRules s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
+      {tab === "livro" && <div className="grid gap-4 md:grid-cols-[220px_1fr]" data-tut="mercado">
         <div className="space-y-3">
           {Object.entries(KIND_LABEL).map(([kind, label]) => (
             <div key={kind}>
@@ -99,7 +108,7 @@ export default function Mercado() {
                   <h3 className="mb-2 text-sm font-bold">{t}</h3>
                   {list.length === 0 ? <p className="text-xs text-stone-500">Ninguém.</p> : (
                     <table className="w-full text-xs"><tbody>
-                      {list.slice(0, 12).map((o) => <tr key={o.id} className={o.mine ? "text-amber-200" : ""}><td className={`tabular-nums ${c}`}>{o.price}</td><td className="tabular-nums">{fmt(o.qty)}</td><td className="truncate text-right text-stone-500">{o.mine ? "você" : o.village}</td></tr>)}
+                      {list.slice(0, 12).map((o) => <tr key={o.id} className={o.mine ? "text-amber-200" : ""}><td className={`tabular-nums ${c}`}>{o.price}{o.base !== undefined && o.base !== o.price && <span title={o.price < o.base ? "Desconto para a sua vila" : "Preço mais alto para a sua vila"} className={`ml-1 rounded px-1 text-[9px] font-bold ${o.price < o.base ? "bg-emerald-950 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>{o.price < o.base ? "−" : "+"}{Math.round(Math.abs(o.price / o.base - 1) * 100)}%</span>}</td><td className="tabular-nums">{fmt(o.qty)}</td><td className="truncate text-right text-stone-500">{o.mine ? "você" : o.village}</td></tr>)}
                     </tbody></table>
                   )}
                 </div>
@@ -111,7 +120,7 @@ export default function Mercado() {
                 {b.mine.map((o) => (
                   <div key={o.id} className="flex items-center gap-2 border-t border-stone-800 py-1.5 text-xs first:border-0">
                     <span className={o.side === "compra" ? "text-emerald-300" : "text-red-300"}>{o.side}</span>
-                    <span>{name(o.item)}</span><span className="tabular-nums">{fmt(o.qty - o.filled)}/{fmt(o.qty)} @ {o.price}</span>
+                    <span>{name(o.item)}</span><span className="tabular-nums">{fmt(o.qty - o.filled)}/{fmt(o.qty)} @ {o.price}</span>{o.auto && <span className="rounded bg-orange-950 px-1 text-[9px] font-bold text-orange-300">AUTO</span>}
                     <button className="ml-auto text-stone-400 hover:text-red-300" onClick={() => act("kv_order_cancel", { p_id: o.id }, "Ordem cancelada.").then(reload)}><Icon name="logout" size={13} /> cancelar</button>
                   </div>
                 ))}
@@ -125,7 +134,7 @@ export default function Mercado() {
             )}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

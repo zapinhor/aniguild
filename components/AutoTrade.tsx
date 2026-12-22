@@ -1,0 +1,173 @@
+"use client";
+// Comércio automático (venda de % da produção, compra com % da renda) e preços por vila, relação ou país.
+import { useState } from "react";
+import { useGame } from "./Game";
+import { Icon } from "./Icon";
+import { useRpc } from "./useRpc";
+import { Item } from "./ui";
+import { computeProduction, type Mods } from "@/lib/production";
+import { ago, COUNTRIES, COUNTRY_NAME, fmt, stock, type Country, type GameState } from "@/lib/kv";
+
+type Sell = { item: string; pct: number; price: number; keep: number; npc: boolean; listed: number; npc_price: number };
+type Buy = { item: string; pct: number; max_price: number; prio: string[]; max_stock: number; no_enemy: boolean; npc: boolean; budget: number; stock: number; npc_price: number | null };
+type Rule = { id: number; item: string | null; scope: Scope; target: string | null; pct: number; blocked: boolean };
+type Scope = "vila" | "inimigo" | "aliado" | "pacto" | "amigo" | "pais";
+export type Relation = "aliado" | "amigo" | "pacto" | "inimigo" | "neutro";
+export type Trade = {
+  torre: number; regional: string; fee: number; sells: Sell[]; buys: Buy[]; rules: Rule[]; earned: number; spent: number;
+  villages: { id: string; name: string; country: string; relation: Relation; marked: boolean }[];
+  deals: { at: string; item: string; qty: number; price: number; sold: boolean; auto: boolean; other: string }[];
+};
+export const RELATION: Record<Relation, { l: string; c: string }> = {
+  aliado: { l: "aliada", c: "#60a5fa" }, amigo: { l: "amiga", c: "#34d399" }, pacto: { l: "pacto", c: "#a5b4fc" }, inimigo: { l: "inimiga", c: "#f87171" }, neutro: { l: "neutra", c: "#a8a29e" },
+};
+const SCOPE: Record<Scope, string> = { aliado: "Vilas aliadas", amigo: "Vilas amigas", pacto: "Vilas com pacto", inimigo: "Vilas inimigas", pais: "Um país inteiro", vila: "Uma vila específica" };
+const PRIO: Record<string, string> = { aliado: "Aliadas primeiro", amigo: "Amigas primeiro", pacto: "Com pacto primeiro", preco: "Menor preço", pais: "Meu país primeiro", perto: "Mais perto primeiro" };
+
+const Num = ({ label, value, onChange, step = 1, min = 0, hint }: { label: string; value: number; onChange: (n: number) => void; step?: number; min?: number; hint?: string }) => (
+  <label className="block text-xs text-stone-400">{label}<input type="number" min={min} step={step} value={Number.isFinite(value) ? value : ""} onChange={(e) => onChange(e.target.value === "" ? NaN : +e.target.value)} className="input mt-0.5 !rounded-lg !px-2 !py-1.5 text-sm text-stone-100" />{hint && <span className="mt-0.5 block text-[10px] text-stone-500">{hint}</span>}</label>);
+const Pct = ({ value, onChange, max = 100 }: { value: number; onChange: (n: number) => void; max?: number }) => (
+  <div>
+    <div className="flex items-center gap-3"><input type="range" min={1} max={Math.max(1, max)} value={value} onChange={(e) => onChange(+e.target.value)} className="h-2 flex-1 accent-orange-600" aria-label="Porcentagem" /><b className="w-14 text-right text-lg tabular-nums text-orange-300">{value}%</b></div>
+    <div className="mt-1 flex flex-wrap gap-1.5">{[5, 10, 15, 25, 50, 100].filter((x) => x <= max).map((x) => <button key={x} type="button" onClick={() => onChange(x)} className={`chip ${value === x ? "chip-on" : ""}`}>{x}%</button>)}</div>
+  </div>);
+const Check = ({ on, set, children }: { on: boolean; set: (b: boolean) => void; children: React.ReactNode }) => (
+  <label className="flex cursor-pointer items-start gap-2 text-xs text-stone-300"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="mt-0.5 accent-orange-600" /><span>{children}</span></label>);
+
+export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: () => Promise<void> }) {
+  const { act, now } = useGame();
+  const { data: mods } = useRpc<Mods>("kv_production");
+  const prod = mods ? computeProduction(s, mods, now) : null;
+  const perDay = (k: string) => (prod?.rate[k]?.h ?? 0) * 24;
+  const name = (k: string) => s.defs.items[k]?.name ?? k;
+  const mine = ["food", "wood", "stone", t.regional, "armas"];
+  const locked = t.torre < 2;
+
+  const [si, setSi] = useState<string>(t.regional);
+  const cur = t.sells.find((x) => x.item === si);
+  const [sf, setSf] = useState({ pct: cur?.pct ?? 10, price: cur?.price ?? s.defs.items[t.regional].price, keep: cur?.keep ?? 0, npc: cur?.npc ?? true });
+  const pickSell = (k: string) => { const c = t.sells.find((x) => x.item === k); setSi(k); setSf({ pct: c?.pct ?? 10, price: c?.price ?? s.defs.items[k].price, keep: c?.keep ?? (k === "food" ? 300 : 0), npc: c?.npc ?? true }); };
+
+  const [bi, setBi] = useState<string>(t.buys[0]?.item ?? (t.regional === "ferro" ? "ervas" : "ferro"));
+  const cb = t.buys.find((x) => x.item === bi);
+  const fresh = (k: string, c?: Buy) => ({ pct: c?.pct ?? 10, max: c?.max_price ?? Math.round((s.defs.items[k]?.price ?? 10) * 1.5), prio: c?.prio ?? ["aliado", "preco"], stock: c?.max_stock ?? 500, noEnemy: c?.no_enemy ?? true, npc: c?.npc ?? false });
+  const [bf, setBf] = useState(fresh(bi, cb));
+  const pickBuy = (k: string) => { setBi(k); setBf(fresh(k, t.buys.find((x) => x.item === k))); };
+  const used = t.buys.filter((x) => x.item !== bi).reduce((a, x) => a + x.pct, 0), room = 100 - used;
+  const income = perDay("ryo");
+  const prioName = (p: string) => (p.startsWith("vila:") ? `${t.villages.find((v) => v.id === p.slice(5))?.name ?? "vila"} primeiro` : PRIO[p]);
+
+  const saveSell = async () => { if (await act("kv_auto_sell_set", { p_item: si, p_pct: sf.pct, p_price: sf.price, p_keep: sf.keep || 0, p_npc: sf.npc }, `Venda automática de ${name(si)}: ${sf.pct}% da produção.`) !== null) reload(); };
+  const saveBuy = async () => { if (await act("kv_auto_buy_set", { p_item: bi, p_pct: Math.min(bf.pct, room), p_max_price: bf.max, p_prio: bf.prio, p_max_stock: bf.stock, p_no_enemy: bf.noEnemy, p_npc: bf.npc }, `Compra automática de ${name(bi)}: ${Math.min(bf.pct, room)}% da renda.`) !== null) reload(); };
+  const stopSell = async (k: string) => { await act("kv_auto_sell_set", { p_item: k, p_pct: 0, p_price: 0, p_keep: 0, p_npc: false }, `Venda automática de ${name(k)} desligada.`); reload(); };
+  const stopBuy = async (k: string) => { await act("kv_auto_buy_set", { p_item: k, p_pct: 0, p_max_price: 0, p_prio: [], p_max_stock: 0, p_no_enemy: true, p_npc: false }, `Compra automática de ${name(k)} desligada.`); reload(); };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-stone-400">Funciona sozinho, mesmo com o jogo fechado: os negócios são fechados a cada 10 minutos. Nas últimas 24 h: <b className="text-emerald-300">+{fmt(t.earned)} ryō</b> em vendas e <b className="text-red-300">−{fmt(t.spent)} ryō</b> em compras automáticas.</p>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section className="panel space-y-3">
+          <h2 className="flex items-center gap-2 font-bold"><Icon name="mercado" />Vender parte da produção</h2>
+          {t.sells.map((x) => (
+            <div key={x.item} className="flex items-center gap-2 rounded-lg border border-emerald-900 bg-emerald-950/20 px-2.5 py-2 text-xs">
+              <button className="min-w-0 flex-1 text-left" onClick={() => pickSell(x.item)}><b className="text-sm">{name(x.item)}</b> <span className="text-orange-300">{x.pct}% da produção</span><br />
+                <span className="text-stone-400">{x.price} ryō cada · {fmt(x.listed)} à venda agora{x.keep > 0 ? ` · guarda ${fmt(x.keep)}` : ""}{x.npc ? " · sobra vai para NPC" : ""}</span></button>
+              <button className="btn-ghost btn-sm" onClick={() => stopSell(x.item)}>Desligar</button>
+            </div>))}
+          <div className="flex flex-wrap gap-1.5">{mine.map((k) => <button key={k} onClick={() => pickSell(k)} className={`chip ${si === k ? "chip-on" : ""}`}><Item k={k} s={s} bare /></button>)}</div>
+          <Pct value={sf.pct} onChange={(pct) => setSf({ ...sf, pct })} />
+          <p className="text-xs text-stone-400">Sua vila produz <b className="text-stone-200">{perDay(si).toFixed(1)}</b> de {name(si)} por dia, então <b className="text-orange-300">{((perDay(si) * sf.pct) / 100).toFixed(1)} por dia</b> vão para o mercado{sf.price > 0 ? <> (até {fmt((perDay(si) * sf.pct * sf.price) / 100)} ryō)</> : null}. O resto fica no estoque.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Num label="Preço de cada um" step={0.5} value={sf.price} onChange={(price) => setSf({ ...sf, price })} hint={`valor de tabela ${s.defs.items[si]?.price}`} />
+            <Num label="Nunca deixar o estoque abaixo de" value={sf.keep} onChange={(keep) => setSf({ ...sf, keep })} hint={`você tem ${fmt(stock(s.village, si))}`} />
+          </div>
+          <Check on={sf.npc} set={(npc) => setSf({ ...sf, npc })}>O que passar de 1 dia sem comprador vai para vilas NPC (elas pagam pouco{cur?.npc_price ? `, ${cur.npc_price} cada` : ""})</Check>
+          <button className="btn w-full" disabled={locked || !(sf.price > 0)} onClick={saveSell}>{cur ? "Salvar venda" : "Ligar venda"} de {name(si)}</button>
+        </section>
+
+        <section className="panel space-y-3">
+          <h2 className="flex items-center gap-2 font-bold"><Icon name="bag" />Comprar com parte da renda</h2>
+          {t.buys.map((x) => (
+            <div key={x.item} className="flex items-center gap-2 rounded-lg border border-sky-900 bg-sky-950/20 px-2.5 py-2 text-xs">
+              <button className="min-w-0 flex-1 text-left" onClick={() => pickBuy(x.item)}><b className="text-sm">{name(x.item)}</b> <span className="text-orange-300">{x.pct}% da renda</span><br />
+                <span className="text-stone-400">até {x.max_price} cada · verba guardada {fmt(x.budget)} ryō{x.stock >= x.max_stock ? " · estoque cheio" : ""}{x.prio.length ? ` · ${x.prio.map(prioName).join(", ").toLowerCase()}` : ""}</span></button>
+              <button className="btn-ghost btn-sm" onClick={() => stopBuy(x.item)}>Desligar</button>
+            </div>))}
+          <div className="flex flex-wrap gap-1.5">{["basico", "regional", "produzido", "raro"].flatMap((g) => Object.keys(s.defs.items).filter((k) => s.defs.items[k].kind === g)).map((k) => <button key={k} onClick={() => pickBuy(k)} className={`chip ${bi === k ? "chip-on" : ""}`}><Item k={k} s={s} bare /></button>)}</div>
+          {room < 1 ? <p className="text-sm text-amber-300">As outras compras já usam 100% da renda. Diminua uma delas.</p> : <Pct value={Math.min(bf.pct, room)} max={room} onChange={(pct) => setBf({ ...bf, pct })} />}
+          <p className="text-xs text-stone-400">A vila ganha cerca de <b className="text-stone-200">{fmt(income)} ryō por dia</b> em impostos; {Math.min(bf.pct, Math.max(0, room))}% dão <b className="text-orange-300">{fmt((income * Math.min(bf.pct, Math.max(0, room))) / 100)} por dia</b>. Recompensas de missões também contam. O que não for gasto fica na verba.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Num label="Pagar no máximo, cada" step={0.5} value={bf.max} onChange={(max) => setBf({ ...bf, max })} hint={`valor de tabela ${s.defs.items[bi]?.price}`} />
+            <Num label="Parar quando tiver" value={bf.stock} onChange={(x) => setBf({ ...bf, stock: x })} hint={`você tem ${fmt(stock(s.village, bi))}`} />
+          </div>
+          <div>
+            <div className="mb-1 text-xs text-stone-400">De quem comprar primeiro (na ordem em que tocar, até 3)</div>
+            <div className="flex flex-wrap gap-1.5">
+              {Object.keys(PRIO).map((p) => { const i = bf.prio.indexOf(p); return <button key={p} onClick={() => setBf({ ...bf, prio: i >= 0 ? bf.prio.filter((x) => x !== p) : bf.prio.length < 3 ? [...bf.prio, p] : bf.prio })} className={`chip ${i >= 0 ? "chip-on" : ""}`}>{i >= 0 && <b className="mr-1 text-orange-300">{i + 1}º</b>}{PRIO[p]}</button>; })}
+              {bf.prio.filter((p) => p.startsWith("vila:")).map((p) => <button key={p} onClick={() => setBf({ ...bf, prio: bf.prio.filter((x) => x !== p) })} className="chip chip-on"><b className="mr-1 text-orange-300">{bf.prio.indexOf(p) + 1}º</b>{prioName(p)}</button>)}
+              <select aria-label="Preferir uma vila" value="" disabled={bf.prio.length >= 3} onChange={(e) => e.target.value && setBf({ ...bf, prio: [...bf.prio, `vila:${e.target.value}`] })} className="rounded-full border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-400 disabled:opacity-40">
+                <option value="">+ uma vila…</option>{t.villages.filter((v) => !bf.prio.includes(`vila:${v.id}`)).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+            </div>
+          </div>
+          <Check on={bf.noEnemy} set={(noEnemy) => setBf({ ...bf, noEnemy })}>Nunca comprar de vilas inimigas</Check>
+          <Check on={bf.npc} set={(npc) => setBf({ ...bf, npc })}>Se nenhum jogador vender, comprar de vilas NPC (mais caro{cb?.npc_price ? `: ${cb.npc_price} cada` : ""}; respeita o preço máximo)</Check>
+          <button className="btn w-full" disabled={locked || room < 1 || !(bf.max > 0) || !(bf.stock >= 1)} onClick={saveBuy}>{cb ? "Salvar compra" : "Ligar compra"} de {name(bi)}</button>
+        </section>
+      </div>
+      <section className="panel">
+        <h2 className="mb-2 font-bold">Seus últimos negócios</h2>
+        {t.deals.length === 0 ? <p className="text-sm text-stone-500">Nenhum negócio ainda.</p> : <div className="divide-y divide-stone-800 text-xs">{t.deals.map((d, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-x-2 py-1.5"><span className={d.sold ? "text-emerald-300" : "text-sky-300"}>{d.sold ? "vendeu" : "comprou"}</span><b>{fmt(d.qty)} {name(d.item)}</b><span>{d.sold ? "para" : "de"} {d.other}</span><span className="text-stone-400">{d.price} cada</span>{d.auto && <span className="rounded bg-orange-950 px-1 text-[9px] font-bold text-orange-300">AUTO</span>}<span className="ml-auto text-stone-500">{ago(d.at)}</span></div>))}</div>}
+      </section>
+    </div>);
+}
+
+export function PriceRules({ s, t, reload }: { s: GameState; t: Trade; reload: () => Promise<void> }) {
+  const { act } = useGame();
+  const [f, setF] = useState<{ item: string; scope: Scope; target: string; pct: number; mode: "menos" | "mais" | "bloquear" }>({ item: "", scope: "aliado", target: "", pct: 30, mode: "menos" });
+  const name = (k: string) => s.defs.items[k]?.name ?? k;
+  const who = (r: Rule) => (r.scope === "vila" ? t.villages.find((v) => v.id === r.target)?.name ?? "vila que não existe mais" : r.scope === "pais" ? COUNTRY_NAME[r.target ?? ""] : SCOPE[r.scope]);
+  const need = f.scope === "vila" || f.scope === "pais";
+  const max = f.mode === "menos" ? 90 : 400, base = s.defs.items[f.item || t.regional].price;
+  const save = async () => { if (await act("kv_price_rule_set", { p_item: f.item || null, p_scope: f.scope, p_target: need ? f.target : null, p_pct: f.mode === "bloquear" ? 0 : f.mode === "menos" ? -f.pct : f.pct, p_blocked: f.mode === "bloquear" }, "Regra de preço salva.") !== null) reload(); };
+  const enemy = async (id: string, on: boolean) => { await act("kv_enemy_set", { p_target: id, p_on: on }, on ? "Vila marcada como inimiga." : "Vila não é mais inimiga."); reload(); };
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section className="panel space-y-3">
+        <h2 className="font-bold">Quanto cobrar de cada um</h2>
+        <p className="text-xs text-stone-400">Vale para tudo o que você põe à venda, manual ou automático. Cada vila vê e paga o preço que você definiu para ela. Se duas regras servirem, vale a mais específica: vila, depois relação, depois país.</p>
+        <label className="block text-xs text-stone-400">Produto<select value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} className="input mt-0.5 !py-1.5 text-sm text-stone-100"><option value="">Todos os produtos</option>{Object.entries(s.defs.items).map(([k, d]) => <option key={k} value={k}>{d.name}</option>)}</select></label>
+        <div><div className="mb-1 text-xs text-stone-400">Para quem</div><div className="flex flex-wrap gap-1.5">{(Object.keys(SCOPE) as Scope[]).map((k) => <button key={k} onClick={() => setF({ ...f, scope: k, target: "" })} className={`chip ${f.scope === k ? "chip-on" : ""}`}>{SCOPE[k]}</button>)}</div></div>
+        {f.scope === "vila" && <select aria-label="Vila" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} className="input !py-1.5 text-sm"><option value="">Escolha a vila…</option>{t.villages.map((v) => <option key={v.id} value={v.id}>{v.name} ({RELATION[v.relation].l})</option>)}</select>}
+        {f.scope === "pais" && <div className="flex flex-wrap gap-1.5">{(Object.keys(COUNTRIES) as Country[]).map((k) => <button key={k} onClick={() => setF({ ...f, target: k })} className={`chip ${f.target === k ? "chip-on" : ""}`}><span style={{ color: COUNTRIES[k].color }}>●</span> {COUNTRIES[k].name}</button>)}</div>}
+        <div className="flex flex-wrap gap-1.5">{([["menos", "Mais barato"], ["mais", "Mais caro"], ["bloquear", "Não vender"]] as const).map(([k, l]) => <button key={k} onClick={() => setF({ ...f, mode: k, pct: Math.min(f.pct, k === "menos" ? 90 : 400) })} className={`chip ${f.mode === k ? "chip-on" : ""}`}>{l}</button>)}</div>
+        {f.mode !== "bloquear" && <><Num label={`Quantos % ${f.mode === "menos" ? "mais barato" : "mais caro"} (até ${max})`} min={1} value={f.pct} onChange={(pct) => setF({ ...f, pct })} />
+          <p className="text-xs text-stone-400">Exemplo: {name(f.item || t.regional)} anunciado a {base} sai por <b className="text-orange-300">{(base * (1 + ((f.mode === "menos" ? -1 : 1) * (f.pct || 0)) / 100)).toFixed(2)}</b> para {f.scope === "vila" ? t.villages.find((v) => v.id === f.target)?.name ?? "a vila" : f.scope === "pais" ? COUNTRY_NAME[f.target] ?? "o país" : SCOPE[f.scope].toLowerCase()}.</p></>}
+        <button className="btn w-full" disabled={(need && !f.target) || (f.mode !== "bloquear" && !(f.pct >= 1 && f.pct <= max))} onClick={save}>Salvar regra</button>
+      </section>
+      <div className="space-y-4">
+        <section className="panel space-y-2">
+          <h2 className="font-bold">Regras ativas</h2>
+          {t.rules.length === 0 && <p className="text-sm text-stone-500">Nenhuma. Todo mundo paga o preço anunciado.</p>}
+          {t.rules.map((r) => (
+            <div key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 px-2.5 py-2 text-xs"><span className="min-w-0 flex-1"><b>{who(r)}</b> <span className="text-stone-500">· {r.item ? name(r.item) : "todos os produtos"}</span></span>
+              <b className={r.blocked ? "text-red-400" : r.pct < 0 ? "text-emerald-300" : "text-amber-300"}>{r.blocked ? "não vende" : `${Math.abs(r.pct)}% ${r.pct < 0 ? "mais barato" : "mais caro"}`}</b>
+              <button className="btn-ghost btn-sm" onClick={async () => { await act("kv_price_rule_del", { p_id: r.id }, "Regra apagada."); reload(); }}>Apagar</button></div>))}
+        </section>
+        <section className="panel space-y-2">
+          <h2 className="font-bold">Relações com as outras vilas</h2>
+          <p className="text-xs text-stone-400">Amizade, aliança e pacto se fazem na Diplomacia. Quem atacou ou emboscou a sua vila nos últimos 14 dias já conta como inimigo.</p>
+          <Villages t={t} enemy={enemy} />
+        </section>
+      </div>
+    </div>);
+}
+
+function Villages({ t, enemy }: { t: Trade; enemy: (id: string, on: boolean) => void }) {
+  if (!t.villages.length) return <p className="text-sm text-stone-500">Ainda não há outras vilas.</p>;
+  return <div className="max-h-80 space-y-1 overflow-y-auto">{t.villages.map((v) => (
+    <div key={v.id} className="flex items-center gap-2 rounded-lg bg-stone-950/60 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 truncate"><b>{v.name}</b> <span className="text-stone-500">{COUNTRY_NAME[v.country]}</span></span>
+      <span style={{ color: RELATION[v.relation].c }}>{RELATION[v.relation].l}</span>
+      {v.marked ? <button className="btn-ghost btn-sm" onClick={() => enemy(v.id, false)}>Tirar inimizade</button> : (v.relation === "neutro" || v.relation === "amigo") && <button className="btn-ghost btn-sm" onClick={() => enemy(v.id, true)}>Marcar inimiga</button>}</div>))}</div>;
+}
