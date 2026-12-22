@@ -27,7 +27,7 @@ export type Village = {
   food: number; wood: number; stone: number; ryo: number; approval: number;
   low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
   record: { births?: number }; created_at: string;
-  items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
+  master?: boolean; items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
@@ -168,7 +168,8 @@ export function stock(v: Village, k: string) {
   return v.items?.[k] ?? 0;
 }
 
-export const fmt = (n: number) => Math.floor(n).toLocaleString("pt-BR");
+// a vila mestre tem recursos sem fim (o banco repõe 999.999.999 a cada gasto)
+export const fmt = (n: number) => (n >= 999_000_000 ? "∞" : Math.floor(n).toLocaleString("pt-BR"));
 export const age = (r: { born_at: string }, now = Date.now()) => (now - new Date(r.born_at).getTime()) / 86400000;
 export const isAdult = (r: Resident, now?: number) => age(r, now) >= 16;
 export function until(iso: string | null, now = Date.now()) {

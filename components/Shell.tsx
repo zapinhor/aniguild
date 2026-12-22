@@ -205,7 +205,7 @@ function TopResources() {
   return (
     <>
       {(["ryo", "food", "wood", "stone"] as const).map((k) => {
-        const n = P?.net(k);
+        const n = v.master ? undefined : P?.net(k);
         const hit = gains.some((g) => g.k === k && g.d > 0);
         return (
           <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>
@@ -216,7 +216,7 @@ function TopResources() {
         );
       })}
       <Link href="/convocar/" title="Pergaminhos de convocação" className={`relative flex items-center gap-1 rounded-lg border border-orange-800/60 bg-orange-950/40 px-2 py-0.5 tabular-nums text-orange-200 hover:bg-orange-900/50 ${gains.some((g) => g.k === "scrolls" && g.d > 0) ? "kv-bump" : ""}`}>
-        <Icon name="convocar" size={15} />{v.scrolls ?? 0}{float("scrolls")}
+        <Icon name="convocar" size={15} />{v.master ? "∞" : v.scrolls ?? 0}{float("scrolls")}
       </Link>
     </>
   );
