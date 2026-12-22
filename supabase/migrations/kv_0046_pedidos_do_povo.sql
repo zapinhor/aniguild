@@ -147,9 +147,9 @@ end $$;
 
 do $do$ declare d text := pg_get_functiondef('public.kv_process(uuid)'::regprocedure); a int; b int; begin
   if position('kv_council_tick' in d) > 0 then return; end if;
-  a := position('  -- 14. Conselho:' in d); b := position('end $function$' in d);
+  a := position('  if v.council_at < now() - interval ''1 day'' then' in d); b := position('end $function$' in d);
   if a = 0 or b < a or b - a > 400 then raise exception 'kv_process: trecho do conselho não encontrado'; end if;
-  execute substr(d, 1, a - 1) || E'  -- 14. Conselho: um pedido do povo a cada 4 horas\n  perform kv_council_tick(v.id);\n' || substr(d, b);
+  execute substr(d, 1, a - 1) || E'  perform kv_council_tick(v.id);   -- um pedido do povo a cada 4 horas\n' || substr(d, b);
 end $do$;
 
 revoke all on function kv_approval(uuid, jsonb), kv_council_defs(), kv_council_costs(kv_council), kv_council_ids(uuid, text, jsonb), kv_council_delta(kv_council, boolean, boolean), kv_happy_now(uuid, jsonb), kv_council_gen(uuid), kv_council_tick(uuid) from public, anon, authenticated;
