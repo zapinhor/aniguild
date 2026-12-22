@@ -16,7 +16,7 @@ export type Visit = {
   id: string; name: string; country: string; kage: string; status: string; prestige: number; approval: number; titles: string[]; torre: number;
   alliance: { id: number; name: string; tag: string } | null; traitor: boolean; created_at: string; buildings: Record<string, number>; population: number;
   residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; look?: KageLook | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
-  avatar?: string | null; happiness: number | null; missions_ok: number; teams: number;
+  avatar?: string | null; happiness: number | null; missions_ok: number; teams: number; reserva?: boolean;
 };
 
 const DANGER = ["", "Baixo", "Médio", "Alto", "Mortal"];
@@ -88,7 +88,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
           <Link href={`/guerra/?alvo=${v.id}`} className="btn-ghost btn-sm text-red-300">Atacar</Link>
           <Link href={`/diplomacia/?vila=${v.id}`} className="btn-ghost btn-sm">Rota / casamento</Link>
           <Link href={`/negocios/?vila=${v.id}`} className="btn-ghost btn-sm">Negociar moradores</Link>
-          <Link href={`/reserva/?vila=${v.id}`} className="btn-ghost btn-sm">Alugar lote na reserva</Link>
+          {v.reserva !== false && <Link href={`/reserva/?vila=${v.id}`} className="btn-ghost btn-sm">Alugar lote na reserva</Link>}
         </div>
       )}
       <Tabs value={tab} onChange={setTab} items={[["resumo", "Resumo"], ["moradores", `Moradores (${R.length})`], ["trabalho", `Trabalhadores (${workers.length})`], ["anime", `Do anime (${anime.length})`]]} />

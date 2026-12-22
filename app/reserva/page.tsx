@@ -30,6 +30,7 @@ export default function Reserva() {
   const { state } = useGame(), { data, reload } = useRpc<Data>("kv_reserva", undefined, 20000), [tab, setTab] = useState<Tab>("estacoes"), [alvo, setAlvo] = useState("");
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("vila"); if (q) { setAlvo(q); setTab("alugar"); } }, []);
   if (!data || !state) return <p className="text-stone-500">Carregando…</p>;
+  if (state.village.master) return <div><h1 className="h1">Reserva natural</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora da reserva: com ryō infinito, ninguém conseguiria disputar os lotes com ela.</p></div>;
   const mine = data.leases.filter((l) => l.tenant === data.me && l.status === "ativa"), ask = data.leases.filter((l) => l.owner === data.me && l.status === "aberta" && l.by !== data.me).length + data.cargo.filter((c) => !c.mine && c.status === "pedido").length;
   return (
     <div>
