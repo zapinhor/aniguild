@@ -2,7 +2,8 @@
 // Exame Chunin ao vivo: sala da prova, Floresta da Morte e arena, com a ficha de cada ninja ao tocar nele.
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { FightScene, type Fighter, type Hit } from "./Fight";
+import { type Fighter, type Hit } from "./Fight";
+import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
 import { JutsuList } from "./Jutsus";
 import { useCues, type Cue } from "@/lib/useCues";
 import { sfx, sfxMove } from "@/lib/sfx";

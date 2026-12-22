@@ -1,7 +1,8 @@
 "use client";
 // Prova interna da vila: Prova Jounin (1 por semana, até 4 vagas) e, só na vila mestre, o Exame Chunin interno (sem limite e sem equipes).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FightScene, type Fighter, type Hit } from "./Fight";
+import { type Fighter, type Hit } from "./Fight";
+import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
 import { useFinder } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
