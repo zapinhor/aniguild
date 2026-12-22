@@ -1,6 +1,7 @@
 // Humor dos moradores: a mesma conta do banco (kv_process), refeita no navegador a cada segundo,
 // mais a emoção e o pensamento de cada um, sempre tirados da situação real dele.
 import { JOB_LABEL, age, until, type GameState, type Resident } from "./kv";
+import { FRASES, frase } from "./frases";
 
 const hash = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const living = (s: GameState) => s.residents.filter((r) => r.status === "morador");
@@ -72,6 +73,9 @@ export function thoughtsOf(r: Resident, s: GameState, h: number, now: number): s
   const pick = (t: string | string[], salt: number) => (typeof t === "string" ? t : t[Math.floor(hash(r.id, salt * 31 + day) * t.length)]);
   const add = (w: number, t: string | string[]) => own.push([w, pick(t, own.length)]);
   const all = (w: number, t: string[]) => town.push([w, pick(t, town.length * 3)]);
+  // banco grande de frases: cada pessoa troca de frase a cada 20 minutos
+  const slot = Math.floor(now / 1200000), gg = r.sex === "F" ? "a" : "o";
+  const say = (w: number, k: string, vars: Record<string, string> = {}) => own.push([w, frase(k, r.id, slot * 17 + own.length, { gg, ...vars })]);
   const v = s.village, a = age(r), g = (m: string, f: string) => (r.sex === "F" ? f : m);
   const fx = Object.fromEntries(happinessFactors(s).map((f) => [f.key, f]));
   const by = (id?: number | null) => s.residents.find((x) => x.id === id && x.status === "morador");
@@ -106,22 +110,26 @@ export function thoughtsOf(r: Resident, s: GameState, h: number, now: number): s
   if (emo === "empolgado") add(75, r.rank === 2 && team?.leader_id !== r.id ? ["Jounin! Ainda não acredito. Quero logo a minha equipe.", "Confiaram em mim. Vou honrar essa patente."] : r.rank === 1 ? ["Eu sou Chunin! Minha família vai morrer de orgulho.", "Passei no exame! Valeu cada noite de treino."] : spouse ? [`A vida com ${spouse.name} é boa demais.`, `${spouse.name} me fez rir até a barriga doer hoje.`] : ["Hoje nada me segura!", "Que dia! Quero contar para todo mundo."]);
   if (r.is_kage) add(74, v.approval >= 60 ? ["O povo confia em mim. Não posso decepcionar ninguém.", "Este chapéu pesa, mas eu não trocaria por nada.", "A vila é a minha família. Todos eles."] : v.approval >= 25 ? ["Preciso ouvir mais os moradores antes que seja tarde.", "Quanta papelada… e ainda tem gente reclamando lá fora."] : ["Se eu não mudar algo agora, vão me tirar da torre."]);
 
+  if (r.is_kage) say(73, "kage");
   if (r.role === "ninja" && r.rank < 0) {
+    say(a < 12 ? 49 : 60, a < 12 ? "crianca" : "estudante");
     if (a < 12) add(50, ["Quando eu crescer, vou ser o Kage!", "O professor disse que eu tenho talento!"]);
     else if ((r.prep ?? 0) >= 100) add(68, ["Já aprendi tudo o que a academia tinha para ensinar. Quando vai ser a minha formatura?", "Fiz três clones perfeitos hoje. Estou pront" + g("o", "a") + " para a bandana!", "Treino na frente do espelho como vou amarrar a bandana."]);
     else add(56, (r.prep ?? 0) >= 50 ? ["Já consigo fazer clones! Falta pouco para virar genin.", "Acertei oito de dez kunais no alvo!"] : ["Errei todos os jutsus na aula de hoje. Amanhã treino em dobro.", "Ficar sentad" + g("o", "a") + " na aula é a parte mais difícil de ser ninja.", "Meu clone saiu com três braços. O professor riu."]);
   } else if (r.role === "ninja" && r.rank <= 1 && !r.is_kage) {
+    say(58, r.rank === 1 ? "chunin" : "genin");
     const lead = team && by(team.leader_id), mates = team ? team.member_ids.filter((i) => i !== r.id).map(by).filter((x): x is Resident => !!x) : [];
     if (team && s.exam?.team_ids.includes(team.id)) add(77, s.exam.phase > 0 ? ["Estou no Exame Chunin. É agora ou nunca!", "Não vou voltar para casa sem o colete de Chunin."] : [`Estou inscrit${g("o", "a")} no Exame Chunin. Dizem que tem gente que não volta…`, "O exame está chegando. Treinei até a mão sangrar."]);
     if (team && lead) add(57, [`O treino com ${lead.name} é puxado, mas a ${team.name} está cada vez mais unida.`, mates[0] ? `${mates[0].name} e eu brigamos o tempo todo, mas confio minha vida a ${mates[0].sex === "F" ? "ela" : "ele"}.` : `A ${team.name} precisa de gente nova.`, `${lead.name} chegou atrasad${lead.sex === "F" ? "a" : "o"} de novo com uma desculpa ridícula.`, `A ${team.name} vai ser a melhor equipe da vila!`]);
     else add(56, ["Todo ninja tem uma equipe e um líder jounin. Quando vai ser a minha vez?", "Treino sozinh" + g("o", "a") + " todo dia. Queria colegas de equipe.", "Vi uma equipe saindo em missão. Deu uma pontinha de inveja."]);
   } else if (ninja && !r.is_kage) {
+    say(56, "jounin");
     if (r.tier === 5) add(79, ["Vi mundos nascerem e morrerem. Esta vila… talvez valha a pena proteger.", "Os humanos vivem tão pouco e, ainda assim, sonham tão alto.", "O chakra nasceu para unir as pessoas. Aqui eles quase entenderam."]);
     else if (r.tier === 4) add(58, ["Poucos aqui aguentariam lutar comigo. Que venham os inimigos.", "Já enfrentei exércitos. Esta paz me incomoda um pouco.", "Um dia, talvez, essa torre precise de mim."]);
     if (team?.leader_id === r.id) { const k = by(team.member_ids[(r.id + day) % 3]); add(57, k ? [`${k.name} me lembra de quando eu era genin. Preciso proteger essa equipe.`, `${k.name} tem potencial. Só falta acreditar mais em si.`, `Quem abandona os companheiros é pior que lixo. É isso que ensino à ${team.name}.`] : `A ${team.name} perdeu alguém. A culpa é minha.`); }
     else add(48, ["Eu poderia liderar uma equipe de genins, se me dessem a chance.", "Meus kunais estão afiados. Só falta a missão.", "Os genins de hoje são barulhentos demais. Gosto disso."]);
   } else if (a >= 16 && !r.job && !r.is_kage) add(63, r.traits.includes("preguicoso") ? [`Ninguém me deu trabalho… e, para ser sincer${g("o", "a")}, está ótimo assim.`, "Se perguntarem por mim, estou doente."] : ["Fico o dia inteiro à toa. Queria um trabalho para ajudar a vila.", "Contei as telhas da casa hoje. São 214.", "Sei fazer de tudo um pouco. Alguém me dá uma chance?"]);
-  else if (a < 16) add(56, a >= 12 ? ["Já tenho idade para a academia. Quero ser ninja!", "Meus amigos já estão na academia. E eu?"] : ["Será que já posso entrar na academia?", "Brinquei de ninja o dia inteiro. Eu era o Kage!", "Quero um lámen gigante no meu aniversário."]);
+  else if (a < 16) { say(57, "crianca"); add(56, a >= 12 ? ["Já tenho idade para a academia. Quero ser ninja!", "Meus amigos já estão na academia. E eu?"] : ["Será que já posso entrar na academia?", "Brinquei de ninja o dia inteiro. Eu era o Kage!", "Quero um lámen gigante no meu aniversário."]); }
   else if (r.job) {
     const J: Record<string, string[]> = {
       agricultor: ["A plantação está bonita. Esta terra é generosa.", "Choveu na medida certa esta semana.", "Os nabos deste ano vão ficar enormes."], pescador: ["O rio amanheceu cheio de peixe hoje.", "O peixe que escapou era deste tamanho!"], lenhador: ["Cada tronco vira uma parede da nossa vila.", "O cheiro de madeira cortada me acalma."],
@@ -131,11 +139,20 @@ export function thoughtsOf(r: Resident, s: GameState, h: number, now: number): s
     };
     if (r.traits.includes("ambicioso")) add(57, [`${JOB_LABEL[r.job]}? Eu nasci para muito mais do que isso.`, "Um dia vão saber o meu nome."]);
     add(50, r.traits.includes("preguicoso") ? ["Será que alguém repara se eu tirar um cochilo?", "Hoje eu trabalho dobrado… amanhã."] : J[r.job] ?? "Mais um dia de trabalho.");
+    if (FRASES[r.job]) say(58, r.job);
   }
 
   if (Number(r.mood) >= 8 && emo !== "empolgado") add(54, ["Que dias bons! A praça nunca esteve tão animada.", "Assobiei o caminho inteiro hoje."]);
   if (now - at(r.arrived_at) < 86400000 && !r.is_kage && r.mother_id === null) add(47, [`Acabei de chegar em ${v.name}. As pessoas parecem ${h >= 50 ? "acolhedoras" : "preocupadas"}.`, "Ainda me perco nas ruas daqui.", `Vim de longe. Espero que ${v.name} seja o meu lar.`]);
   if (kids.length) add(52, kids.length === 1 ? [`${kids[0].name} cresce tão rápido… quero um futuro bom para ${kids[0].sex === "F" ? "ela" : "ele"}.`, `${kids[0].name} tem os meus olhos. Coitad${kids[0].sex === "F" ? "a" : "o"}.`] : [`Tenho ${kids.length} filhos nesta vila. Tudo o que faço é por eles.`, `${kids.length} filhos e nenhum minuto de silêncio.`]);
+  if (spouse) say(49, "casado", { amor: spouse.name, ag: spouse.sex === "F" ? "a" : "o" }); else if (a >= 18 && a < 45 && !r.is_kage) say(42, "solteiro");
+  if (kids.length) say(50, "pais", { filho: kids[(r.id + slot) % kids.length].name });
+  if (r.lifespan < 900 && a >= 55) say(60, "idoso");
+  say(53, ["furioso", "chateado", "calmo", "feliz", "radiante"][levelOf(h)]);
+  const dt = new Date(now), hr = dt.getHours();
+  say(51, "geral"); say(37, "geral"); say(41, hr >= 21 || hr < 5 ? "tarde" : hr < 10 ? "manha" : "clima"); say(39, "sonho");
+  if (ninja && r.power >= 350) say(47, "forte");
+  if (dt.getMonth() === 11 && dt.getDate() >= 15 && dt.getDate() <= 26) say(59, "natal");
   if (spouse) add(46, [`Hoje quero voltar cedo e jantar com ${spouse.name}.`, `Preciso achar um presente para ${spouse.name}.`, `${spouse.name} ronca. Ninguém me avisou antes do casamento.`]);
   else if (a >= 18 && a < 45 && !r.is_kage) add(40, ["Às vezes me sinto só. Será que alguém aqui gostaria de casar comigo?", "Todo mundo pergunta quando eu vou casar. Que canseira.", "Alguém sorriu para mim na praça hoje. Será?"]);
   if (clan?.rival_id) { const rv = s.residents.find((x) => x.status === "morador" && x.clan_id === clan.rival_id); if (rv) add(45, `Não confio nos ${s.clans.find((c) => c.id === clan.rival_id)!.name}. ${rv.name} me olhou torto hoje.`); }
@@ -150,9 +167,9 @@ export function thoughtsOf(r: Resident, s: GameState, h: number, now: number): s
   while (o.length || t.length) { if (o.length) out.push(o.shift()!); if (t.length) out.push(t.shift()!); }
   return out;
 }
-// o que aparece agora: emoções fortes ficam fixas; o resto alterna entre os 4 principais a cada 5 minutos
+// o que aparece agora: emoções fortes ficam fixas; o resto alterna entre os 6 principais a cada 5 minutos
 export function thoughtNow(r: Resident, s: GameState, h: number, now: number) {
   const t = thoughtsOf(r, s, h, now); if (!t.length) return "…";
   if (["dor", "triste", "ansioso", "cansado", "empolgado"].includes(emotionOf(r, h, now).key)) return t[0];
-  return t[Math.floor(hash(r.id, Math.floor(now / 300000)) * Math.min(4, t.length))];
+  return t[Math.floor(hash(r.id, Math.floor(now / 300000)) * Math.min(6, t.length))];
 }

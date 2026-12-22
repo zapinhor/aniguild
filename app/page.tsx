@@ -5,6 +5,7 @@ import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Bar, ClanTag, Attrs, Item, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
+import { VillageScene } from "@/components/VillageScene";
 import { MoodFace } from "@/components/Mood";
 import { LEVELS, emotionOf, happinessFactors, levelOf, liveMood, thoughtNow } from "@/lib/mood";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
@@ -32,6 +33,7 @@ export default function Vila() {
 
   return (
     <div className="space-y-4">
+      <VillageScene />
       {s.council.length > 0 && (
         <div className="panel space-y-2 border-amber-800/70">
           <h2 className="flex items-center gap-2 font-bold"><Icon name="conselho" />Conselho da vila <span className="text-xs font-normal text-stone-500">pedidos expiram em 1 dia</span></h2>

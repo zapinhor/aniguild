@@ -78,3 +78,23 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .btn-scroll { display:inline-flex; align-items:center; gap:.35rem; white-space:nowrap; border-radius:9999px; border:1px solid #b45309; background:linear-gradient(180deg,#78350f,#451a03); color:#fde68a; font-size:.75rem; font-weight:700; padding:.3rem .7rem; cursor:pointer; transition:filter .15s; }
 .btn-scroll:hover:not(:disabled) { filter:brightness(1.25); }
 .btn-scroll:disabled { opacity:.45; cursor:not-allowed; }
+
+/* desenho da vila */
+.kv-bld { cursor: pointer; outline: none; }
+.kv-bld:hover, .kv-bld:focus-visible { filter: brightness(1.18) drop-shadow(0 0 5px rgba(253,224,71,.7)); }
+@keyframes kv-puff { 0% { transform: translateY(0) scale(.5); opacity: 0 } 20% { opacity: .65 } 100% { transform: translate(6px,-26px) scale(1.9); opacity: 0 } }
+.kv-puff { animation: kv-puff 3.3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes kv-flag { 0%,100% { transform: scaleX(1) } 50% { transform: scaleX(.78) skewY(4deg) } }
+.kv-flag { animation: kv-flag 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+@keyframes kv-hammer { 0%,100% { transform: rotate(-24deg) } 45% { transform: rotate(20deg) } }
+.kv-hammer { animation: kv-hammer .7s ease-in infinite; }
+@keyframes kv-sway { 0%,100% { transform: rotate(-5deg) } 50% { transform: rotate(6deg) } }
+.kv-sway { animation: kv-sway 3s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+@keyframes kv-cloud { from { transform: translateX(-60px) } to { transform: translateX(120px) } }
+.kv-cloud { animation: kv-cloud 70s ease-in-out infinite alternate; }
+@keyframes kv-snow { to { transform: translate(-40px, 640px) } }
+.kv-snow { animation: kv-snow 12s linear infinite; }
+@keyframes kv-walk { 0% { left: var(--x1); top: var(--y1) } 46%,54% { left: var(--x2); top: var(--y2) } 100% { left: var(--x1); top: var(--y1) } }
+.kv-walk { animation: kv-walk 18s linear infinite; transform: translate(-50%,-100%); }
+.kv-walk:hover { animation-play-state: paused; z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .kv-puff, .kv-flag, .kv-hammer, .kv-sway, .kv-cloud, .kv-snow, .kv-walk { animation: none !important; } .kv-snow, .kv-puff { opacity: 0; } .kv-walk { left: var(--x1); top: var(--y1); } }
