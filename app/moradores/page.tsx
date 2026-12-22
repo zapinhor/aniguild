@@ -9,7 +9,7 @@ import { PurityTag } from "@/components/Clans";
 import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs";
 import { FamilyTree } from "@/components/FamilyTree";
 import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
-import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, type Fn } from "@/lib/work";
+import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, worksAs, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtNow, thoughtsOf } from "@/lib/mood";
 import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
@@ -25,7 +25,7 @@ export default function Moradores() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["k"]>("todos");
   const [sort, setSort] = useState<"idade" | "poder" | "felicidade" | "nome">("idade");
   const [open, setOpen] = useState<number | null>(null);
-  const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false);
+  const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false), [cand, setCand] = useState(false);
   const [auto, setAuto] = useState(false), [sel, setSel] = useState<Set<number>>(new Set()), [out, setOut] = useState<number[] | null>(null);
   const s = state!;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
@@ -39,10 +39,10 @@ export default function Moradores() {
     if (filter === "criancas") l = l.filter((r) => age(r) < 16);
     if (filter === "solteiros") l = l.filter((r) => age(r) >= 16 && !r.spouse_id);
     if (place) l = l.filter((r) => { const d = doing(r), b = bestFns(r, s, 1)[0]; return !!b && !r.is_kage && (!d || !b.fns.includes(d) && b.score - (canDo(r, d) ? fitness(r, d, s) : 0) >= 15); });
-    if (fn) return l.filter((r) => canDo(r, fn)).sort((a, b) => fitness(b, fn, s) - fitness(a, fn, s) || b.power - a.power);
+    if (fn) return l.filter((r) => worksAs(r, fn, s) || (cand && canDo(r, fn))).sort((a, b) => fitness(b, fn, s) - fitness(a, fn, s) || b.power - a.power);
     const k = { idade: (r: Resident) => -r.age, poder: (r: Resident) => -r.power, felicidade: (r: Resident) => r.happiness, nome: () => 0 }[sort];
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name) : k(a) - k(b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
-  }, [s, filter, sort, fn, place]);
+  }, [s, filter, sort, fn, place, cand]);
 
   const weak = useMemo(() => weakest(s.residents, now), [s, now]);
 
@@ -63,9 +63,10 @@ export default function Moradores() {
           : <span className="text-[11px] text-stone-500">coloca cada civil onde ele rende mais; ninjas não mudam</span>}
       </div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5">
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"><b className="text-stone-300">Onde cada um se dá melhor</b><label className="flex items-center gap-1.5 text-stone-400"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} className="accent-red-600" />só quem renderia bem mais em outra função</label></div>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"><b className="text-stone-300">Funções</b><label className="flex items-center gap-1.5 text-stone-400"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} className="accent-red-600" />só quem renderia bem mais em outra função</label></div>
         <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">{FN_LIST.map((f) => <button key={f} onClick={() => setFn(fn === f ? "" : f)} className={`chip shrink-0 ${fn === f ? "chip-on" : ""}`}>{FN_LABEL[f]}</button>)}</div>
-        <p className="mt-1.5 text-[11px] text-stone-500">{fn ? `Do melhor para o pior em ${FN_LABEL[fn]}. A nota vem de ${FN_WHY[fn]}, dos traços e da experiência na função. Só aparece quem pode assumir.` : "Escolha uma função para ver os melhores nela. Ao lado de cada morador aparecem as funções em que ele mais rende (nota de 0 a 100)."}</p>
+        {fn && <label className="mt-1.5 flex w-fit items-center gap-1.5 text-xs text-stone-400"><input type="checkbox" checked={cand} onChange={(e) => setCand(e.target.checked)} className="accent-red-600" />mostrar também quem poderia assumir esta função</label>}
+        <p className="mt-1.5 text-[11px] text-stone-500">{fn ? `${cand ? "Quem está na função e quem poderia assumir" : "Só quem está nesta função agora"}, do melhor para o pior em ${FN_LABEL[fn]}. A nota vem de ${FN_WHY[fn]}, dos traços e da experiência na função.` : "Escolha uma função para ver quem trabalha nela. Ao lado de cada morador aparecem as funções em que ele mais rende (nota de 0 a 100)."}</p>
       </div>
       <div className="space-y-2" data-tut="lista-moradores">
         {list.map((r) => {
@@ -73,9 +74,9 @@ export default function Moradores() {
           const top = fn ? [{ fns: [fn] as Fn[], score: fitness(r, fn, s) }] : bestFns(r, s, 2), d = doing(r);
           const mark = filter === "ninjas" && canDismiss(r, now);
           return <div key={r.id} className={filter === "ninjas" ? "flex items-center gap-2" : ""}>{filter === "ninjas" && <input type="checkbox" aria-label={`Marcar ${r.name}`} disabled={!mark} checked={mark && sel.has(r.id)} onChange={() => setSel((x) => { const n = new Set(x); if (!n.delete(r.id)) n.add(r.id); return n; })} className="h-5 w-5 shrink-0 accent-red-600 disabled:opacity-20" />}<div className="min-w-0 flex-1"><ResidentRow r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)}
-            extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div></div>;
+            extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{!fn && d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div></div>;
         })}
-        {list.length === 0 && <p className="text-sm text-stone-500">Ninguém aqui.</p>}
+        {list.length === 0 && <p className="text-sm text-stone-500">{fn && !cand ? `Ninguém está como ${FN_LABEL[fn]} agora${filter !== "todos" || place ? " com esses filtros" : ""}.` : "Ninguém aqui."}</p>}
       </div>
       {auto && <AutoJobs onClose={() => setAuto(false)} />}
       {out && <DismissNinjas ids={out} onClose={() => setOut(null)} onDone={() => { setOut(null); setSel(new Set()); }} />}

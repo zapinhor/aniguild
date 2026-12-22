@@ -1,5 +1,5 @@
 // Nível de trabalho e aptidão de cada morador para as funções da vila (mesmas contas do banco: kv_work_lv, kv_work_mult).
-import { JOB_LABEL, age, type GameState, type Resident } from "./kv";
+import { JOB_LABEL, age, facultyIds, type GameState, type Resident } from "./kv";
 
 export const WORK_MAX = 10;
 export const workHours = (r: Resident, job: string) => r.work?.[job] ?? 0;
@@ -35,6 +35,8 @@ export function canDo(r: Resident, fn: Fn) {
   return nin === (r.role === "ninja") || y < 30 || r.is_legend || (r.role === "ninja" && r.rank < 0);
 }
 export const doing = (r: Resident): Fn | null => (r.medic ? "medico_ninja" : r.role === "ninja" ? "ninja" : (r.job as Fn | null));
+// quem está mesmo na função hoje: ninja que dá aula ou dirige a academia também conta como professor; estudante ainda não é ninja
+export const worksAs = (r: Resident, fn: Fn, s: GameState) => (doing(r) === fn && !(fn === "ninja" && r.rank < 0)) || (fn === "professor" && facultyIds(s.village).includes(r.id));
 // as funções em que a pessoa mais rende; empates do mesmo atributo aparecem juntos
 export function bestFns(r: Resident, s: GameState, n = 3) {
   const by = new Map<string, { fns: Fn[]; score: number }>(), now = doing(r);
