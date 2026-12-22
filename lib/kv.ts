@@ -28,7 +28,7 @@ export type Village = {
   low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
   record: { births?: number }; created_at: string;
   master?: boolean; items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
-  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
+  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; chunin_exam?: { starts_at: string; ends_at: string } | null; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };

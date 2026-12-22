@@ -15,7 +15,7 @@ import { computeProduction, fmtRate, type Mods } from "@/lib/production";
 import { isMuted, onMuteChange, setMuted, sfx } from "@/lib/sfx";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, until } from "@/lib/kv";
 
-const NAV = [
+const NAV_ALL: { href: string; label: string; icon: string; group: string; master?: boolean }[] = [
   { href: "/", label: "Vila", icon: "vila", group: "Vila" },
   { href: "/recursos/", label: "Recursos", icon: "bag", group: "Vila" },
   { href: "/moradores/", label: "Moradores", icon: "moradores", group: "Vila" },
@@ -36,6 +36,7 @@ const NAV = [
   { href: "/bestas/", label: "Bestas com cauda", icon: "besta", group: "Conflito" },
   { href: "/jounin/", label: "Prova Jounin e ANBU", icon: "sword", group: "Conflito" },
   { href: "/exame/", label: "Exame Chunin", icon: "scroll", group: "Conflito" },
+  { href: "/exame-interno/", label: "Exame Chunin interno", icon: "scroll", group: "Conflito", master: true },
   { href: "/lendarios/", label: "Lendários", icon: "lendario", group: "Lendas" },
   { href: "/ranking/", label: "Ranking", icon: "ranking", group: "Lendas" },
   { href: "/mundo/", label: "Notícias", icon: "feed", group: "Lendas" },
@@ -62,13 +63,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!ready || !session || !loaded) return <div className="grid min-h-screen place-items-center px-6 text-center text-stone-500">{offline ? "O servidor está demorando para responder. Sua vila está salva; tentando de novo…" : "Carregando a vila…"}</div>;
   if (!state) return <Found fallen={fallen} />;
 
-  const v = state.village;
+  const v = state.village, NAV = NAV_ALL.filter((n) => !n.master || v.master);
   const live = liveMood(state, now);
   const grads = state.residents.filter((r) => r.status === "morador" && (r.prep ?? 0) >= 100 && r.age >= 12).length + (v.jonin_picks ?? 0);
   const torre = state.buildings.torre?.level ?? 1;
   const pop = state.residents.filter((r) => r.status === "morador").length;
   const cap = (state.buildings.casa?.level ?? 0) * (state.config.house_capacity ?? 12);
-  const active = (href: string) => (href === "/" ? path === "/" : path?.startsWith(href.replace(/\/$/, "")));
+  const active = (href: string) => (href === "/" ? path === "/" : (path === href.replace(/\/$/, "") || path?.startsWith(href)));
 
   return (
     <div className="min-h-screen pb-20 md:pb-0 md:pl-56">

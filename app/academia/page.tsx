@@ -57,7 +57,7 @@ export default function Academia() {
           <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-emerald-800 bg-emerald-950/40 text-emerald-300"><Icon name="academia" size={30} /></div>
           <div className="min-w-0 flex-1 basis-60"><b className="text-lg">Academia Ninja</b> <span className="text-xs text-stone-400">nível {lvl}/3</span>
             <p className="text-xs text-stone-400">Cada nível forma os alunos 25% mais rápido <b>e 10% mais fortes</b>.{lvl < 3 ? <> Melhore em <Link href="/construcoes/" className="underline">Construções</Link>.</> : ""}{sc.helpers > 0 ? ` ${sc.helpers} assistente${sc.helpers > 1 ? "s" : ""}: +${sc.helpers * 10}% de velocidade.` : ""}</p></div>
-          <div className="grid grid-cols-2 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 px-3 py-1.5"><b className="block text-base text-emerald-300">×{((1 + sc.q / 100) * sc.power).toFixed(2).replace(".", ",")}</b>força na formatura</div><div className="rounded-lg bg-stone-950 px-3 py-1.5"><b className="block text-base text-sky-300">{(24 / speed).toFixed(0)} h</b>até 100% de preparo</div></div>
+          <div className="grid grid-cols-2 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 px-3 py-1.5"><b className="block text-base text-emerald-300">×{((1 + sc.q / 100) * sc.power).toFixed(2).replace(".", ",")}</b>força na formatura</div><div className="rounded-lg bg-stone-950 px-3 py-1.5"><b className="block text-base text-sky-300">{s.village.master ? "na hora" : `${(24 / speed).toFixed(0)} h`}</b>até 100% de preparo</div></div>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {[null, 0, 1, 2].map((k) => {
@@ -84,7 +84,7 @@ export default function Academia() {
             <h2 className="flex items-center gap-2 font-bold"><Icon name="academia" />Estudantes ({students.length})</h2>
             {ready.length > 1 && <button className="btn btn-sm" onClick={() => act("kv_graduate", { p_ids: ready.map((r) => r.id) }, `${ready.length} novos genins!`)}>Formar os {ready.length} prontos</button>}
           </div>
-          <p className="text-xs text-stone-500">O preparo chega a 100% em {(24 / speed).toFixed(0)} h. O ganho na formatura vale para ATQ, RES, CHK e VEL (metade em INT) e cresce com o preparo, os professores e o nível da academia.</p>
+          <p className="text-xs text-stone-500">{s.village.master ? "Na vila mestre o preparo já começa em 100%." : `O preparo chega a 100% em ${(24 / speed).toFixed(0)} h.`} O ganho na formatura vale para ATQ, RES, CHK e VEL (metade em INT) e cresce com o preparo, os professores e o nível da academia.</p>
           {students.length === 0 && <p className="text-sm text-stone-500">Nenhum estudante agora. Aceite viajantes ninja na <Link href="/" className="underline">entrada da vila</Link>, convoque ou matricule jovens a partir de 12 anos em <Link href="/moradores/" className="underline">Moradores</Link>.</p>}
           {students.map((r) => {
             const p = r.prep ?? 0, young = age(r) < 12;
@@ -131,7 +131,7 @@ export default function Academia() {
                 </div>
                 {lead?.is_kage && <p className="mt-2 text-[11px] text-red-300">{lead.name} agora é o Kage e não pode sair com a equipe. Edite e escolha outro líder.</p>}
                 {lead && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-stone-800 pt-2 text-[11px] text-stone-400"><Quality q={lead.mentor_q} label="Líder" />
-                  <span>treino <b className="text-emerald-300">+{mentorRate(lead.mentor_q).toFixed(1).replace(".", ",")}/dia</b> por atributo (até +{Math.round(mentorCap(lead.mentor_q))}) · XP de missão +{lead.mentor_q}%</span></div>}
+                  <span>treino <b className="text-emerald-300">{s.village.master ? `+${Math.floor(mentorCap(lead.mentor_q))} na hora` : `+${mentorRate(lead.mentor_q).toFixed(1).replace(".", ",")}/dia`}</b> por atributo{s.village.master ? "" : ` (até +${Math.round(mentorCap(lead.mentor_q))})`} · XP de missão +{lead.mentor_q}%</span></div>}
               </div>
             );
           })}
