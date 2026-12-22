@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Bar, ClanTag, Attrs, Item, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { BeastBanner } from "@/components/Beast";
+import { ClanDistricts } from "@/components/Clans";
 import { VillageScene } from "@/components/VillageScene";
 import { MoodFace } from "@/components/Mood";
 import { LEVELS, emotionOf, happinessFactors, levelOf, liveMood, thoughtNow } from "@/lib/mood";
@@ -35,6 +36,7 @@ export default function Vila() {
   return (
     <div className="space-y-4">
       <VillageScene />
+      <ClanDistricts />
       <BeastBanner />
       {s.council.length > 0 && (
         <div className="panel space-y-2 border-amber-800/70">

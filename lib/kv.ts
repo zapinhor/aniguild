@@ -19,9 +19,11 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
 };
-export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string };
+export type Crest = { s: string; f: string; a: string; b: string };
+export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
+  custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
 export type Village = {
   id: string; name: string; country: Country; status: string; tax: number;
   food: number; wood: number; stone: number; ryo: number; approval: number;

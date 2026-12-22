@@ -1,0 +1,53 @@
+"use client";
+// Clãs e linhagens: clãs da vila, laboratório de mutações e o livro dos clãs descobertos no mundo.
+import { useMemo, useState } from "react";
+import { ClanForm, ClanPanel, useClanGroups, useCodex } from "@/components/Clans";
+import { Crest } from "@/components/Crest";
+import { useGame } from "@/components/Game";
+import { Tabs } from "@/components/ui";
+import { STAGES, mixes, stageOf } from "@/lib/clans";
+import type { Clan } from "@/lib/kv";
+
+type T = "vila" | "lab" | "livro";
+export default function Clas() {
+  const { state } = useGame(), s = state!, [tab, setTab] = useState<T>("vila"), [open, setOpen] = useState<number | null>(null), fresh = s.clans.filter((c) => c.mine && c.custom && !c.named);
+  return (
+    <div>
+      <h1 className="h1">Clãs e linhagens</h1>
+      <p className="sub">Case pessoas do mesmo clã para deixar o sangue mais puro e a kekkei genkai mais forte. Case clãs diferentes para tentar uma mutação: ela cria um clã novo, com o nome que você der.</p>
+      {fresh.map((c) => <section key={c.id} className="panel kv-pop mb-4 space-y-3 border-fuchsia-700"><h2 className="font-bold text-fuchsia-200">Um clã novo nasceu na sua vila</h2><p className="text-sm text-stone-300">O sangue {s.clans.find((x) => x.id === c.parent_a)?.name} e {s.clans.find((x) => x.id === c.parent_b)?.name} criou algo nunca visto. {c.kekkei_desc} Escolha como o mundo vai conhecer este clã.</p><ClanForm clan={c} /></section>)}
+      <Tabs value={tab} onChange={setTab} items={[["vila", "Clãs da vila"], ["lab", "Combinar clãs"], ["livro", "Clãs descobertos"]]} />
+      {tab === "vila" ? <Mine open={setOpen} /> : tab === "lab" ? <Lab open={setOpen} /> : <Book open={setOpen} />}
+      {open !== null && <ClanPanel id={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function Mine({ open }: { open: (id: number) => void }) {
+  const groups = useClanGroups();
+  if (!groups.length) return <p className="panel text-sm text-stone-400">Ninguém da sua vila tem clã ainda. Eles chegam com os viajantes e com as convocações.</p>;
+  return <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{groups.map(({ clan: c, who, best }) => { const st = STAGES[stageOf(best)], n = [0, 1, 2, 3].map((k) => who.filter((r) => stageOf(r.purity) === k).length); return (
+    <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-stone-600"><Crest clan={c} size={48} /><span className="min-w-0 flex-1"><b style={{ color: c.color }}>{c.name}</b> <span className="text-xs text-stone-400">{who.length} {who.length === 1 ? "pessoa" : "pessoas"}</span><span className="block truncate text-xs text-stone-400">{c.kekkei ?? "herança adormecida"}</span>
+      <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-stone-800">{n.map((x, k) => <span key={k} style={{ width: `${(x / who.length) * 100}%`, background: STAGES[k].color }} />)}</span><span className="mt-1 block text-[11px]" style={{ color: st.color }}>Mais pura: {best}% ({st.label.toLowerCase()})</span></span></button>); })}</div>;
+}
+
+function Lab({ open }: { open: (id: number) => void }) {
+  const { state } = useGame(), s = state!, codex = useCodex(), groups = useClanGroups(), names = useMemo(() => [...s.clans].filter((c) => !c.custom || c.named || c.mine).sort((a, b) => a.name.localeCompare(b.name, "pt")), [s.clans]);
+  const [a, setA] = useState(groups[0]?.clan.id ?? 1), [b, setB] = useState(groups[1]?.clan.id ?? 5), list = codex ? mixes(a, b, codex, s.clans) : [], ess = (id: string) => codex?.essences.find((e) => e.id === id)?.name ?? id;
+  const n = codex?.clans.length ?? 0, sel = (v: number, set: (n: number) => void, label: string) => { const c = s.clans.find((x) => x.id === v); return <div className="flex min-w-0 flex-1 items-center gap-2">{c && <Crest clan={c} size={52} />}<select aria-label={label} value={v} onChange={(e) => set(+e.target.value)} className="w-full min-w-0 rounded-lg border border-stone-700 bg-stone-950 px-2 py-2 text-sm">{names.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>; };
+  return <section className="panel space-y-3">
+    <p className="text-xs text-stone-400">Cada clã carrega duas essências genéticas. Quando acontece uma mutação, uma essência de cada lado se junta, e por isso cada par de clãs pode gerar 4 clãs diferentes. Clãs novos também se misturam entre si, e cada mistura sai mais forte. Com os {n} clãs que existem hoje são {((n * (n - 1)) / 2 * 4).toLocaleString("pt-BR")} combinações.</p>
+    <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">{sel(a, setA, "Primeiro clã")}<span className="text-center text-2xl text-fuchsia-300">+</span>{sel(b, setB, "Segundo clã")}</div>
+    {a === b ? <p className="text-sm text-amber-200">Mesmo clã não gera mutação: gera uma linhagem mais pura.</p> : <>
+      <div className="text-sm"><div className="flex h-7 overflow-hidden rounded-lg text-[11px] font-bold text-stone-950"><span className="grid place-items-center bg-fuchsia-400" style={{ width: "10%" }}>10%</span><span className="grid place-items-center bg-sky-400" style={{ width: "30%" }}>30%</span><span className="grid flex-1 place-items-center bg-stone-400">60%</span></div>
+        <p className="mt-1.5 text-xs text-stone-300">Em cada filho: <b className="text-fuchsia-300">10%</b> mutação, que cria um clã novo; <b className="text-sky-300">30%</b> herda as habilidades dos dois pais, sem misturar; <b>60%</b> herda só a de um deles.</p></div>
+      <div className="grid gap-2 sm:grid-cols-2">{list.map((m) => <div key={m.k} className={`rounded-xl border p-3 ${m.known ? "border-fuchsia-800 bg-fuchsia-950/20" : "border-dashed border-stone-700"}`}><div className="flex items-center gap-2 text-xs"><span className="rounded bg-stone-800 px-1.5 py-0.5">{ess(m.ea)}</span>+<span className="rounded bg-stone-800 px-1.5 py-0.5">{ess(m.eb)}</span><span className="ml-auto text-stone-400">{Math.round(m.w * 100)}% das mutações</span></div>
+        {m.known ? <button onClick={() => open(m.known!.id)} className="mt-2 flex w-full items-center gap-2 text-left"><Crest clan={m.known} size={40} /><span><b style={{ color: m.known.color }}>{m.known.name}</b><span className="block text-xs text-stone-300">{m.known.kekkei}</span></span></button> : <p className="mt-2 text-sm text-stone-400">Ninguém descobriu ainda. Quem conseguir primeiro dá o nome.</p>}</div>)}</div></>}
+  </section>;
+}
+
+function Book({ open }: { open: (id: number) => void }) {
+  const s = useGame().state!, codex = useCodex(), list = s.clans.filter((c) => c.custom).sort((a, b) => b.id - a.id), name = (id?: number) => s.clans.find((c) => c.id === id)?.name ?? "?";
+  if (!list.length) return <p className="panel text-sm text-stone-400">Nenhum clã novo foi descoberto no mundo. O primeiro pode ser o seu.</p>;
+  return <div className="grid gap-2 sm:grid-cols-2">{list.map((c: Clan) => { const g = codex?.clans.find((x) => x.id === c.id); return <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-fuchsia-800"><Crest clan={c} size={60} /><span className="min-w-0"><b style={{ color: c.color }}>{c.named ? c.name : `${c.name} (sem nome oficial)`}</b><span className="block text-sm text-stone-200">{c.kekkei}</span><span className="block text-xs text-stone-400">{name(c.parent_a)} + {name(c.parent_b)}{(c.depth ?? 1) > 1 ? ` · ${c.depth}ª geração de mutação` : ""}</span>{g?.village && <span className="block text-[11px] text-stone-500">Descoberto em {g.village}</span>}</span></button>; })}</div>;
+}

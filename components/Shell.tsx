@@ -20,6 +20,7 @@ const NAV_ALL: { href: string; label: string; icon: string; group: string; maste
   { href: "/recursos/", label: "Recursos", icon: "bag", group: "Vila" },
   { href: "/moradores/", label: "Moradores", icon: "moradores", group: "Vila" },
   { href: "/casamentos/", label: "Casamentos", icon: "casamentos", group: "Vila" },
+  { href: "/clas/", label: "Clãs e linhagens", icon: "moradores", group: "Vila" },
   { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
   { href: "/kage/", label: "Meu Kage", icon: "crown", group: "Vila" },
   { href: "/academia/", label: "Academia e equipes", icon: "academia", group: "Vila" },

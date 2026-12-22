@@ -1,6 +1,7 @@
 "use client";
 import { Icon } from "./Icon";
 import { NinjaFace } from "./NinjaFace";
+import { Crest } from "./Crest";
 import { MoodFace } from "./Mood";
 import type { Emotion } from "@/lib/mood";
 import { useGame } from "./Game";
@@ -20,12 +21,13 @@ export function Bar({ value, max = 100, color }: { value: number; max?: number; 
   );
 }
 
-export function ClanTag({ clan, kekkei }: { clan?: Clan | null; kekkei?: string | null }) {
+export function ClanTag({ clan, kekkei, kekkei2 }: { clan?: Clan | null; kekkei?: string | null; kekkei2?: string | null }) {
   if (!clan && !kekkei) return <span className="text-[11px] text-stone-600">sem clã</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-[11px]">
-      {clan && <span className="rounded px-1.5 py-0.5 font-semibold" style={{ background: clan.color + "22", color: clan.color }}>{clan.name}</span>}
-      {kekkei && <span className={`rounded px-1.5 py-0.5 ${kekkei.startsWith("Mutação") ? "bg-fuchsia-900/50 text-fuchsia-200" : "bg-amber-900/40 text-amber-200"}`}>✦ {kekkei}</span>}
+      {clan && <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold" style={{ background: clan.color + "22", color: clan.color }}><Crest clan={clan} size={13} />{clan.name}</span>}
+      {kekkei && <span className={`rounded px-1.5 py-0.5 ${clan?.custom ? "bg-fuchsia-900/50 text-fuchsia-200" : "bg-amber-900/40 text-amber-200"}`}>✦ {kekkei}</span>}
+      {kekkei2 && <span title="Segunda habilidade herdada" className="rounded bg-sky-900/40 px-1.5 py-0.5 text-sky-200">✦ {kekkei2}</span>}
     </span>
   );
 }

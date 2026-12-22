@@ -5,6 +5,7 @@ import { rpc } from "@/lib/supabase";
 import { Attrs, Avatar, ClanTag, Modal, ResidentRow, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
+import { PurityTag } from "@/components/Clans";
 import { FamilyTree } from "@/components/FamilyTree";
 import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, type Fn } from "@/lib/work";
@@ -104,7 +105,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           {(r as Resident).is_legend && <div className="text-xs font-bold text-amber-300">LENDÁRIO do anime · não deserta · filhos com sangue lendário</div>}
           {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs font-semibold" style={{ color: TIERS[(r as Resident).tier]?.color ?? "#7dd3fc" }}>{TIERS[(r as Resident).tier] ? `${TIERS[(r as Resident).tier]!.label} · personagem do anime` : "Personagem do anime"}</div>}
           <div className="text-sm text-stone-400">{Math.floor(age(r))} anos · {roleLabel(r as Resident)} · {r.generation}ª geração{st ? ` · ${st}` : ""}</div>
-          <ClanTag clan={c} kekkei={r.kekkei} />
+          <div className="flex flex-wrap items-center gap-1"><ClanTag clan={c} kekkei={r.kekkei} kekkei2={r.kekkei2} /><PurityTag r={r} long /></div>
           <Traits traits={r.traits} />
           {c?.kekkei_desc && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
         </div>
@@ -133,7 +134,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
         <div className="rounded-lg bg-stone-900 p-2"><div className="text-stone-500">Vida esperada</div><div className="font-bold">{r.lifespan} anos</div></div>
         <div className="rounded-lg bg-stone-900 p-2"><div className="text-stone-500">Filhos</div><div className="font-bold">{r.children}</div></div>
       </div>
-      {r.inbreeding >= 2 && <p className="mt-2 text-xs text-orange-300">Consanguinidade: {r.inbreeding} gerações dentro do mesmo clã. Os filhos têm mais chance de nascer doentes — traga sangue novo.</p>}
+      {r.inbreeding >= 2 && <p className="mt-2 text-xs text-orange-300">Consanguinidade nível {r.inbreeding}: houve casamento entre parentes na família. Os filhos têm mais chance de nascer doentes, então case fora da família (pode ser no mesmo clã).</p>}
       {r.pregnant_until && <p className="mt-2 text-sm text-pink-300">Grávida — o bebê nasce em {until(r.pregnant_until, now)}.</p>}
 
       {r.status === "morador" && adult && (

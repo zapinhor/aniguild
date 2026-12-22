@@ -1,0 +1,38 @@
+// Linhagens: pureza do sangue, essências genéticas e mutações. As mesmas contas do banco (kv_0029).
+import type { Clan, Resident } from "./kv";
+
+export type Gene = { id: number; e1: string; e2: string; gift: string; awakens?: string[]; moves: string[]; founder?: string; village?: string; at?: string };
+export type Codex = { essences: { id: string; name: string }[]; recipes: number; clans: Gene[] };
+
+export const STAGES = [
+  { min: 0, label: "Comum", color: "#a8a29e", cap: 100, power: 10 },
+  { min: 60, label: "Nobre", color: "#38bdf8", cap: 110, power: 18 },
+  { min: 80, label: "Pura", color: "#c084fc", cap: 125, power: 28 },
+  { min: 95, label: "Primordial", color: "#fbbf24", cap: 150, power: 40 },
+] as const;
+export const stageOf = (p: number | null | undefined) => ((p ?? 0) >= 95 ? 3 : (p ?? 0) >= 80 ? 2 : (p ?? 0) >= 60 ? 1 : 0);
+
+type P = Pick<Resident, "clan_id" | "purity">;
+export function childPurity(a: P, b: P, clan: number | null) {
+  if (!clan) return 0;
+  if (a.clan_id === b.clan_id) return Math.min(100, Math.round(((a.purity ?? 0) + (b.purity ?? 0)) / 2) + 20);
+  return Math.round(((a.clan_id === clan ? a.purity : b.purity) ?? 0) / 2) + 10;
+}
+// filhos de clãs diferentes: 10% mutação (clã novo), 30% as duas habilidades sem misturar, 60% só a de um dos pais
+export const MUTATION = 0.1;
+
+const WEIGHT = [0.4, 0.25, 0.25, 0.1];
+// as 4 mutações possíveis entre dois clãs
+export function mixes(x: number, y: number, codex: Codex, clans: Clan[]) {
+  const a = codex.clans.find((c) => c.id === Math.min(x, y)), b = codex.clans.find((c) => c.id === Math.max(x, y));
+  if (!a || !b || a.id === b.id) return [];
+  return WEIGHT.map((w, i) => { const k = i + 1; return { k, w, ea: k === 2 || k === 4 ? a.e2 : a.e1, eb: k === 3 || k === 4 ? b.e2 : b.e1, known: clans.find((c) => c.custom && c.parent_a === a.id && c.parent_b === b.id && c.variant === k) ?? null }; });
+}
+
+// Kanji do selo de cada clã quando não há um símbolo desenhado
+export const CLAN_KANJI: Record<string, string> = {
+  Abumi: "鐙", Akado: "赤", Akame: "目", Akebino: "爆", "Família do Tsuchikage": "塵", Fuuma: "風", Gekkou: "月", Hagane: "鋼", Hijiri: "聖", Ichiraku: "楽", "Irmãos Honrados": "傀", Kamizuki: "神", Katou: "霊",
+  Kazamatsuri: "祭", Kinuta: "響", Kuriarare: "縫", Kurosuki: "雷", Maruboshi: "丸", Might: "拳", Mitarashi: "蛇", Mitokado: "門", Momochi: "霧", Morino: "森", Munashi: "爆", Namiashi: "並", Nii: "猫", Nohara: "野", Oyashiro: "刀",
+  Ringo: "牙", Rokusho: "緑", Shimura: "根", Shirakumo: "雲", Suikazan: "鮫", Tatami: "畳", Tazuna: "橋", Terumi: "照", Tobitake: "飛", Touji: "水", Tsuchi: "鈴", Tsuchigumo: "蜘", Tsurugi: "剣", Umino: "海", Utatane: "歌", Uzuki: "卯",
+  Wasabi: "走", Yakushi: "薬", Yamashiro: "烏", Yotsuki: "夜", Yuuhi: "夕", Kurama: "幻", "Clã de Juugo": "呪", Kamizuru: "蜂",
+};

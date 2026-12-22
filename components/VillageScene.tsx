@@ -18,7 +18,7 @@ const SPOT: Record<string, [number, number]> = {
   delegacia: [695, 392], mercado: [500, 462], casa_cha: [650, 474], ferraria: [820, 404], fonte_termal: [92, 456], campo_treino: [212, 486], celeiro: [928, 440], fazenda: [842, 516], serraria: [68, 330], pedreira: [945, 356],
 };
 const KANJI: Record<string, string> = { fogo: "火", vento: "風", agua: "水", terra: "土", raio: "雷" };
-const LAND: Record<string, { g: [string, string]; hill: string; far: string; tree: string; accent: string }> = {
+export const LAND: Record<string, { g: [string, string]; hill: string; far: string; tree: string; accent: string }> = {
   fogo: { g: ["#4d7c3f", "#35592f"], hill: "#8a6a4a", far: "#5d7f56", tree: "#2f6b3c", accent: "#dc2626" },
   vento: { g: ["#c9a463", "#a37b41"], hill: "#b98a50", far: "#d2b27c", tree: "#7b8b3e", accent: "#0d9488" },
   agua: { g: ["#4b8074", "#325c58"], hill: "#5d7480", far: "#7e98a4", tree: "#2c6a63", accent: "#2563eb" },

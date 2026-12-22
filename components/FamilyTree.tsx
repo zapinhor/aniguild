@@ -5,7 +5,7 @@ import { rpc } from "@/lib/supabase";
 import type { Clan } from "@/lib/kv";
 import { Avatar } from "./ui";
 
-type P = { id: number; name: string; sex: "M" | "F"; status: string; clan_id: number | null; image: string | null; tier: number; age: number; rank: number; role: "civil" | "ninja"; is_kage: boolean; kekkei: string | null; sage: number; father_id: number | null; mother_id: number | null; spouse_id: number | null; generation: number; here: boolean };
+type P = { id: number; name: string; sex: "M" | "F"; status: string; clan_id: number | null; image: string | null; tier: number; age: number; rank: number; role: "civil" | "ninja"; is_kage: boolean; kekkei: string | null; purity?: number | null; sage: number; father_id: number | null; mother_id: number | null; spouse_id: number | null; generation: number; here: boolean };
 type Spot = { p: P; x: number; y: number };
 const W = 96, H = 132, TOP = 26;   // largura e altura de cada lugar; TOP = meio do retrato
 
@@ -53,7 +53,7 @@ export function FamilyTree({ id, clan, onOpen }: { id: number; clan: (id: number
             <button key={p.id} onClick={() => !me && onOpen(p.id)} disabled={me} className="absolute flex flex-col items-center text-center" style={{ left: (x - t.x0) * W - W / 2 + 4, top: (y - t.y0) * H, width: W - 8 }}>
               <span className={`rounded-full ${me ? "ring-4 ring-orange-500" : ""} ${dead ? "grayscale" : ""} ${away ? "opacity-50" : ""}`}><Avatar r={{ ...p, is_kage: p.is_kage && !dead }} clan={c} size={52} /></span>
               <b className={`mt-1 w-full truncate rounded px-1 text-[11px] ${me ? "bg-orange-600 text-white" : "bg-stone-950/90"}`} style={c && !me ? { color: c.color } : undefined}>{p.name}</b>
-              <span className="w-full truncate bg-[#1b140d] text-[10px] text-stone-400">{dead ? `† ${p.age} anos` : p.status === "desertor" ? "desertou" : away ? "fora da vila" : `${p.age} anos${p.sage === 2 ? " · sábio" : ""}`}</span>
+              <span className="w-full truncate bg-[#1b140d] text-[10px] text-stone-400">{dead ? `† ${p.age} anos` : p.status === "desertor" ? "desertou" : away ? "fora da vila" : `${p.age} anos${p.sage === 2 ? " · sábio" : ""}${p.clan_id && (p.purity ?? 0) >= 60 ? ` · ${p.purity}%` : ""}`}</span>
             </button>); })}
         </div>
       </div>
