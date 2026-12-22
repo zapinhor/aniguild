@@ -18,7 +18,7 @@ export type Resident = {
   generation: number; inbreeding: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number;
   traits: string[]; role: "civil" | "ninja"; job: string | null; rank: number; xp: number;
-  happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
+  happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
@@ -88,7 +88,7 @@ export const COUNTRIES: Record<Country, { name: string; color: string; bonus: st
 export const JOB_LABEL: Record<string, string> = {
   agricultor: "Agricultor", pescador: "Pescador", lenhador: "Lenhador", mineiro: "Mineiro",
   construtor: "Construtor", policial: "Policial", medico: "Médico", professor: "Professor",
-  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante", escolta: "Guarda de escolta",
+  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante", escolta: "Guarda de escolta", extracao: "Extrator na reserva",
 };
 export const JOB_DESC: Record<string, string> = {
   agricultor: "Produz comida. Resistência ajuda.", pescador: "Produz comida. Velocidade ajuda.",
@@ -210,6 +210,7 @@ export function roleLabel(r: Resident) {
   return r.job ? JOB_LABEL[r.job] : "Desocupado";
 }
 export function statusOf(r: Resident, now = Date.now()) {
+  if (r.station_id) return "Na estação da reserva";
   if (r.busy_until && new Date(r.busy_until).getTime() > now) return "Fora da vila";
   if (r.injured_until && new Date(r.injured_until).getTime() > now) return "Ferido";
   if (r.rest_until && new Date(r.rest_until).getTime() > now) return "Descansando";

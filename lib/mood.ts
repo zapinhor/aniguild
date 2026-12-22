@@ -133,6 +133,7 @@ export function thoughtsOf(r: Resident, s: GameState, h: number, now: number): s
   else if (r.job) {
     const J: Record<string, string[]> = {
       agricultor: ["A plantação está bonita. Esta terra é generosa.", "Choveu na medida certa esta semana.", "Os nabos deste ano vão ficar enormes."], pescador: ["O rio amanheceu cheio de peixe hoje.", "O peixe que escapou era deste tamanho!"], lenhador: ["Cada tronco vira uma parede da nossa vila.", "O cheiro de madeira cortada me acalma."],
+      extracao: ["Trabalhar em terra dos outros é estranho, mas o depósito está enchendo.", "Sinto falta da comida de casa. Aqui é só arroz e poeira.", "Hoje rendeu! A carga vai sair pesada."],
       escolta: ["A estrada estava quieta demais. Fiquei de olho até o portão.", "Carga entregue é carga que ninguém tocou.", "Hoje ninguém contratou escolta. Afiei a lança e esperei."],
       mineiro: ["Minhas mãos doem de quebrar pedra, mas alguém tem que fazer.", "Achei uma pedra que brilha. Guardei para mim."], construtor: ["Quando eu olho as casas, lembro que fui eu que levantei.", "Medir duas vezes, martelar uma."], policial: ["De olho em tudo. Nada passa por mim.", "Noite calma. Calma demais."],
       medico: ["Espero que hoje ninguém volte ferido.", "Chakra na mão e calma na cabeça."], professor: ["Tem um aluno que me surpreende toda semana.", "Se eles prestassem atenção em metade do que eu falo…"], coletor: ["Achei um lugar ótimo para coletar, bem depois do rio.", "Voltei com a cesta cheia hoje."],
