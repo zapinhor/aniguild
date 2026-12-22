@@ -24,6 +24,9 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-pop { animation: kv-pop .25s ease-out both; }
 @keyframes kv-pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
 .kv-pulse { animation: kv-pulse 1.6s ease-in-out infinite; }
+/* novidade no mercado ao vivo */
+@keyframes kv-new { 0% { background: rgba(249,115,22,.35); transform: translateY(-6px); opacity: 0 } 25% { transform: none; opacity: 1 } 100% { background: transparent } }
+.kv-new { animation: kv-new 2.4s ease-out both; }
 @keyframes kv-tut { 0%,100% { box-shadow: 0 0 0 3px #f59e0b, 0 0 18px 4px rgba(245,158,11,.45) } 50% { box-shadow: 0 0 0 3px #fcd34d, 0 0 30px 10px rgba(245,158,11,.7) } }
 .kv-tut-glow { position: relative; z-index: 35; border-radius: 14px; animation: kv-tut 1.3s ease-in-out infinite; }
 

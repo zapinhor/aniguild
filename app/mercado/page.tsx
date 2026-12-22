@@ -4,6 +4,7 @@ import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { AutoTrade, PriceRules, type Trade } from "@/components/AutoTrade";
+import { MarketFeed, useMarketLive } from "@/components/MarketLive";
 import { Tabs } from "@/components/ui";
 import { ago, fmt, stock } from "@/lib/kv";
 
@@ -17,15 +18,21 @@ type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: nu
 const KIND_LABEL: Record<string, string> = { basico: "Básicos", regional: "Regionais", produzido: "Produzidos", raro: "Raros" };
 
 export default function Mercado() {
-  const { state, act, toast } = useGame();
+  const { state, act, toast, refresh, now } = useGame();
   const s = state!;
   const [tab, setTab] = useState<Tab>("livro");
-  const { data: trade, reload: reloadTrade } = useRpc<Trade>("kv_trade");
+  const { data: trade, reload: reloadTrade } = useRpc<Trade>("kv_trade", undefined, tab === "livro" ? 0 : 8000);
   const [item, setItem] = useState("ferro");
   useEffect(() => { const t = new URLSearchParams(window.location.search).get("aba"); if (t === "auto" || t === "precos") setTab(t); }, []);
   // ?item=... vindo da aba Recursos (lido depois da navegação, quando a URL já mudou)
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("item"); if (q && s.defs.items[q]) setItem(q); }, [s.defs.items]);
-  const { data: b, reload } = useRpc<Book>("kv_market", { p_item: item });
+  // negócio fechado com a sua vila: atualiza os recursos do topo; os automáticos não têm aviso próprio
+  const { data: live, online, fresh, reload } = useMarketLive<Book>(item, (es) => {
+    refresh();
+    es.filter((e) => e.auto).slice(0, 2).forEach((e) => toast(e.sold ? `Vendeu ${fmt(e.qty)} ${name(e.item)} para ${e.buyer} por ${e.price} ryō cada.` : `Comprou ${fmt(e.qty)} ${name(e.item)} de ${e.seller} por ${e.price} ryō cada.`, "ok"));
+  });
+  const b = live?.book.item === item ? live.book : null;
+  const pick = (k: string) => { setItem(k); setPrice(0); };
   const [qty, setQty] = useState(10);
   const [price, setPrice] = useState(0);
   const torre = s.buildings.torre?.level ?? 1;
@@ -51,15 +58,16 @@ export default function Mercado() {
       <Tabs value={tab} onChange={setTab} items={[["livro", "Comprar e vender"], ["auto", "Comércio automático"], ["precos", "Meus preços"]]} />
       {tab === "auto" && (trade ? <AutoTrade s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
       {tab === "precos" && (trade ? <PriceRules s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
-      {tab === "livro" && <div className="grid gap-4 md:grid-cols-[220px_1fr]" data-tut="mercado">
+      {tab === "livro" && <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_270px]" data-tut="mercado">
+        <div className="md:col-span-2 xl:order-last xl:col-span-1 xl:sticky xl:top-20"><MarketFeed s={s} events={live?.events ?? []} fresh={fresh} online={online} item={item} pick={pick} /></div>
         <div className="space-y-3">
           {Object.entries(KIND_LABEL).map(([kind, label]) => (
             <div key={kind}>
               <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">{label}</div>
               <div className="space-y-1">
                 {Object.entries(s.defs.items).filter(([, d]) => d.kind === kind).map(([k, d]) => (
-                  <button key={k} onClick={() => { setItem(k); setPrice(0); }} className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-left text-xs ${item === k ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-900"}`}>
-                    <span>{d.name}{d.country === s.village.country && <span className="ml-1 text-[9px] text-emerald-400">seu país</span>}</span>
+                  <button key={k} onClick={() => pick(k)} className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-left text-xs ${item === k ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-900"}`}>
+                    <span>{d.name}{d.country === s.village.country && <span className="ml-1 text-[9px] text-emerald-400">seu país</span>}{live?.items[k] && <span title={`${live.items[k].n} à venda, a partir de ${live.items[k].min} ryō`} className="ml-1 rounded bg-emerald-950 px-1 text-[9px] font-bold text-emerald-300">{live.items[k].n} à venda</span>}</span>
                     <span className="tabular-nums text-stone-400">{fmt(stock(s.village, k))}</span>
                   </button>
                 ))}
@@ -121,7 +129,7 @@ export default function Mercado() {
                   <div key={o.id} className="flex items-center gap-2 border-t border-stone-800 py-1.5 text-xs first:border-0">
                     <span className={o.side === "compra" ? "text-emerald-300" : "text-red-300"}>{o.side}</span>
                     <span>{name(o.item)}</span><span className="tabular-nums">{fmt(o.qty - o.filled)}/{fmt(o.qty)} @ {o.price}</span>{o.auto && <span className="rounded bg-orange-950 px-1 text-[9px] font-bold text-orange-300">AUTO</span>}
-                    <button className="ml-auto text-stone-400 hover:text-red-300" onClick={() => act("kv_order_cancel", { p_id: o.id }, "Ordem cancelada.").then(reload)}><Icon name="logout" size={13} /> cancelar</button>
+                    <button className="ml-auto text-stone-400 hover:text-red-300" onClick={() => act("kv_order_cancel", { p_id: o.id }, "Ordem cancelada.").then(() => reload())}><Icon name="logout" size={13} /> cancelar</button>
                   </div>
                 ))}
               </div>
@@ -129,7 +137,7 @@ export default function Mercado() {
             {b.deals.length > 0 && (
               <div className="panel">
                 <h3 className="mb-2 text-sm font-bold">Últimos negócios</h3>
-                <div className="flex flex-wrap gap-2 text-xs">{b.deals.map((d, i) => <span key={i} className="rounded bg-stone-900 px-2 py-1">{fmt(d.qty)} @ {d.price} <span className="text-stone-500">{ago(d.at)}</span></span>)}</div>
+                <div className="flex flex-wrap gap-2 text-xs">{b.deals.map((d, i) => <span key={i} className="rounded bg-stone-900 px-2 py-1">{fmt(d.qty)} @ {d.price} <span className="text-stone-500">{ago(d.at, now)}</span></span>)}</div>
               </div>
             )}
           </div>
