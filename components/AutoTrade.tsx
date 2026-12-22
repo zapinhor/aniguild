@@ -111,7 +111,7 @@ export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: ()
             </div>
           </div>
           <Check on={bf.noEnemy} set={(noEnemy) => setBf({ ...bf, noEnemy })}>Nunca comprar de vilas inimigas</Check>
-          <Check on={bf.npc} set={(npc) => setBf({ ...bf, npc })}>Se nenhum jogador vender, comprar de vilas NPC (mais caro{cb?.npc_price ? `: ${cb.npc_price} cada` : ""}; respeita o preço máximo)</Check>
+          <Check on={bf.npc} set={(npc) => setBf({ ...bf, npc })}>Se nenhum jogador vender, comprar de vilas NPC ({cb?.npc_price ? `a partir de ${cb.npc_price} cada, ` : ""}da mais barata para a mais cara; respeita o preço máximo)</Check>
           <button className="btn w-full" disabled={locked || room < 1 || !(bf.max > 0) || !(bf.stock >= 1)} onClick={saveBuy}>{cb ? "Salvar compra" : "Ligar compra"} de {name(bi)}</button>
         </section>
       </div>

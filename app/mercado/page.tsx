@@ -10,7 +10,7 @@ import { ago, fmt, stock } from "@/lib/kv";
 
 type Order = { id: number; qty: number; price: number; base?: number; auto?: boolean; village: string; mine: boolean };
 type Tab = "livro" | "auto" | "precos";
-type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean; purse: number };
+type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean; purse: number; price: number | null };
 type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npc_limit: number; npcs?: Npc[];
   sells: Order[]; buys: Order[]; deals: { qty: number; price: number; at: string }[];
   mine: { id: number; side: string; item: string; qty: number; filled: number; price: number; auto?: boolean }[] };
@@ -41,7 +41,7 @@ export default function Mercado() {
   const best = b?.sells[0]?.price, bestBuy = b?.buys[0]?.price;
   const p = price || best || s.defs.items[item]?.price || 1, teto = ate || best || b?.npc_buy || s.defs.items[item]?.price || 1;
   // o que já dá para comprar agora até esse valor
-  const jaTem = b ? b.sells.filter((o) => !o.mine && o.price <= teto).reduce((t, o) => t + o.qty, 0) + (b.npc_buy !== null && b.npc_buy <= teto ? (b.npcs ?? []).reduce((t, n) => t + (n.sells ? n.stock : 0), 0) : 0) : 0;
+  const jaTem = b ? b.sells.filter((o) => !o.mine && o.price <= teto).reduce((t, o) => t + o.qty, 0) + (b.npcs ?? []).reduce((t, n) => t + (n.sells && (n.price ?? b.npc_buy ?? Infinity) <= teto ? n.stock : 0), 0) : 0;
 
   async function order(side: "compra" | "venda") {
     const r = await act<{ filled: number; left: number; paid: number | null }>("kv_order", { p_side: side, p_item: item, p_qty: qty, p_price: side === "compra" ? teto : p });
@@ -90,7 +90,7 @@ export default function Mercado() {
               <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Menor venda</div><b>{best ?? "—"}</b></div>
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Maior pedido, até</div><b>{bestBuy ?? "—"}</b></div>
-                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC vendem por</div><b className="text-red-300">{b.npc_buy ?? "não vendem"}</b></div>
+                <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC, a partir de</div><b className="text-red-300">{b.npc_buy ?? "não vendem"}</b></div>
                 <div className="rounded-lg bg-stone-950 p-2"><div className="text-[10px] text-stone-500">Vilas NPC pagam</div><b className="text-stone-400">{b.npc_sell}</b></div>
               </div>
               <label className="block text-xs text-stone-400">Quantidade<input type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Math.floor(+e.target.value) || 1))} className="mt-0.5 block w-28 rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-sm" /></label>
@@ -111,12 +111,12 @@ export default function Mercado() {
             </div>
             <div className="panel space-y-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold"><Icon name="mapa" size={15} />Vilas NPC</h3>
-              <p className="text-[11px] text-stone-500">Produzem sem parar e repõem o estoque com o tempo. Compram por {b.npc_sell} e vendem por {b.npc_buy ?? "—"} cada — bem pior que o livro de ofertas. Elas também negociam entre si e compram as suas ordens de venda que custem até <b className="text-amber-200">{b.npc_limit} cada</b>, enquanto tiverem ryō em caixa.</p>
+              <p className="text-[11px] text-stone-500">Produzem sem parar e repõem o estoque com o tempo. Cada uma cobra o seu preço, e todas pagam {b.npc_sell} pelo que você vende na hora. Elas também negociam entre si e compram as suas ordens de venda que custem até <b className="text-amber-200">{b.npc_limit} cada</b>, enquanto tiverem ryō em caixa.</p>
               {!b.npcs?.length ? <p className="text-xs text-stone-500">Nenhuma vila NPC negocia esse item.</p> : b.npcs.map((n) => (
                 <div key={n.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1.5 text-xs">
                   <span className="min-w-0 flex-1"><b className="text-sm">{n.name}</b>
-                    <br /><span className="text-stone-500">{n.sells ? <>estoque <b className="text-stone-300">{fmt(n.stock)}</b>/{fmt(n.max)}</> : "não vende"}{n.buys ? <> · compra (caixa {fmt(n.purse)} ryō)</> : ""}</span></span>
-                  {n.sells && b.npc_buy !== null && <button className="btn-ghost btn-sm" disabled={torre < 2 || n.stock < qty} onClick={() => npc("compra", n)}>Comprar {fmt(qty)} ({fmt(Math.ceil(qty * b.npc_buy))})</button>}
+                    <br /><span className="text-stone-500">{n.sells ? <>vende por <b className="text-amber-200">{n.price ?? b.npc_buy}</b> · estoque <b className="text-stone-300">{fmt(n.stock)}</b>/{fmt(n.max)}</> : "não vende"}{n.buys ? <> · compra (caixa {fmt(n.purse)} ryō)</> : ""}</span></span>
+                  {n.sells && (n.price ?? b.npc_buy) !== null && <button className="btn-ghost btn-sm" disabled={torre < 2 || n.stock < qty} onClick={() => npc("compra", n)}>Comprar {fmt(qty)} ({fmt(Math.ceil(qty * (n.price ?? b.npc_buy)!))})</button>}
                   {n.buys && <button className="btn-ghost btn-sm" disabled={torre < 2 || b.stock < qty} onClick={() => npc("venda", n)}>Vender {fmt(qty)} ({fmt(Math.floor(qty * b.npc_sell))})</button>}
                 </div>
               ))}
