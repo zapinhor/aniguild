@@ -88,6 +88,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
           <Link href={`/guerra/?alvo=${v.id}`} className="btn-ghost btn-sm text-red-300">Atacar</Link>
           <Link href={`/diplomacia/?vila=${v.id}`} className="btn-ghost btn-sm">Rota / casamento</Link>
           <Link href={`/negocios/?vila=${v.id}`} className="btn-ghost btn-sm">Negociar moradores</Link>
+          <Link href={`/reserva/?vila=${v.id}`} className="btn-ghost btn-sm">Alugar lote na reserva</Link>
         </div>
       )}
       <Tabs value={tab} onChange={setTab} items={[["resumo", "Resumo"], ["moradores", `Moradores (${R.length})`], ["trabalho", `Trabalhadores (${workers.length})`], ["anime", `Do anime (${anime.length})`]]} />

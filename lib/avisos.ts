@@ -20,6 +20,7 @@ export const AVISOS: Record<string, Aviso> = {
   kage: { nome: "Meu Kage", icon: "crown", quando: "Treinos e lutas do Kage", som: sfx.avKage },
   diplomacia: { nome: "Diplomacia", icon: "diplomacia", quando: "Pactos, alianças e amizades", som: sfx.avDiplomacia },
   negocio: { nome: "Negócios", icon: "diplomacia", quando: "Ofertas, trocas, empréstimos e resgates", som: sfx.avNegocio },
+  reserva: { nome: "Reserva natural", icon: "reserva", quando: "Aluguel de lote, carga que chegou e pedido de escolta", som: sfx.avReserva },
   leilao: { nome: "Leilões e apostas", icon: "martelo", quando: "Lance coberto, arremate e resultado de aposta", som: sfx.avLeilao },
   besta: { nome: "Bestas com cauda", icon: "besta", quando: "Eventos das bestas", som: sfx.avBesta },
   lendario: { nome: "Lendários", icon: "lendario", quando: "Um lendário apareceu ou chegou", som: sfx.avLendario },
@@ -27,7 +28,7 @@ export const AVISOS: Record<string, Aviso> = {
 };
 const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
   morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
-  hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", negocio: "negocio", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho" };
+  hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho" };
 export const avisoDe = (kind: string) => DO_REGISTRO[kind] ?? "povo";
 
 const KEY = "kv-avisos-off";

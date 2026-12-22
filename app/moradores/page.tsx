@@ -184,7 +184,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
             <div className="rounded-lg border border-amber-900/60 bg-amber-950/20 p-2.5"><div className="flex items-center justify-between text-xs"><b className="text-amber-200">{FN_LABEL[w as Fn]} nível {l}</b><span className="text-emerald-300">+{Math.round(workBonus(r as Resident, w) * 100)}% de rendimento</span></div><div className="mt-1.5"><Bar value={n ? n.pct : 100} color="#fbbf24" /></div>
               <div className="mt-1 text-[11px] text-stone-400">{n ? `Faltam ${n.left < 1 ? `${Math.ceil(n.left * 60)} min` : `${Math.ceil(n.left)} h`} de trabalho para o nível ${l + 1}. Se mudar de função, a experiência aqui fica guardada.` : `Mestre: nível ${WORK_MAX}, o máximo.`}</div></div>); })()}
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {!r.is_kage && ["agricultor", "pescador", "lenhador", "mineiro", "coletor", "construtor", "policial", "medico", "professor", "ferreiro", "comerciante"].filter((j) => s.defs.jobs[j]).map((j) => {
+            {!r.is_kage && ["agricultor", "pescador", "lenhador", "mineiro", "coletor", "construtor", "policial", "escolta", "medico", "professor", "ferreiro", "comerciante"].filter((j) => s.defs.jobs[j]).map((j) => {
               const need = s.defs.jobs[j].need; const locked = need && !(s.buildings[need]?.level);
               return (
                 <button key={j} disabled={!!locked} title={locked ? `Precisa de ${need}` : JOB_DESC[j]} onClick={() => setJob("civil", j)}

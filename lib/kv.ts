@@ -67,7 +67,7 @@ export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; outgoing: Outgoing[]; council: Council[];
+  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; outgoing: Outgoing[]; council: Council[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };
 };
 export type Fallen = {
@@ -88,7 +88,7 @@ export const COUNTRIES: Record<Country, { name: string; color: string; bonus: st
 export const JOB_LABEL: Record<string, string> = {
   agricultor: "Agricultor", pescador: "Pescador", lenhador: "Lenhador", mineiro: "Mineiro",
   construtor: "Construtor", policial: "Policial", medico: "Médico", professor: "Professor",
-  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante",
+  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante", escolta: "Guarda de escolta",
 };
 export const JOB_DESC: Record<string, string> = {
   agricultor: "Produz comida. Resistência ajuda.", pescador: "Produz comida. Velocidade ajuda.",
@@ -96,6 +96,7 @@ export const JOB_DESC: Record<string, string> = {
   construtor: "Cada construtor toca uma obra; mais construtores e nível de trabalho alto aceleram.", policial: "Segurança: 1 para cada 50 moradores.",
   medico: "Cada médico acelera a cura dos feridos em 25% (até 4), e mais com o nível de trabalho.", professor: "Assistentes da academia: crianças nascem melhores e estudantes se preparam 10% mais rápido (até 3). O professor titular você escolhe na aba Academia.",
   coletor: "Coleta o recurso típico do seu país (ervas, ferro, sal...).", ferreiro: "Forja kunais e shurikens com ferro. Precisa de Ferraria.",
+  escolta: "Fica de prontidão na delegacia. Outras vilas pagam para proteger a carga delas na estrada. Ataque ajuda.",
   comerciante: "Baixa a taxa do mercado para 2% e o preço dos comerciantes.",
 };
 export const BUILD_LABEL: Record<string, string> = {
@@ -115,7 +116,7 @@ export const BUILD_DESC: Record<string, string> = {
   muralha: "+15% de defesa da vila por nível.",
   academia: "Estudantes se preparam 25% mais rápido e filhos nascem com +2 em todos os atributos, por nível. Libera professores assistentes.",
   hospital: "Feridos se recuperam em metade do tempo. Libera médicos e 2 vagas de ninja médico por nível.",
-  delegacia: "Libera policiais, que mantêm a segurança.",
+  delegacia: "Libera policiais, que mantêm a segurança, e guardas de escolta, que protegem cargas na estrada.",
   serraria: "+20% de madeira dos lenhadores por nível.",
   pedreira: "+20% de pedra dos mineiros por nível.",
   celeiro: "+15% de comida de agricultores e pescadores por nível.",

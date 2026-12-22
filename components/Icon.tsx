@@ -43,6 +43,7 @@ const P: Record<string, React.ReactNode> = {
   mais: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
   shield: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></>,
   bag: <><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 016 0v2" /></>,
+  reserva: <><path d="M2 19l6-11 4 6 3-5 7 10z" /><path d="M8 8l1.5 5M4 22h16" /><circle cx="18" cy="5" r="2" /></>,
   martelo: <><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-4 4a1 1 0 000 1.4l4.6 4.6a1 1 0 001.4 0l4-4M10.5 13.5l-7 7M13 21h8" /></>,
   chat: <><path d="M4 5h16a1.5 1.5 0 011.5 1.5v9A1.5 1.5 0 0120 17h-8l-5 4v-4H4a1.5 1.5 0 01-1.5-1.5v-9A1.5 1.5 0 014 5z" /><path d="M7.5 9.5h9M7.5 13h5.5" /></>,
   alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></>,

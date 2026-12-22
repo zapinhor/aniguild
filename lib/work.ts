@@ -12,11 +12,11 @@ export function workNext(r: Resident, job: string) {
   return l >= WORK_MAX ? null : { left: b - h, pct: ((h - a) / (b - a)) * 100 };
 }
 
-export type Fn = "ninja" | "medico_ninja" | "professor" | "medico" | "construtor" | "policial" | "comerciante" | "ferreiro" | "agricultor" | "pescador" | "lenhador" | "mineiro" | "coletor";
-export const FN_LIST: Fn[] = ["ninja", "medico_ninja", "professor", "medico", "construtor", "policial", "comerciante", "ferreiro", "agricultor", "pescador", "lenhador", "mineiro", "coletor"];
+export type Fn = "ninja" | "medico_ninja" | "professor" | "medico" | "construtor" | "policial" | "escolta" | "comerciante" | "ferreiro" | "agricultor" | "pescador" | "lenhador" | "mineiro" | "coletor";
+export const FN_LIST: Fn[] = ["ninja", "medico_ninja", "professor", "medico", "construtor", "policial", "escolta", "comerciante", "ferreiro", "agricultor", "pescador", "lenhador", "mineiro", "coletor"];
 export const FN_LABEL: Record<Fn, string> = { ...(JOB_LABEL as Record<Fn, string>), ninja: "Ninja", medico_ninja: "Ninja médico" };
 export const FN_WHY: Record<Fn, string> = {
-  ninja: "ataque, resistência, chakra e velocidade", medico_ninja: "inteligência e chakra", professor: "nota de ensino", medico: "inteligência", construtor: "resistência", policial: "ataque",
+  ninja: "ataque, resistência, chakra e velocidade", medico_ninja: "inteligência e chakra", professor: "nota de ensino", medico: "inteligência", construtor: "resistência", policial: "ataque", escolta: "ataque",
   comerciante: "carisma", ferreiro: "inteligência", agricultor: "resistência", pescador: "velocidade", lenhador: "resistência", mineiro: "resistência", coletor: "velocidade",
 };
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));

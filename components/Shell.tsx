@@ -36,6 +36,7 @@ const NAV_ALL: { href: string; label: string; icon: string; group: string; maste
   { href: "/ao-vivo/", label: "Ao vivo", icon: "aovivo", group: "Mundo" },
   { href: "/mercado/", label: "Mercado", icon: "mercado", group: "Mundo" },
   { href: "/negocios/", label: "Negócios", icon: "diplomacia", group: "Mundo" },
+  { href: "/reserva/", label: "Reserva natural", icon: "reserva", group: "Mundo" },
   { href: "/leilao/", label: "Leilões", icon: "martelo", group: "Mundo" },
   { href: "/diplomacia/", label: "Diplomacia", icon: "diplomacia", group: "Conflito" },
   { href: "/guerra/", label: "Guerra", icon: "guerra", group: "Conflito" },
@@ -91,6 +92,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {n.href === "/exame/" && risco.length > 0 && <span title="Equipes que podem ser desclassificadas" className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{risco.length}</span>}
                 {n.href === "/kage/" && semCla(state) && <span title="Sorteie o clã do seu Kage" className="kv-pulse ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">clã</span>}
                 {n.href === "/negocios/" && !!state.offers && <span title="Ofertas e resgates esperando você" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.offers}</span>}
+                {n.href === "/reserva/" && !!state.reserva && <span title="Propostas de aluguel e escolta esperando você" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.reserva}</span>}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
                 {n.href === "/academia/" && grads > 0 && <span title="Estudantes prontos para a formatura" className="ml-auto rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{grads}</span>}
                 {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
@@ -163,6 +165,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
                 {n.href === "/exame/" && risco.length > 0 && <span className="absolute right-2 top-1 rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">{risco.length}</span>}
                 {n.href === "/negocios/" && !!state.offers && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
+                {n.href === "/reserva/" && !!state.reserva && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-red-500" />}
               </Link>
             ))}
@@ -182,7 +185,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button data-tut="nav-mais" onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || NAV.some((n) => !MOBILE.includes(n.href) && active(n.href)) ? "text-red-400" : "text-stone-500"}`}>
           <Icon name="mais" size={20} />Mais
           {state.incoming.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-red-500" />}
-          {!state.incoming.length && !!state.offers && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-amber-500" />}
+          {!state.incoming.length && !!(state.offers || state.reserva) && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-amber-500" />}
         </button>
       </nav>
     </div>
