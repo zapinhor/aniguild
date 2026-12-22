@@ -13,6 +13,7 @@ function tone(freq: number, dur: number, type: OscillatorType = "sine", delay = 
   if (typeof window === "undefined" || isMuted()) return;
   try {
     if (!ctx) ctx = new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const t = ctx.currentTime + delay;
     const o = ctx.createOscillator(); const g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -26,6 +27,7 @@ function sweep(from: number, to: number, dur: number, type: OscillatorType = "si
   if (typeof window === "undefined" || isMuted()) return;
   try {
     if (!ctx) ctx = new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
     if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib; lg.gain.value = from * 0.12; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur); }
@@ -39,6 +41,7 @@ function noise(dur: number, delay = 0, vol = 0.22, from = 1800, to = 300) {
   if (typeof window === "undefined" || isMuted()) return;
   try {
     if (!ctx) ctx = new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const t = ctx.currentTime + delay;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
     const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -50,6 +53,24 @@ function noise(dur: number, delay = 0, vol = 0.22, from = 1800, to = 300) {
 }
 
 export const sfx = {
+  // avisos: um som para cada tipo
+  avChat: () => { sweep(480, 920, 0.09, "sine", 0, 0.2); sweep(700, 1280, 0.1, "sine", 0.12, 0.2); },
+  avMercado: () => { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.09, "square", i * 0.07, 0.045)); noise(0.12, 0.2, 0.06, 9000, 5000); tone(3136, 0.3, "triangle", 0.21, 0.06); },
+  avMissao: () => [587, 659, 784, 880, 1175].forEach((f, i) => { tone(f, 0.45, "triangle", i * 0.1, 0.13); tone(f * 2, 0.2, "sine", i * 0.1, 0.04); }),
+  avExpedicao: () => { sweep(147, 220, 0.35, "sawtooth", 0, 0.08); tone(220, 0.5, "sawtooth", 0.32, 0.06); tone(330, 0.7, "sawtooth", 0.6, 0.06); tone(165, 0.7, "sine", 0.6, 0.14); },
+  avExame: () => { [0, 0.22, 0.44, 0.55].forEach((d) => { tone(92, 0.22, "sine", d, 0.32); noise(0.07, d, 0.14, 900, 200); }); tone(196, 1.3, "sine", 0.7, 0.22); tone(293, 1, "sine", 0.71, 0.09); },
+  avPovo: () => { [0, 0.16].forEach((d) => { tone(620, 0.05, "square", d, 0.09); tone(930, 0.05, "sine", d, 0.1); }); [440, 523, 440].forEach((f, i) => tone(f, 0.14, "sine", 0.36 + i * 0.12, 0.1)); },
+  avGuerra: () => { [0, 0.3, 0.6].forEach((d) => { tone(466, 0.14, "square", d, 0.07); tone(349, 0.14, "square", d + 0.15, 0.07); tone(80, 0.25, "sine", d, 0.3); }); },
+  avMorte: () => { tone(196, 1.2, "sine", 0, 0.2); tone(147, 1.4, "sine", 0.5, 0.2); tone(233, 0.9, "triangle", 0.5, 0.04); },
+  avChegada: () => { [0, 0.13].forEach((d) => { tone(240, 0.06, "square", d, 0.1); noise(0.05, d, 0.12, 1400, 400); }); tone(587, 0.12, "triangle", 0.34, 0.1); tone(880, 0.2, "triangle", 0.45, 0.1); },
+  avCasamento: () => [1047, 1319, 1568, 1319, 1568].forEach((f, i) => tone(f, 0.7, "sine", i * 0.16, 0.08)),
+  avObra: () => { [0, 0.2, 0.4].forEach((d) => { noise(0.05, d, 0.2, 4200, 1500); tone(1480, 0.07, "square", d, 0.04); tone(300, 0.08, "sine", d, 0.14); }); tone(784, 0.35, "triangle", 0.62, 0.12); },
+  avAcademia: () => [659, 523, 587, 392].forEach((f, i) => tone(f, 0.55, "sine", i * 0.24, 0.12)),
+  avHospital: () => { [880, 1109, 1319].forEach((f, i) => tone(f, 0.5, "sine", i * 0.14, 0.07)); sweep(300, 600, 0.6, "sine", 0, 0.05); },
+  avKage: () => { sweep(110, 440, 0.5, "sawtooth", 0, 0.06, 12); tone(440, 0.4, "triangle", 0.45, 0.12); tone(660, 0.5, "triangle", 0.55, 0.12); },
+  avDiplomacia: () => { [440, 554, 659].forEach((f) => tone(f, 0.8, "sine", 0, 0.07)); [494, 587, 740].forEach((f) => tone(f, 0.8, "sine", 0.4, 0.06)); },
+  avBesta: () => { sweep(140, 55, 0.9, "sawtooth", 0, 0.16, 14); noise(0.9, 0, 0.3, 800, 70); },
+  avLendario: () => { [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, 0.45, "triangle", i * 0.07, 0.1)); tone(392, 1, "sine", 0, 0.1); },
   tick: () => tone(1200, 0.025, "sine", 0, 0.035),
   coin: () => { tone(1568, 0.08, "square", 0, 0.05); tone(2093, 0.14, "square", 0.06, 0.05); },
   scroll: () => { noise(0.25, 0, 0.08, 4000, 800); tone(784, 0.2, "triangle", 0.12); tone(1175, 0.3, "triangle", 0.2); },

@@ -5,6 +5,7 @@ import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Bar, ClanTag, Attrs, Item, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
+import { Pedidos } from "@/components/Pedidos";
 import { BeastBanner } from "@/components/Beast";
 import { ClanDistricts } from "@/components/Clans";
 import { VillageScene } from "@/components/VillageScene";
@@ -38,22 +39,7 @@ export default function Vila() {
       <VillageScene />
       <ClanDistricts />
       <BeastBanner />
-      {s.council.length > 0 && (
-        <div className="panel space-y-2 border-amber-800/70">
-          <h2 className="flex items-center gap-2 font-bold"><Icon name="conselho" />Conselho da vila <span className="text-xs font-normal text-stone-500">pedidos expiram em 1 dia</span></h2>
-          {s.council.map((c) => (
-            <div key={c.id} className="kv-pop rounded-xl border border-stone-700 bg-stone-950 p-3">
-              <p className="text-sm">{c.text}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button className="btn btn-sm" onClick={() => act("kv_council_answer", { p_id: c.id, p_accept: true }).then((r) => r && toast(String(r), "ok"))}>Atender</button>
-                <button className="btn-ghost btn-sm" onClick={() => act("kv_council_answer", { p_id: c.id, p_accept: false }).then((r) => r && toast(String(r), "info"))}>Recusar</button>
-                {c.code !== "vinganca" && <button className="btn-scroll" disabled={v.scrolls < 1} title={v.scrolls < 1 ? "Você não tem pergaminhos" : "Atende sem gastar recursos nem contrariar ninguém"} onClick={() => act("kv_council_answer", { p_id: c.id, p_accept: true, p_scroll: true }).then((r) => r && toast(String(r), "ok"))}><Icon name="convocar" size={14} />Atender sem gastar · 1</button>}
-                <span className="ml-auto text-[11px] text-stone-500">{until(c.expires_at, now)}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <Pedidos />
       {v.protected_until && new Date(v.protected_until).getTime() > now && (
         <p className="flex items-center gap-2 text-xs text-sky-300"><Icon name="shield" size={14} />Vila protegida contra ataques por mais {until(v.protected_until, now)}.</p>
       )}

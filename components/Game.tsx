@@ -4,15 +4,17 @@ import type { Session } from "@supabase/supabase-js";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Fallen, GameState } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
+import { AVISOS, avisoDe, tocarAvisos } from "@/lib/avisos";
+import { Icon } from "./Icon";
 
-type Toast = { id: number; text: string; tone: "ok" | "err" | "info" };
+type Toast = { id: number; text: string; tone: "ok" | "err" | "info"; icon?: string; go?: () => void };
 type Ctx = {
   session: Session | null; ready: boolean;
   state: GameState | null; fallen: Fallen | null; loaded: boolean;
   offline: boolean;
   refresh: () => Promise<void>;
   act: <T = unknown>(fn: string, args?: Record<string, unknown>, okText?: string) => Promise<T | null>;
-  toast: (text: string, tone?: Toast["tone"]) => void;
+  toast: (text: string, tone?: Toast["tone"], opt?: { icon?: string; go?: () => void }) => void;
 };
 const C = createContext<Ctx>(null as unknown as Ctx);
 const Clock = createContext(0);
@@ -35,12 +37,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [offline, setOffline] = useState(false);
   const flight = useRef<Promise<void> | null>(null), again = useRef(false), fails = useRef(0), retry = useRef<ReturnType<typeof setTimeout> | null>(null), who = useRef<string | null>(null);
-  const lastLog = useRef<number | null>(null);
+  const lastLog = useRef<number | null>(null), examLive = useRef<boolean | null>(null);
 
-  const toast = useCallback((text: string, tone: Toast["tone"] = "info") => {
+  const toast = useCallback((text: string, tone: Toast["tone"] = "info", opt: { icon?: string; go?: () => void } = {}) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    setToasts((t) => [...t.slice(-3), { id, text, tone, ...opt }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), opt.go ? 8000 : 4500);
   }, []);
 
   const load = useCallback(async () => {
@@ -54,14 +56,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const top = s.log[0]?.id ?? 0;
         if (lastLog.current !== null && top > lastLog.current) {
           const fresh = s.log.filter((l) => l.id > lastLog.current!).reverse();
-          fresh.filter((l) => l.kind !== "convocacao" && l.kind !== "codigo").slice(-3).forEach((l) => {
-            if (l.kind === "nascimento") sfx.birth(); else if (l.kind === "morte" || l.kind === "guerra") sfx.drum();
-            else if (l.kind === "pergaminho" || l.kind === "convite" || l.kind === "codigo") sfx.scroll();
-            else if (l.kind === "viajantes" || l.kind === "chegada") sfx.arrive(); else if (l.kind !== "convocacao") sfx.bell();
-            toast(l.text, l.kind === "morte" || l.kind === "desercao" || (l.kind === "guerra" && l.text.startsWith("ALERTA")) ? "err" : "info");
+          const show = fresh.filter((l) => l.kind !== "convocacao" && l.kind !== "codigo");
+          tocarAvisos(show.slice(-8).reverse().map((l) => avisoDe(l.kind)));
+          show.slice(-3).forEach((l) => {
+            toast(l.text, l.kind === "morte" || l.kind === "desercao" || (l.kind === "guerra" && l.text.startsWith("ALERTA")) ? "err" : "info", { icon: AVISOS[avisoDe(l.kind)].icon });
           });
         }
         lastLog.current = top;
+        // o exame começou enquanto o jogo estava aberto
+        const live = !!s.exam?.live;
+        if (live && examLive.current === false) { tocarAvisos(["exame"]); toast("O Exame Chunin começou! Assista ao vivo na aba Exame Chunin.", "info", { icon: "scroll" }); }
+        examLive.current = live;
         setState(s as GameState); setFallen(null);
       }
       // só aqui o servidor respondeu de verdade: sem isso nunca mostramos a tela de fundar vila
@@ -103,7 +108,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const uid = session?.user.id ?? null;
   useEffect(() => {
     who.current = uid; fails.current = 0;
-    setState(null); setFallen(null); setLoaded(false); setOffline(false); lastLog.current = null;
+    setState(null); setFallen(null); setLoaded(false); setOffline(false); lastLog.current = null; examLive.current = null;
     if (!uid) return;
     refresh();
     const t = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 30000);
@@ -133,6 +138,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       ...(state.expeditions ?? []).filter((e) => !e.done).map((e) => e.ends_at),
       ...(state.incoming ?? []).map((a) => a.arrives_at),
       state.village.next_traveler_at,
+      state.exam && !state.exam.live && state.exam.phase === 0 ? state.exam.starts_at : null,
     ].filter(Boolean).map((t) => new Date(t!).getTime());
     const next = Math.min(...times.filter((t) => t > Date.now() - 1000));
     if (!isFinite(next)) return;
@@ -144,11 +150,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   return (
     <C.Provider value={ctx}>
       <ClockProvider>{children}</ClockProvider>
-      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-3 md:bottom-6">
+      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-3 md:bottom-6">
         {toasts.map((t) => (
-          <div key={t.id} className={`kv-pop pointer-events-auto max-w-md rounded-xl border px-4 py-2 text-sm shadow-xl backdrop-blur ${
+          <div key={t.id} role={t.go ? "button" : "status"} onClick={t.go ? () => { t.go!(); setToasts((x) => x.filter((y) => y.id !== t.id)); } : undefined} className={`kv-pop pointer-events-auto max-w-md [overflow-wrap:anywhere] ${t.go ? "cursor-pointer hover:border-orange-600" : ""} rounded-xl border px-4 py-2 text-sm shadow-xl backdrop-blur ${
             t.tone === "err" ? "border-red-800 bg-red-950/90 text-red-100" : t.tone === "ok" ? "border-emerald-800 bg-emerald-950/90 text-emerald-100" : "border-stone-700 bg-stone-900/95 text-stone-100"}`}>
-            <span className="mr-2 inline-block align-[-2px]" aria-hidden>{t.tone === "err" ? "✕" : t.tone === "ok" ? "✓" : "✦"}</span>{t.text}
+            <span className="mr-2 inline-block align-[-2px]" aria-hidden>{t.icon ? <Icon name={t.icon} size={15} /> : t.tone === "err" ? "✕" : t.tone === "ok" ? "✓" : "✦"}</span>{t.text}
           </div>
         ))}
       </div>

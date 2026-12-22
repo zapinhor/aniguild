@@ -1,4 +1,5 @@
 "use client";
+import { openChat } from "@/lib/chat";
 import { useState } from "react";
 import Link from "next/link";
 import { useGame, useNow } from "./Game";
@@ -78,6 +79,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
       </div>
       {!mine && (
         <div className="flex flex-wrap gap-2">
+          {v.status === "ativa" && <button data-abrir-chat className="btn btn-sm" onClick={() => openChat(v.id)}><Icon name="chat" size={15} />Abrir chat</button>}
           <button className="btn-ghost btn-sm" onClick={() => act("kv_friend_request", { p_target: v.id }, "Pedido de amizade enviado.").then(onAction)}>Pedir amizade</button>
           <button className="btn-ghost btn-sm" onClick={() => act("kv_treaty_propose", { p_target: v.id }, "Pacto de não agressão proposto.").then(onAction)}>Propor pacto</button>
           <button className="btn-ghost btn-sm text-red-300" onClick={() => act("kv_enemy_set", { p_target: v.id, p_on: true }, `${v.name} agora é inimiga. Você pode emboscar as missões dela.`).then(onAction)}>Marcar inimiga</button>

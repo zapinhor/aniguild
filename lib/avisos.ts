@@ -1,0 +1,41 @@
+"use client";
+import { sfx } from "./sfx";
+// Cada tipo de aviso tem o seu som, criado aqui (sem áudio do anime). O jogador ouve e desliga um por um no Perfil.
+export type Aviso = { nome: string; icon: string; quando: string; som: () => void };
+export const AVISOS: Record<string, Aviso> = {
+  chat: { nome: "Chat", icon: "chat", quando: "Mensagem de outra vila", som: sfx.avChat },
+  mercado: { nome: "Mercado", icon: "mercado", quando: "Compras, vendas, presentes e rotas", som: sfx.avMercado },
+  missao: { nome: "Missões", icon: "missoes", quando: "Equipe voltou de missão", som: sfx.avMissao },
+  expedicao: { nome: "Expedições", icon: "expedicao", quando: "Expedição voltou", som: sfx.avExpedicao },
+  exame: { nome: "Exames", icon: "scroll", quando: "Exame começou, fases e resultados", som: sfx.avExame },
+  povo: { nome: "Pedidos do povo", icon: "conselho", quando: "Pedido novo no Conselho e festas", som: sfx.avPovo },
+  guerra: { nome: "Guerra", icon: "guerra", quando: "Ataques, emboscadas e golpes", som: sfx.avGuerra },
+  morte: { nome: "Perdas", icon: "alert", quando: "Mortes e deserções", som: sfx.avMorte },
+  chegada: { nome: "Chegadas", icon: "traveler", quando: "Viajantes na entrada e novos moradores", som: sfx.avChegada },
+  familia: { nome: "Nascimentos", icon: "baby", quando: "Um bebê nasceu", som: sfx.birth },
+  casamento: { nome: "Casamentos", icon: "casamentos", quando: "Casamentos na vila", som: sfx.avCasamento },
+  obra: { nome: "Construções", icon: "construcoes", quando: "Obra concluída", som: sfx.avObra },
+  academia: { nome: "Academia", icon: "academia", quando: "Formaturas, treinos e trabalho", som: sfx.avAcademia },
+  hospital: { nome: "Hospital", icon: "hospital", quando: "Curas", som: sfx.avHospital },
+  kage: { nome: "Meu Kage", icon: "crown", quando: "Treinos e lutas do Kage", som: sfx.avKage },
+  diplomacia: { nome: "Diplomacia", icon: "diplomacia", quando: "Pactos, alianças e amizades", som: sfx.avDiplomacia },
+  besta: { nome: "Bestas com cauda", icon: "besta", quando: "Eventos das bestas", som: sfx.avBesta },
+  lendario: { nome: "Lendários", icon: "lendario", quando: "Um lendário apareceu ou chegou", som: sfx.avLendario },
+  pergaminho: { nome: "Pergaminhos", icon: "convocar", quando: "Pergaminhos e convites", som: sfx.scroll },
+};
+const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
+  morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
+  hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho" };
+export const avisoDe = (kind: string) => DO_REGISTRO[kind] ?? "povo";
+
+const KEY = "kv-avisos-off";
+export const desligados = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } };
+export const ligarAviso = (id: string, on: boolean) => localStorage.setItem(KEY, JSON.stringify([...desligados().filter((x) => x !== id), ...(on ? [] : [id])]));
+// vários avisos juntos: um som de cada tipo, um depois do outro, até 3
+let livre = 0;
+export function tocarAvisos(ids: string[]) {
+  const off = desligados();
+  [...new Set(ids)].filter((x) => AVISOS[x] && !off.includes(x)).slice(0, 3).forEach((x) => {
+    const t = Math.max(Date.now(), livre); livre = t + 900; setTimeout(AVISOS[x].som, t - Date.now());
+  });
+}

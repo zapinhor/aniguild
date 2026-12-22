@@ -10,6 +10,7 @@ import { KageClanStart, semCla } from "./KageClan";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
+import { ChatButton, ChatDock } from "./Chat";
 import { Tutorial, restartTutorial } from "./Tutorial";
 import { useRpc } from "./useRpc";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
@@ -111,7 +112,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="truncate font-bold leading-tight">{v.name}</div>
             <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <div className="ml-auto md:order-last md:ml-0"><ChatButton /></div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:ml-auto">
             <TopResources />
             <span title="População / capacidade das casas" className={`flex items-center gap-1 ${pop > cap ? "text-red-400" : "text-stone-300"}`}><Icon name="pop" size={15} />{pop}/{cap}</span>
             <span title="Prestígio da temporada" className="flex items-center gap-1 text-amber-200"><Icon name="lendario" size={14} />{v.prestige}</span>
@@ -147,6 +149,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto max-w-6xl p-3 md:p-6">{children}</main>
       <Tutorial />
       <KageClanStart />
+      <ChatDock />
 
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>
