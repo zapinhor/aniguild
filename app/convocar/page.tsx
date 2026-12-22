@@ -98,6 +98,7 @@ export default function Convocar() {
             <h2 className="font-bold">Como conseguir pergaminhos</h2>
             <p className="text-stone-400"><Icon name="missoes" size={15} className="mr-1 text-orange-400" />Missões concluídas: chance pequena nas fáceis, maior nas difíceis.</p>
             <p className="text-stone-400"><Icon name="expedicao" size={15} className="mr-1 text-orange-400" />Expedições bem-sucedidas: quanto mais longa, mais chance (as de 24h quase sempre trazem).</p>
+            <p className="text-stone-400"><Icon name="aprovacao" size={15} className="mr-1 text-orange-400" /><Link href="/kage/" className="underline">Meu Kage</Link>: 1 pergaminho na primeira vitória em cada um dos 10 lugares.</p>
             <p className="text-stone-400"><Icon name="codigo" size={15} className="mr-1 text-orange-400" /><Link href="/codigos/" className="underline">Códigos de resgate</Link> e <Link href="/convidar/" className="underline">convites de amigos</Link>.</p>
           </div>
         </div>
