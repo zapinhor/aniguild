@@ -2,24 +2,19 @@
 // Cena de luta vista de perto: serve para a arena (1×1), a Floresta da Morte (3×3) e as provas da vila.
 import { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "./ui";
+import { FX_COLOR, fxOf, type Fx as Kind } from "@/lib/jutsu";
 import type { Clan } from "@/lib/kv";
 
 export type Fighter = { id: number; name: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier?: number; age?: number | null; kekkei?: string | null; rank?: number; country?: string };
 export type Hit = [number, 1 | 2, number, number, number, string];   // segundo, quem ataca, dano, vida do lado 1, vida do lado 2, golpe
-export const FX_COLOR: Record<string, string> = { fogo: "#fb923c", raio: "#7dd3fc", agua: "#38bdf8", vento: "#a7f3d0", terra: "#a8713a", arma: "#e2e8f0", ilusao: "#c084fc", corpo: "#fde047" };
-export function fxOf(t: string) {
-  const s = t.toLowerCase();
-  if (/fogo|amaterasu|explos|bomba|lava|vapor/.test(s)) return "fogo";
-  if (/raio|chidori|raikiri|relâmpago|rasengan|bijuu dama|kirin/.test(s)) return "raio";
-  if (/água|gelo|tubarão|ácido|névoa/.test(s)) return "agua";
-  if (/vento|insetos|poeira/.test(s)) return "vento";
-  if (/pedra|terra|areia|madeira|barro|argila|osso/.test(s)) return "terra";
-  if (/shuriken|kunai|fios|espada|lâmina|agulha|marionete|foice|papel/.test(s)) return "arma";
-  if (/genjutsu|clones|sombra|mente|tsukuyomi|ilus|substitu/.test(s)) return "ilusao";
-  return "corpo";
+// os três dojutsus: Sharingan, Byakugan e Rinnegan
+export function Eye({ move, className }: { move: string; className?: string }) {
+  const m = move.toLowerCase(), t = /byakugan/.test(m) ? "b" : /rinnegan|tenseigan|limbo/.test(m) ? "r" : "s";
+  return <svg viewBox="-50 -30 100 60" className={className} style={{ filter: "drop-shadow(0 0 8px #ef4444)" }}><path d="M-48 0 Q0 -40 48 0 Q0 40 -48 0Z" fill={t === "r" ? "#c4b5fd" : "#f8fafc"} stroke="#0b0b0b" strokeWidth="3" />
+    {t === "b" ? <><circle r="19" fill="#e9e5ff" stroke="#a5a0c8" strokeWidth="2" /><path d="M-48 0 l-10 -7 M-46 4 l-12 5 M48 0 l10 -7 M46 4 l12 5" stroke="#94a3b8" strokeWidth="2.5" /></> : t === "r" ? <g fill="none" stroke="#4c1d95" strokeWidth="2">{[6, 11, 16, 21].map((r) => <circle key={r} r={r} />)}<circle r="3" fill="#1e1b4b" /></g>
+      : <g><circle r="20" fill="#dc2626" stroke="#0b0b0b" strokeWidth="2.5" /><circle r="12" fill="none" stroke="#7f1d1d" /><circle r="4.5" fill="#0b0b0b" /><g className="kv-tomoe">{[0, 120, 240].map((a) => <path key={a} transform={`rotate(${a}) translate(0 -12)`} d="M0 -4.5 A4.5 4.5 0 1 1 -4 2 Q-7 -2 -9 1 Q-7 -6 0 -4.5Z" fill="#0b0b0b" />)}</g></g>}</svg>;
 }
-
-function Fx({ kind }: { kind: string }) {
+function Fx({ kind, move }: { kind: Kind; move: string }) {
   const c = FX_COLOR[kind];
   return <svg viewBox="-50 -50 100 100" className="h-full w-full overflow-visible" style={{ filter: `drop-shadow(0 0 7px ${c})` }}>{
     kind === "fogo" ? <g><path d="M-46 0 Q-20 -30 18 -22 Q34 -14 38 0 Q34 14 18 22 Q-20 30 -46 0Z" fill="#ea580c" /><path d="M-26 0 Q-6 -18 18 -13 Q29 -7 30 0 Q28 8 18 13 Q-6 18 -26 0Z" fill="#fde047" /><circle cx="17" r="8" fill="#fffbeb" /></g>
@@ -28,6 +23,12 @@ function Fx({ kind }: { kind: string }) {
     : kind === "vento" ? <g fill="none" stroke={c} strokeWidth="5" strokeLinecap="round"><path d="M-30 -26 Q22 -34 36 0 Q22 34 -30 26" /><path d="M-40 -10 Q4 -18 16 0 Q4 18 -40 10" stroke="#fff" strokeWidth="3" /></g>
     : kind === "terra" ? <g fill={c} stroke="#44260f" strokeWidth="2">{[[-26, 10, 13], [-4, -12, 16], [18, 8, 19], [36, -16, 9], [-34, -14, 8]].map(([x, y, r], i) => <path key={i} d={`M${x - r} ${y} L${x - r * 0.4} ${y - r} L${x + r * 0.7} ${y - r * 0.7} L${x + r} ${y + r * 0.3} L${x} ${y + r}Z`} />)}</g>
     : kind === "arma" ? <g fill={c} stroke="#475569" strokeWidth="1.2">{[[-24, -16], [6, 0], [30, 17], [-34, 18]].map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}><path className="kv-shuri" d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3Z" /></g>)}</g>
+    : kind === "olho" ? <foreignObject x="-60" y="-40" width="120" height="80"><Eye move={move} className="h-full w-full" /></foreignObject>
+    : kind === "rasengan" ? <g><circle r="34" fill="#1d4ed8" opacity=".35" /><circle r="26" fill="#60a5fa" /><circle r="13" fill="#eff6ff" /><g className="kv-tomoe" fill="none" stroke="#eff6ff" strokeWidth="3">{[0, 60, 120].map((a) => <ellipse key={a} rx="30" ry="11" transform={`rotate(${a})`} />)}</g></g>
+    : kind === "madeira" ? <g fill="none" stroke="#7c4a1e" strokeLinecap="round"><path d="M-48 14 Q-20 -20 6 4 T44 -12" strokeWidth="11" /><path d="M-46 24 Q-10 4 14 18 T46 14" strokeWidth="7" /><path d="M6 4 l6 -22 M28 -4 l12 -18" strokeWidth="4" /><g fill="#65a30d" stroke="none"><circle cx="12" cy="-20" r="8" /><circle cx="41" cy="-24" r="8" /><circle cx="46" cy="12" r="6" /></g></g>
+    : kind === "areia" ? <g fill={c}>{Array.from({ length: 26 }, (_, i) => <circle key={i} cx={-44 + ((i * 37) % 90)} cy={-24 + ((i * 23) % 50)} r={3 + (i % 4) * 2.2} opacity={0.6 + (i % 3) * 0.2} />)}<path d="M-30 20 Q0 -34 34 -8 Q44 8 20 22Z" opacity=".85" /></g>
+    : kind === "insetos" ? <g fill="#171717" stroke="#525252">{Array.from({ length: 24 }, (_, i) => <ellipse key={i} className="kv-bob" style={{ animationDelay: `${-i * 0.11}s` }} cx={-44 + ((i * 41) % 90)} cy={-28 + ((i * 29) % 58)} rx="5" ry="3" />)}</g>
+    : kind === "sombra" ? <g fill="#0b1020" stroke={c} strokeWidth="2"><path d="M-48 26 Q-20 14 -8 18 Q4 -20 14 14 Q26 -34 34 10 Q46 -8 46 26Z" /></g>
     : kind === "ilusao" ? <g fill="none" stroke={c} strokeWidth="4"><circle r="38" opacity=".5" /><circle r="26" opacity=".75" /><circle r="14" /><path d="M0 -14 Q9 -6 0 0 Q-9 6 0 14 M-38 0 Q-18 -14 0 0 T38 0" /></g>
     : <path d="M0 -46 L9 -17 L36 -32 L20 -6 L48 2 L19 11 L32 38 L6 21 L-6 47 L-12 20 L-39 31 L-22 7 L-48 -4 L-19 -11 L-30 -38 L-7 -20Z" fill={c} stroke="#ea580c" strokeWidth="3" />}</svg>;
 }
@@ -81,7 +82,7 @@ function Backdrop({ place }: { place: "arena" | "mata" | "patio" }) {
 export function FightScene({ a, b, h, t, win, end, clanOf, place, onPick, colors = ["#c2410c", "#1d4ed8"], beast, quiet }: {
   a: Fighter[]; b: Fighter[]; h: Hit[]; t: number; win: 1 | 2 | 0 | null; end: number; clanOf: (id: number | null) => Clan | null; place: "arena" | "mata" | "patio"; onPick?: (f: Fighter) => void; colors?: [string, string]; beast?: string; quiet?: string;
 }) {
-  const hits = h.filter((x) => x[0] <= t), last = hits[hits.length - 1], over = win !== null && t >= end, age = last ? t - last[0] : 99, hot = !over && last && age < 2.4 ? last : null, fx = hot ? fxOf(hot[5]) : "";
+  const hits = h.filter((x) => x[0] <= t), last = hits[hits.length - 1], over = win !== null && t >= end, age = last ? t - last[0] : 99, hot = !over && last && age < 2.4 ? last : null, fx = hot ? fxOf(hot[5]) : "corpo", still = fx === "ilusao" || fx === "corpo" || fx === "olho" || fx === "sombra" || fx === "madeira";
   const team = (list: Fighter[], i: 0 | 1) => {
     const atk = hot && hot[1] === i + 1, hit = hot && hot[1] !== i + 1, who = last ? Math.round(last[0]) % list.length : 0, size = list.length > 1 ? 13 : 19;
     if (!list.length && beast) return <div className={`text-center ${hit ? "kv-shake" : atk ? "kv-dash-l" : "kv-bob"}`}><svg viewBox="0 0 200 130" className="w-[clamp(110px,30cqw,250px)]"><path d="M20 120 Q4 60 50 44 L44 14 L72 34 Q100 22 128 34 L156 14 L150 44 Q196 60 180 120Z" fill="#3b2a1a" stroke="#120d08" strokeWidth="3" /><path d="M62 62 l22 7 -20 8z M138 62 l-22 7 20 8z" fill="#fde047" /><path d="M60 92 Q100 112 140 92 L134 110 H66Z" fill="#450a0a" /><path d="M68 95 l5 10 6-8 M88 99 l5 9 6-8 M108 99 l5 9 6-8 M124 96 l5 9 5-10" fill="#fff" /></svg><div className="text-[11px] font-bold text-stone-200">{beast}</div></div>;
@@ -90,14 +91,14 @@ export function FightScene({ a, b, h, t, win, end, clanOf, place, onPick, colors
   const hp = over && win ? [win === 1 ? last?.[3] ?? 100 : 0, win === 2 ? last?.[4] ?? 100 : 0] : last ? [last[3], last[4]] : [100, 100];
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-stone-700 sm:aspect-[16/8.4]" style={{ containerType: "inline-size" }}>
-      <div className={`absolute inset-0 ${hot && (fx === "terra" || fx === "fogo" || hot[2] > 28) ? "kv-quake" : ""}`}><Backdrop place={place} /></div>
+      <div className={`absolute inset-0 ${hot && (fx === "terra" || fx === "fogo" || fx === "rasengan" || hot[2] > 28) ? "kv-quake" : ""}`}><Backdrop place={place} /></div>
       {hot && <div key={`f${hot[0]}`} className="kv-flashbg pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at ${hot[1] === 1 ? 74 : 26}% 65%, ${FX_COLOR[fx]}77, transparent 55%)` }} />}
       {quiet ? <p key={quiet} className="kv-pop absolute inset-x-[6%] top-[7%] mx-auto w-fit rounded-lg bg-black/70 px-3 py-1.5 text-center text-xs text-stone-100 sm:text-sm">{quiet}</p> : <div className="absolute inset-x-[4%] top-[4%] flex items-start gap-3">{[0, 1].map((i) => <div key={i} className={`flex-1 ${i ? "text-right" : ""}`}><div className={`h-3 overflow-hidden rounded-full border border-black/60 bg-stone-900/90 ${i ? "flex justify-end" : ""}`}><div className="h-full transition-all duration-500" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></div><div className="mt-0.5 text-[11px] font-bold tabular-nums text-white [text-shadow:0_1px_3px_#000]">{Math.round(hp[i])}</div></div>)}</div>}
       <div className={`absolute inset-x-[7%] bottom-[7%] flex items-end ${quiet ? "kv-stroll justify-center" : "justify-between"}`}>{team(a, 0)}{team(b, 1)}</div>
       {hot && <>
-        <div key={hot[0]} className={`pointer-events-none absolute top-[48%] h-[26%] w-[20%] ${fx === "ilusao" || fx === "corpo" ? "kv-burst" : hot[1] === 1 ? "kv-shot-r" : "kv-shot-l"}`} style={fx === "ilusao" || fx === "corpo" ? { left: hot[1] === 1 ? "68%" : "12%" } : undefined}><Fx kind={fx} /></div>
+        <div key={hot[0]} className={`pointer-events-none absolute top-[48%] h-[26%] w-[20%] ${still ? "kv-burst" : hot[1] === 1 ? "kv-shot-r" : "kv-shot-l"}`} style={still ? { left: hot[1] === 1 ? "68%" : "12%" } : undefined}><Fx kind={fx} move={hot[5]} /></div>
         <b key={`d${hot[0]}`} className="kv-float absolute text-2xl text-red-400 [text-shadow:0_2px_4px_#000] sm:text-3xl" style={{ left: hot[1] === 1 ? "76%" : "18%", top: "36%" }}>−{hot[2]}</b>
-        <div key={`n${hot[0]}`} className="kv-move absolute inset-x-0 top-[20%] text-center"><span className="font-ninja inline-block border-y px-5 py-0.5 text-sm text-white sm:text-xl" style={{ background: `linear-gradient(90deg, transparent, ${FX_COLOR[fx]}aa, #000c, ${FX_COLOR[fx]}aa, transparent)`, borderColor: FX_COLOR[fx] }}>{hot[5]}!</span></div>
+        <div key={`n${hot[0]}`} className="kv-move absolute inset-x-0 top-[20%] text-center"><span className="font-ninja inline-block border-y px-5 py-0.5 text-sm text-white sm:text-xl" style={{ background: `linear-gradient(90deg, transparent, ${FX_COLOR[fx]}aa, #000c, ${FX_COLOR[fx]}aa, transparent)`, borderColor: FX_COLOR[fx] }}>{hot[5]}!</span>{fx === "olho" && <Eye move={hot[5]} className="mx-auto mt-1 w-[clamp(70px,16cqw,130px)]" />}</div>
       </>}
     </div>
   );

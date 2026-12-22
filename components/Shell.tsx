@@ -27,6 +27,7 @@ const NAV = [
   { href: "/convocar/", label: "Convocar", icon: "convocar", group: "Vila" },
   { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },
   { href: "/expedicoes/", label: "Expedições", icon: "expedicao", group: "Mundo" },
+  { href: "/sabios/", label: "Treino sábio", icon: "sabio", group: "Mundo" },
   { href: "/ao-vivo/", label: "Ao vivo", icon: "aovivo", group: "Mundo" },
   { href: "/mercado/", label: "Mercado", icon: "mercado", group: "Mundo" },
   { href: "/diplomacia/", label: "Diplomacia", icon: "diplomacia", group: "Conflito" },

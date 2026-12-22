@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FightScene, type Fighter, type Hit } from "./Fight";
+import { JutsuList } from "./Jutsus";
 import { useCues, type Cue } from "@/lib/useCues";
 import { sfx, sfxMove } from "@/lib/sfx";
 import { Icon } from "./Icon";
@@ -11,7 +12,7 @@ import { COUNTRY_NAME, KAGE_TITLES, type Clan, type Resident } from "@/lib/kv";
 
 export type ExamNinja = { id: number; resident_id: number | null; village_id: string | null; team_key: number; team: string; name: string; vname: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number; power: number | null; kekkei: string | null; traits: string[] | null; age: number | null;
-  p1: number; p2: number; p3: number; p4: number; total: number; place: number | null; out_phase: number | null; fate: "morto" | "ferido" | null; note: string | null; promoted: boolean; late?: boolean };
+  p1: number; p2: number; p3: number; p4: number; total: number; place: number | null; out_phase: number | null; fate: "morto" | "ferido" | null; note: string | null; promoted: boolean; late?: boolean; moves?: string[] | null };
 export type ExamLog = { p: number; t: string; at?: string; v?: string; r?: string; k?: string | null; n?: number; d?: number };
 export type Duel = { i: number; p: number; r: string; a: number; b: number; s: string; e: string; w?: number; f?: string | null; h: [number, 1 | 2, number, number, number, string][] };
 export type ForestTeam = { k: number; x: number; y: number; s: string; e: string; vs: number | null; won?: boolean; tower?: string | null };
@@ -48,6 +49,7 @@ export function ExamNinjaCard({ x, n, clan, onClose, onDuel }: { x: Exam; n: Exa
           </div>
           <div className="rounded-xl bg-stone-900 px-3 py-2 text-center"><div className="text-2xl font-black tabular-nums text-orange-300">{n.power ?? "—"}</div><div className="text-[10px] text-stone-500">poder</div></div>
         </div>
+        {!!n.moves?.length && <JutsuList list={n.moves.map((m) => ({ n: m }))} />}
         <div className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/60 p-2.5 text-sm">
           {p ? <>
             {p.avatar ? <img src={p.avatar} alt="" className="h-11 w-11 shrink-0 rounded-lg border-2 border-orange-600 object-cover object-top" /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-orange-600 text-stone-500"><Icon name="perfil" size={20} /></span>}
@@ -180,11 +182,13 @@ function ExamPaper({ x, n, clan, clock, onClose, open }: LiveProps & { n: ExamNi
 // ───────── 2ª fase: Área 44 ─────────
 const rnd = (n: number) => { const z = Math.sin(n * 127.1 + 11.7) * 43758.5453; return z - Math.floor(z); };
 const WOOD = Array.from({ length: 210 }, (_, i) => { const a = rnd(i) * 6.283, r = Math.sqrt(rnd(i + 500)) * 1.04; return [500 + Math.cos(a) * 478 * r, 352 + Math.sin(a) * 232 * r, i % 4]; }).sort((a, b) => a[1] - b[1]);
-const MOVES = ["Chuva de shurikens", "Armadilha de fios", "Kunai com papel-bomba", "Bola de Fogo", "Clones das Sombras", "Lâmina de Vento", "Genjutsu", "Ataque pelas costas", "Punho de Pedra", "Chute giratório", "Dragão de Água", "Substituição e contra-ataque"];
+const SIMPLE = ["Chuva de shurikens", "Armadilha de fios", "Kunai com papel-bomba", "Ataque pelas costas", "Chute giratório", "Substituição e contra-ataque"], BEASTS = ["Garras ferozes", "Investida do urso gigante", "Bote da serpente", "Rugido que derruba galhos"];
 // golpes do combate na mata: iguais para todo mundo que assiste; o resultado só aparece quando o servidor revela
-export function forestHits(t: ForestTeam, secs: number, n: number): Hit[] {
+export function forestHits(t: ForestTeam, secs: number, n: number, A: ExamNinja[] = [], B: ExamNinja[] = []): Hit[] {
   const k = Math.min(t.k, t.vs ?? 99) * 31 + (t.vs ?? 7), out: Hit[] = []; let a = 100, b = 100;
-  for (let i = 0; i < n; i++) { const side = rnd(k + i * 3) < 0.5 ? 1 : 2, d = Math.max(2, Math.round((130 / n) * (0.6 + rnd(k + i * 7) * 0.8))); if (side === 1) b = Math.max(14, b - d); else a = Math.max(14, a - d); out.push([Math.round(((i + 0.6) / n) * secs * 10) / 10, side, d, a, b, MOVES[Math.floor(rnd(k + i * 11) * MOVES.length)]]); }
+  for (let i = 0; i < n; i++) { const side = rnd(k + i * 3) < 0.5 ? 1 : 2, d = Math.max(2, Math.round((130 / n) * (0.6 + rnd(k + i * 7) * 0.8))); if (side === 1) b = Math.max(14, b - d); else a = Math.max(14, a - d); 
+    const at = Math.round(((i + 0.6) / n) * secs * 10) / 10, team = side === 1 ? A : B, mv = team[Math.round(at) % Math.max(1, team.length)]?.moves ?? [], own = mv.length && rnd(k + i * 13) < 0.7;
+    out.push([at, side, d, a, b, team.length ? (own ? mv[Math.floor(rnd(k + i * 11) * mv.length)] : SIMPLE[Math.floor(rnd(k + i * 11) * SIMPLE.length)]) : BEASTS[Math.floor(rnd(k + i * 11) * BEASTS.length)]]); }
   return out;
 }
 const membersOf = (x: Exam, k: number) => x.ninjas.filter((n) => n.team_key === k && (n.out_phase === null || n.out_phase >= 2));
@@ -192,7 +196,7 @@ const WALKS = ["pula de galho em galho, sem fazer barulho.", "encontra pegadas f
 export function ForestInside({ x, t, clan, clock, open, onClose }: LiveProps & { t: ForestTeam; onClose: () => void }) {
   const foe = t.vs !== null ? x.forest.find((f) => f.k === t.vs) ?? null : null, flip = !!foe && t.k > foe.k, A = membersOf(x, flip ? foe!.k : t.k), B = foe ? membersOf(x, flip ? t.k : foe.k) : [], s = ms(t.s), e = ms(t.e);
   const past = t.won !== undefined && clock > e + 6000, [from, setFrom] = useState(past ? clock : 0), len = 24;
-  const rt = from ? (clock - from) / 1000 : 0, replay = from > 0, secs = replay ? len : (e - s) / 1000, h = useMemo(() => forestHits(t, secs, replay ? 9 : Math.max(8, Math.min(60, Math.round(secs / 7)))), [t.k, t.vs, secs, replay]); // eslint-disable-line
+  const rt = from ? (clock - from) / 1000 : 0, replay = from > 0, secs = replay ? len : (e - s) / 1000, h = useMemo(() => forestHits(t, secs, replay ? 9 : Math.max(8, Math.min(60, Math.round(secs / 7))), A, B), [t.k, t.vs, secs, replay]); // eslint-disable-line
   const now = replay ? rt : (clock - s) / 1000, fighting = replay || (clock >= s && (clock < e + 6000 || t.won === undefined));
   const firstWon = flip ? foe!.won : t.won, win: 0 | 1 | 2 | null = t.won === undefined ? null : foe ? (firstWon ? 1 : 2) : t.won ? 1 : 2;
   const me = membersOf(x, t.k), who = me[Math.floor(clock / 9000) % Math.max(1, me.length)], hot = h.filter((z) => z[0] <= now).pop();

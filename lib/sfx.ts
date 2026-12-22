@@ -1,5 +1,6 @@
 "use client";
 // Sons curtos sintetizados com Web Audio (sem arquivos). A escolha de mudo fica salva no navegador.
+import { fxOf, jpOf } from "./jutsu";
 let ctx: AudioContext | null = null;
 const KEY = "kv-mute";
 const listeners = new Set<() => void>();
@@ -16,6 +17,19 @@ function tone(freq: number, dur: number, type: OscillatorType = "sine", delay = 
     const o = ctx.createOscillator(); const g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch { /* som nunca quebra o jogo */ }
+}
+
+// Tom que desliza de uma nota à outra (com vibrato opcional): energia girando, olho ativando, sucção
+function sweep(from: number, to: number, dur: number, type: OscillatorType = "sine", delay = 0, vol = 0.12, vib = 0) {
+  if (typeof window === "undefined" || isMuted()) return;
+  try {
+    if (!ctx) ctx = new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib; lg.gain.value = from * 0.12; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch { /* som nunca quebra o jogo */ }
 }
@@ -66,16 +80,49 @@ export const sfx = {
   pencil: () => [0, 0.09, 0.2, 0.27].forEach((d) => noise(0.05, d, 0.06, 7000, 5000)),
   gasp: () => { tone(740, 0.1, "square", 0, 0.05); tone(988, 0.25, "square", 0.1, 0.05); },
   death: () => [330, 294, 247, 196].forEach((f, i) => tone(f, 0.5, "sine", i * 0.22, 0.12)),
+  // jutsus: sons próprios, criados aqui (sem áudio do anime)
+  seals: () => [0, 0.07, 0.14, 0.21].forEach((d, i) => { noise(0.04, d, 0.2, 5200, 1800); tone(900 + i * 130, 0.03, "square", d, 0.03); }),
+  chidori: () => { for (let i = 0; i < 26; i++) tone(3200 + Math.random() * 3600, 0.035, i % 2 ? "square" : "sawtooth", i * 0.032 + Math.random() * 0.01, 0.035); noise(0.85, 0, 0.1, 9000, 5000); sweep(180, 90, 0.8, "sawtooth", 0, 0.05, 38); noise(0.4, 0.82, 0.3, 5000, 200); },
+  rasengan: () => { sweep(220, 1250, 0.75, "sine", 0, 0.12, 17); sweep(330, 1900, 0.75, "triangle", 0, 0.05, 23); noise(0.8, 0, 0.12, 1200, 6200); noise(0.5, 0.76, 0.34, 2600, 80); tone(62, 0.5, "sine", 0.76, 0.32); },
+  dojutsu: () => { tone(98, 0.9, "sine", 0, 0.2); sweep(1900, 480, 0.35, "triangle", 0, 0.1); [1480, 1760, 2217].forEach((f, i) => tone(f, 0.5, "sine", 0.24 + i * 0.09, 0.07)); sweep(140, 70, 0.8, "sawtooth", 0.3, 0.05, 7); },
+  kamui: () => { sweep(1600, 90, 0.7, "sine", 0, 0.14, 26); sweep(800, 45, 0.8, "triangle", 0, 0.12, 19); noise(0.7, 0, 0.14, 5000, 200); },
+  blackfire: () => { sweep(90, 48, 1.1, "sawtooth", 0, 0.12, 5); noise(1.1, 0.1, 0.24, 500, 1500); tone(1865, 0.6, "sine", 0, 0.05); },
+  sand: () => { for (let i = 0; i < 7; i++) noise(0.16, i * 0.09, 0.14, 7000 - i * 600, 2200); noise(0.3, 0.68, 0.32, 900, 90); },
+  shadow: () => { sweep(260, 82, 0.8, "sine", 0, 0.16, 4); sweep(262, 80, 0.8, "triangle", 0.04, 0.08, 4); tone(1240, 0.3, "sine", 0.62, 0.05); },
+  wood: () => { [180, 140, 210, 120].forEach((f, i) => { tone(f, 0.09, "square", i * 0.11, 0.07); noise(0.09, i * 0.11, 0.16, 1500, 300); }); noise(0.4, 0.45, 0.24, 700, 90); },
+  bugs: () => { sweep(190, 260, 0.8, "sawtooth", 0, 0.05, 48); sweep(233, 210, 0.8, "sawtooth", 0.05, 0.04, 61); noise(0.7, 0, 0.05, 6000, 4000); },
+  clone: () => { sfx.seals(); [0.3, 0.38, 0.47].forEach((d) => { noise(0.32, d, 0.22, 2600, 240); tone(150, 0.16, "sine", d, 0.12); }); },
+  swap: () => { noise(0.35, 0, 0.26, 2400, 250); tone(420, 0.05, "square", 0.16, 0.1); tone(310, 0.07, "square", 0.24, 0.1); },
+  summon: () => { sfx.seals(); noise(0.8, 0.32, 0.36, 2200, 120); tone(65, 0.8, "sine", 0.32, 0.34); sweep(110, 60, 0.7, "sawtooth", 0.5, 0.1, 9); },
+  heal: () => [880, 1109, 1319, 1760].forEach((f, i) => tone(f, 0.6, "sine", i * 0.1, 0.06)),
+  sage: () => { tone(147, 1.4, "sine", 0, 0.2); tone(220, 1.2, "sine", 0.1, 0.12); [587, 740, 880].forEach((f, i) => tone(f, 0.7, "triangle", 0.3 + i * 0.14, 0.07)); sweep(200, 420, 0.9, "sine", 0.2, 0.06, 6); },
+  combo: () => [0, 0.09, 0.17, 0.24, 0.3, 0.42].forEach((d, i) => { noise(0.08, d, 0.24, 3200, 500); tone(130 + i * 18, 0.09, "square", d, 0.09); }),
+  puppet: () => [0, 0.06, 0.13, 0.17, 0.26, 0.3].forEach((d, i) => tone(520 + (i % 3) * 170, 0.03, "square", d, 0.08)),
 };
+// o nome do jutsu gritado em japonês, na voz do próprio aparelho (quando ele tem uma voz japonesa)
+let voice: SpeechSynthesisVoice | null | undefined;
+export function shout(t: string) {
+  if (typeof window === "undefined" || isMuted() || !("speechSynthesis" in window)) return;
+  const jp = jpOf(t); if (!jp) return;
+  try {
+    const sp = window.speechSynthesis; if (sp.speaking) return;
+    if (!voice) voice = sp.getVoices().find((v) => v.lang.toLowerCase().startsWith("ja")) ?? null;
+    if (!voice) return;
+    const u = new SpeechSynthesisUtterance(jp + "！"); u.voice = voice; u.lang = "ja-JP"; u.rate = 1.2; u.pitch = 0.85 + (t.length % 5) * 0.12; u.volume = 0.8; sp.speak(u);
+  } catch { /* voz é só enfeite */ }
+}
 // o som de cada golpe sai do nome dele
 export function sfxMove(t: string) {
-  const s = t.toLowerCase();
-  if (/fogo|amaterasu|explos|bomba|katon/.test(s)) return sfx.fire();
-  if (/raio|chidori|raikiri|relâmpago|rasengan|bijuu dama/.test(s)) return sfx.bolt();
-  if (/água|dragão|suiton|gelo/.test(s)) return sfx.water();
-  if (/vento|areia|futon|insetos/.test(s)) return sfx.wind();
-  if (/genjutsu|clones|sombra|mente|tsukuyomi|ilus/.test(s)) return sfx.illusion();
-  if (/shuriken|kunai|fios|espada|lâmina|leque|agulha/.test(s)) return sfx.kunai();
-  if (/pedra|terra|punho|soco|esmag|pata/.test(s)) return sfx.heavy();
-  return sfx.hit();
+  const s = t.toLowerCase(); shout(t);
+  if (/amaterasu/.test(s)) return sfx.blackfire();
+  if (/kamui|troca de dimensão|limbo/.test(s)) return sfx.kamui();
+  if (/chidori|raikiri|kirin/.test(s)) return sfx.chidori();
+  if (/clone/.test(s)) return sfx.clone();
+  if (/substitu/.test(s)) return sfx.swap();
+  if (/invoca|edo tensei|rashomon/.test(s)) return sfx.summon();
+  if (/palma mística|cura|força de cem/.test(s)) return sfx.heal();
+  if (/modo sábio/.test(s)) return sfx.sage();
+  if (/marionete/.test(s)) return sfx.puppet();
+  if (/rajada de socos|palmas|punhos? suave|lótus|múltiplos/.test(s)) return sfx.combo();
+  return ({ fogo: sfx.fire, raio: sfx.bolt, agua: sfx.water, vento: sfx.wind, terra: sfx.heavy, arma: sfx.kunai, ilusao: sfx.illusion, corpo: /soco|esmag|impacto|golpe/.test(s) ? sfx.heavy : sfx.hit, olho: sfx.dojutsu, madeira: sfx.wood, areia: sfx.sand, rasengan: sfx.rasengan, insetos: sfx.bugs, sombra: sfx.shadow })[fxOf(t)]();
 }

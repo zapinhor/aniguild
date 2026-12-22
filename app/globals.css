@@ -133,3 +133,5 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @keyframes kv-write { 0%,100% { transform: translate(0,0) rotate(8deg) } 25% { transform: translate(5px,-1px) rotate(-4deg) } 50% { transform: translate(10px,1px) rotate(9deg) } 75% { transform: translate(4px,2px) rotate(-3deg) } }
 .kv-write { animation: kv-write .6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .kv-stroll, .kv-write { animation: none !important; } }
+.kv-tomoe { animation: kv-spin 1.1s linear infinite; transform-origin: 0 0; }
+@media (prefers-reduced-motion: reduce) { .kv-tomoe { animation: none !important; } }

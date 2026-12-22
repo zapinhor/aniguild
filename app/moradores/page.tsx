@@ -5,9 +5,11 @@ import { rpc } from "@/lib/supabase";
 import { Attrs, Avatar, ClanTag, Modal, ResidentRow, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
+import { FamilyTree } from "@/components/FamilyTree";
+import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtNow, thoughtsOf } from "@/lib/mood";
-import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Clan, type Resident } from "@/lib/kv";
+import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
 
 const FILTERS = [
   { k: "todos", label: "Todos" }, { k: "desocupados", label: "Desocupados" }, { k: "ninjas", label: "Ninjas" }, { k: "anime", label: "Do anime" },
@@ -57,16 +59,16 @@ export default function Moradores() {
   );
 }
 
-type Rel = { id: number; name: string; status: string; clan_id: number | null; age?: number };
-type Full = Resident & { father: Rel | null; mother: Rel | null; spouse: Rel | null; grandparents: Rel[]; siblings: Rel[]; kids: Rel[] };
+type Full = Resident & { kit?: Kit };
 
 function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpen: (id: number) => void }) {
   const { state, act } = useGame();
   const now = useNow();
   const [full, setFull] = useState<Full | null>(null);
+  const [tab, setTab] = useState<"ficha" | "familia">("ficha");
   const s = state!;
   const live = s.residents.find((r) => r.id === id);
-  useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => {}); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage]);
+  useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage]);
   const r = live ?? full;
   const clan = (cid: number | null) => s.clans.find((c) => c.id === cid) ?? null;
   if (!r) return <Modal open onClose={onClose} title="…"><p className="text-stone-500">Carregando…</p></Modal>;
@@ -82,7 +84,9 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
   async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? (r!.rank < 0 ? `${r!.name} entrou na academia ninja.` : `${r!.name} agora é ninja.`) : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
 
   return (
-    <Modal open onClose={onClose} title={r.name}>
+    <Modal open wide={tab === "familia"} onClose={onClose} title={r.name}>
+      <div className="mb-3 flex gap-1.5">{([["ficha", "Ficha e jutsus"], ["familia", "Árvore da família"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}</div>
+      {tab === "familia" ? <FamilyTree id={id} clan={clan} onOpen={onOpen} /> : <>
       <div className="flex items-start gap-3">
         <Avatar r={r} clan={c} size={56} />
         <div className="min-w-0 flex-1 space-y-1">
@@ -106,6 +110,9 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
       )}
 
       <div className="mt-4"><Attrs r={r as Resident} /></div>
+      {full?.kit && r.role === "ninja" && <div className="mt-3 space-y-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2.5">
+        <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-stone-400">Natureza do chakra</span><Elements list={full.kit.elements} /></div>
+        <JutsuList list={full.kit.jutsus} /><p className="text-[10px] text-stone-500">★ {r.char_id ? "jutsus próprios do anime" : "jutsu do clã ou conquistado"}. São os golpes usados nas lutas ao vivo; toque para ouvir.{!r.char_id && r.rank < 2 && r.rank >= 0 ? " Novos jutsus vêm com a patente." : ""}</p></div>}
       {live && adult && <div className="mt-2 grid grid-cols-2 gap-3 rounded-lg bg-stone-900 p-2">
         {([["Ensino", live.teach, "#38bdf8", "Forma genins melhores como professor e evolui a equipe como líder. Vem de INT, CAR, talento e prática."], ["Reputação", live.rep, "#f472b6", "Sobe com missões cumpridas e alunos promovidos; cai com falhas e mortes na equipe."]] as const).map(([l, x, c, d]) => (
           <div key={l} title={d}><div className="flex justify-between text-[11px] text-stone-400"><span>{l}</span><b className="text-stone-200">{x}</b></div><Bar value={x} color={c} /><p className="mt-1 text-[10px] leading-snug text-stone-500">{d}</p></div>))}
@@ -123,7 +130,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           <div className="text-sm font-semibold">Papel na vila</div>
           {r.role === "ninja" && (
             <div className="text-sm text-stone-300">
-              {r.is_kage ? "Kage" : rankName(r.rank)}{r.anbu ? " · caçador ANBU" : ""}{r.rank >= 0 ? ` · ${r.xp} XP` : ""}{team ? ` · ${team.leader_id === id ? "lidera" : "faz parte de"} ${team.name}` : ""}
+              {r.is_kage ? "Kage" : rankName(r.rank)}{r.anbu ? " · caçador ANBU" : ""}{r.sage ? ` · sábio ${r.sage === 2 ? "perfeito" : "imperfeito"}` : ""}{r.rank >= 0 ? ` · ${r.xp} XP` : ""}{team ? ` · ${team.leader_id === id ? "lidera" : "faz parte de"} ${team.name}` : ""}
               {xpNext && <div className="mt-1"><Bar value={r.xp} max={xpNext} color="#dc2626" /><div className="text-[10px] text-stone-500">{Math.max(0, xpNext - r.xp)} XP para {rankName(r.rank + 1)} (missões)</div></div>}
               {r.rank === 0 && <div className="text-[10px] text-stone-500">Genin só vira Chunin passando no Exame Chunin (aba Exame).</div>}
               {r.rank === 1 && !r.is_kage && <div className="text-[10px] text-stone-500">Chunin vira jounin na <Link href="/jounin/" className="underline">Prova Jounin</Link> da vila, uma vez por semana.</div>}
@@ -172,41 +179,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
             : <button className="btn-ghost btn-sm" onClick={() => setJob("ninja", null)}><Icon name="academia" size={15} />Matricular na academia ninja</button>}
         </div>
       )}
-
-      <div className="mt-4 border-t border-stone-800 pt-3">
-        <div className="mb-2 text-sm font-semibold">Árvore da família</div>
-        {!full ? <p className="text-xs text-stone-500">Carregando…</p> : (
-          <div className="space-y-2 text-sm">
-            <Gen label="Avós" people={full.grandparents} clan={clan} onOpen={onOpen} />
-            <Gen label="Pais" people={[full.father, full.mother].filter(Boolean) as Rel[]} clan={clan} onOpen={onOpen} />
-            <Gen label="Irmãos" people={full.siblings} clan={clan} onOpen={onOpen} />
-            <Gen label="Cônjuge" people={full.spouse ? [full.spouse] : []} clan={clan} onOpen={onOpen} />
-            <Gen label="Filhos" people={full.kids} clan={clan} onOpen={onOpen} />
-          </div>
-        )}
-      </div>
+      </>}
     </Modal>
-  );
-}
-
-function Gen({ label, people, clan, onOpen }: { label: string; people: Rel[]; clan: (id: number | null) => Clan | null; onOpen: (id: number) => void }) {
-  const { state } = useGame();
-  if (!people.length) return null;
-  return (
-    <div className="flex gap-2">
-      <span className="w-16 shrink-0 pt-1 text-[11px] text-stone-500">{label}</span>
-      <div className="flex flex-wrap gap-1.5">
-        {people.map((p) => {
-          const c = clan(p.clan_id); const here = state!.residents.some((x) => x.id === p.id); const gone = p.status !== "morador" || !here;
-          return (
-            <button key={p.id} onClick={() => !gone && onOpen(p.id)} disabled={gone}
-              className={`rounded-lg border px-2 py-1 text-xs ${gone ? "border-stone-800 text-stone-500 line-through decoration-stone-600" : "border-stone-700 hover:bg-stone-800"}`}
-              style={c && !gone ? { borderColor: c.color + "88" } : {}}>
-              {p.name}{p.age !== undefined ? ` · ${p.age}a` : ""}{p.status === "desertor" ? " (desertou)" : p.status === "morto" ? " †" : !here ? " (vila antiga)" : ""}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
