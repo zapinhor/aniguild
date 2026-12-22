@@ -49,4 +49,33 @@ export const sfx = {
   birth: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.25, "sine", i * 0.09)),
   bell: () => { tone(880, 0.6, "sine"); tone(1320, 0.5, "sine", 0.02, 0.08); },
   drum: () => { tone(110, 0.2, "sine", 0, 0.3); tone(90, 0.25, "sine", 0.15, 0.3); },
+  // lutas ao vivo
+  hit: () => { noise(0.12, 0, 0.28, 3200, 400); tone(160, 0.14, "square", 0, 0.1); },
+  heavy: () => { noise(0.35, 0, 0.34, 1600, 90); tone(70, 0.4, "sine", 0, 0.34); },
+  kunai: () => { tone(2600, 0.06, "square", 0, 0.05); tone(3400, 0.16, "triangle", 0.03, 0.08); },
+  fire: () => { noise(0.6, 0, 0.24, 900, 2600); tone(110, 0.35, "sawtooth", 0.05, 0.05); },
+  bolt: () => { [1800, 900, 2400, 700, 2000].forEach((f, i) => tone(f, 0.05, "sawtooth", i * 0.035, 0.06)); noise(0.2, 0.05, 0.12, 6000, 2000); },
+  water: () => { noise(0.5, 0, 0.2, 700, 1800); tone(320, 0.3, "sine", 0, 0.08); tone(210, 0.3, "sine", 0.12, 0.08); },
+  wind: () => noise(0.55, 0, 0.18, 5200, 1200),
+  illusion: () => [523, 494, 466, 440].forEach((f, i) => tone(f, 0.4, "sine", i * 0.09, 0.06)),
+  roar: () => { noise(1.1, 0, 0.4, 700, 60); tone(82, 0.9, "sawtooth", 0, 0.14); tone(61, 1.1, "sawtooth", 0.1, 0.14); },
+  gong: () => { tone(196, 1.6, "sine", 0, 0.26); tone(293, 1.2, "sine", 0.01, 0.1); tone(523, 0.7, "triangle", 0.01, 0.05); },
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", i * 0.11, 0.14)),
+  leaves: () => noise(0.35, 0, 0.09, 6500, 2500),
+  owl: () => { tone(392, 0.25, "sine", 0, 0.06); tone(349, 0.4, "sine", 0.32, 0.06); },
+  pencil: () => [0, 0.09, 0.2, 0.27].forEach((d) => noise(0.05, d, 0.06, 7000, 5000)),
+  gasp: () => { tone(740, 0.1, "square", 0, 0.05); tone(988, 0.25, "square", 0.1, 0.05); },
+  death: () => [330, 294, 247, 196].forEach((f, i) => tone(f, 0.5, "sine", i * 0.22, 0.12)),
 };
+// o som de cada golpe sai do nome dele
+export function sfxMove(t: string) {
+  const s = t.toLowerCase();
+  if (/fogo|amaterasu|explos|bomba|katon/.test(s)) return sfx.fire();
+  if (/raio|chidori|raikiri|relâmpago|rasengan|bijuu dama/.test(s)) return sfx.bolt();
+  if (/água|dragão|suiton|gelo/.test(s)) return sfx.water();
+  if (/vento|areia|futon|insetos/.test(s)) return sfx.wind();
+  if (/genjutsu|clones|sombra|mente|tsukuyomi|ilus/.test(s)) return sfx.illusion();
+  if (/shuriken|kunai|fios|espada|lâmina|leque|agulha/.test(s)) return sfx.kunai();
+  if (/pedra|terra|punho|soco|esmag|pata/.test(s)) return sfx.heavy();
+  return sfx.hit();
+}

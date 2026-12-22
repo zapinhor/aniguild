@@ -104,14 +104,14 @@ export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: nu
 }
 
 // Seletor de ninjas usado em missões, expedições, ataques, eventos e no Exame
-export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note }: {
+export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime }: {
   s: GameState; now: number; value: number[]; onChange: (ids: number[]) => void; max: number; minAge?: number;
-  filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null;
+  filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null; anytime?: boolean;
 }) {
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && r.age >= minAge && (!filter || filter(r)));
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
-  const free = (r: Resident) => t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
+  const free = (r: Resident) => anytime || t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
   const why = (r: Resident) => t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
   if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Forme estudantes na aba Academia.</p>;
   const teams = max >= 4 ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];

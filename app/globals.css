@@ -98,3 +98,12 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-walk { animation: kv-walk 18s linear infinite; transform: translate(-50%,-100%); }
 .kv-walk:hover { animation-play-state: paused; z-index: 5; }
 @media (prefers-reduced-motion: reduce) { .kv-puff, .kv-flag, .kv-hammer, .kv-sway, .kv-cloud, .kv-snow, .kv-walk { animation: none !important; } .kv-snow, .kv-puff { opacity: 0; } .kv-walk { left: var(--x1); top: var(--y1); } }
+/* golpes */
+@keyframes kv-shake { 0%,100% { transform: none } 15% { transform: translate(-6px,2px) rotate(-3deg) } 35% { transform: translate(6px,-2px) rotate(3deg) } 55% { transform: translate(-4px,1px) } 75% { transform: translate(3px,0) } }
+.kv-shake { animation: kv-shake .55s ease-out 2; filter: brightness(1.35); }
+@keyframes kv-leap { 0%,100% { transform: none } 40% { transform: translateY(-34px) scale(1.12) } }
+.kv-leap { animation: kv-leap .8s ease-in-out; }
+@keyframes kv-dash-r { 0%,100% { transform: none } 45% { transform: translateX(46px) scale(1.12) rotate(6deg) } }
+@keyframes kv-dash-l { 0%,100% { transform: none } 45% { transform: translateX(-46px) scale(1.12) rotate(-6deg) } }
+.kv-dash-r { animation: kv-dash-r .7s ease-in-out; } .kv-dash-l { animation: kv-dash-l .7s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .kv-shake, .kv-leap, .kv-dash-r, .kv-dash-l { animation: none !important; } }
