@@ -1,8 +1,10 @@
 "use client";
 import { Icon } from "./Icon";
 import { NinjaFace } from "./NinjaFace";
+import { MoodFace } from "./Mood";
+import type { Emotion } from "@/lib/mood";
 import { useGame } from "./Game";
-import { ATTRS, ATTR_COLOR, ATTR_SHORT, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type Resident } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type Resident, rushCost } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
 export function Res({ k, v, need }: { k: keyof typeof RES; v: number; need?: number }) {
@@ -28,6 +30,13 @@ export function ClanTag({ clan, kekkei }: { clan?: Clan | null; kekkei?: string 
   );
 }
 
+// etiqueta do personagem do anime: "anime", ou o nível dele quando é elite, Kage ou deus
+export function TierTag({ r }: { r: { char_id?: number | null; is_legend?: boolean; tier?: number } }) {
+  const t = TIERS[r.tier ?? 0];
+  if (t) return <span className="rounded px-1 text-[9px] font-bold uppercase tracking-wide" style={{ background: t.color + "26", color: t.color }}>{t.label}</span>;
+  return r.char_id && !r.is_legend ? <span className="rounded bg-sky-950 px-1 text-[9px] text-sky-300">anime</span> : null;
+}
+
 export function Traits({ traits }: { traits: string[] }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
@@ -50,7 +59,7 @@ export function Attrs({ r, compact }: { r: Resident; compact?: boolean }) {
         ) : (
           <div key={a}>
             <div className="flex justify-between text-[10px] text-stone-500"><span>{ATTR_SHORT[a]}</span><span className="tabular-nums text-stone-300">{r[a]}</span></div>
-            <Bar value={r[a]} color={ATTR_COLOR[a]} />
+            <Bar value={r[a]} max={Math.max(100, r[a])} color={ATTR_COLOR[a]} />
           </div>
         )
       ))}
@@ -58,17 +67,19 @@ export function Attrs({ r, compact }: { r: Resident; compact?: boolean }) {
   );
 }
 
-export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number }; clan?: Clan | null; size?: number; country?: string }) {
+export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number }; clan?: Clan | null; size?: number; country?: string }) {
   const { state } = useGame();
   const c = clan?.color ?? "#78716c";
+  const tier = r.tier ?? 0;
   return (
-    <div className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${r.is_legend ? "ring-2 ring-amber-400" : ""}`}
+    <div title={TIERS[tier]?.label} className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${tier >= 3 ? `kv-tier kv-tier-${tier}` : r.is_legend ? "ring-2 ring-amber-400" : ""}`}
       style={{ width: size, height: size, background: `radial-gradient(circle at 30% 30%, ${c}, ${c}88)`, fontSize: size * 0.42 }}>
       {r.image ? <span className="absolute inset-0 overflow-hidden rounded-full"><img src={r.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} /></span>
         : r.id !== undefined ? <div className="h-full w-full overflow-hidden rounded-full"><NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /></div>
         : r.name[0]}
       {r.is_kage && !(!r.image && r.id !== undefined) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
-      {r.is_legend && !r.is_kage && <span className="absolute -top-1.5 -right-1.5 text-amber-300"><Icon name="lendario" size={13} /></span>}
+      {r.is_legend && !r.is_kage && tier < 5 && <span className="absolute -top-1.5 -right-1.5 text-amber-300"><Icon name="lendario" size={13} /></span>}
+      {tier === 5 && <span className="kv-god-mark absolute -top-2 left-1/2 -translate-x-1/2" style={{ fontSize: Math.max(9, size * 0.24) }}>神</span>}
       <span className={`absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] ${r.sex === "M" ? "bg-sky-900 text-sky-200" : "bg-pink-900 text-pink-200"}`}>{r.sex === "M" ? "♂" : "♀"}</span>
     </div>
   );
@@ -98,13 +109,16 @@ export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter,
   filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null;
 }) {
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
-  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.age >= minAge && (!filter || filter(r)));
+  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && r.age >= minAge && (!filter || filter(r)));
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
   const free = (r: Resident) => t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
   const why = (r: Resident) => t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
-  if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Transforme jovens em ninjas na aba Moradores.</p>;
+  if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Forme estudantes na aba Academia.</p>;
+  const teams = max >= 4 ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
   return (
     <div className="space-y-1.5">
+      {teams.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="text-stone-500">Equipe completa (+15%):</span>
+        {teams.map(({ tm, ids }) => { const on = ids.length === value.length && ids.every((i) => value.includes(i)); return <button key={tm.id} onClick={() => onChange(on ? [] : ids)} className={`chip ${on ? "chip-on" : ""}`}>{tm.name}</button>; })}</div>}
       {ninjas.sort((a, b) => b.power - a.power).map((r) => {
         const on = value.includes(r.id) && free(r); const ok = free(r);
         const extra = note?.(r);
@@ -122,6 +136,12 @@ export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter,
   );
 }
 
+// Terminar na hora gastando pergaminhos
+export function RushButton({ end, now, scrolls, label = "Terminar agora", onClick }: { end: string; now: number; scrolls: number; label?: string; onClick: () => void }) {
+  const n = rushCost(end, now);
+  return <button className="btn-scroll" disabled={scrolls < n} title={scrolls < n ? `Você tem ${scrolls} pergaminho(s)` : "Usa pergaminhos de convocação"} onClick={(e) => { e.stopPropagation(); onClick(); }}><Icon name="convocar" size={14} />{label} · {n}</button>;
+}
+
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, string][] }) {
   return (
     <div className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/50 p-1">
@@ -132,18 +152,19 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
   );
 }
 
-export function ResidentRow({ r, clan, onClick, right, now }: { r: Resident; clan?: Clan | null; onClick?: () => void; right?: React.ReactNode; now: number }) {
+export function ResidentRow({ r, clan, onClick, right, now, emotion, thought }: { r: Resident; clan?: Clan | null; onClick?: () => void; right?: React.ReactNode; now: number; emotion?: Emotion; thought?: string }) {
   const st = statusOf(r, now);
   return (
-    <div onClick={onClick} className={`flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5 ${onClick ? "cursor-pointer hover:border-stone-600" : ""}`}>
+    <div onClick={onClick} className={`flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5 ${r.tier === 5 ? "kv-god-card" : ""} ${onClick ? "cursor-pointer hover:border-stone-600" : ""}`}>
       <Avatar r={r} clan={clan} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">
-          <span className={`font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</span>{r.char_id && !r.is_legend && <span className="rounded bg-sky-950 px-1 text-[9px] text-sky-300">anime</span>}{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}
+          <span className={`font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</span><TierTag r={r} />{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}
           <span className="text-xs text-stone-500">{Math.floor(r.age)} anos · {roleLabel(r)}</span>
           {st && <span className="rounded bg-stone-800 px-1.5 text-[10px] text-amber-300">{st}</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} /><Traits traits={r.traits} /></div>
+        {thought && emotion && <div className="mt-1 flex items-start gap-1.5 text-xs"><MoodFace e={emotion} size={18} /><span><b style={{ color: emotion.color }}>{emotion.label}</b> <i className="text-stone-400">“{thought}”</i></span></div>}
       </div>
       {right ?? (
         <div className="w-16 text-right">

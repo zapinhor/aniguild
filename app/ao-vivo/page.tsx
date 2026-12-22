@@ -1,103 +1,79 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BattleScene, events, foeName, type Foe, type Op, type Theme } from "@/components/BattleScene";
+import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { until, type GameState } from "@/lib/kv";
+import { Avatar, Bar, Modal } from "@/components/ui";
+import { useRpc } from "@/components/useRpc";
+import { VillageCard, type MapRegion, type Visit } from "@/components/World";
+import { WorldBoard } from "@/components/WorldBoard";
+import { rpc } from "@/lib/supabase";
+import { buildOps, events, villageDots, whereIs } from "@/lib/ops";
+import { until } from "@/lib/kv";
 
-// Como cada missão aparece na cena
-const MISSION: Record<string, { theme: Theme; foe: Foe | null; boss: Foe | null; bossName?: string; enc: number; per: number; wagon?: boolean; harvest?: boolean }> = {
-  d_gato: { theme: "vila", foe: null, boss: "gato", bossName: "Tora, o gato fujão", enc: 0, per: 0 },
-  d_colheita: { theme: "campo", foe: null, boss: null, enc: 0, per: 0, harvest: true },
-  d_escolta: { theme: "campo", foe: "bandido", boss: null, enc: 2, per: 1, wagon: true },
-  c_bandidos: { theme: "campo", foe: "bandido", boss: "bandido", bossName: "Chefe dos bandidos", enc: 3, per: 2 },
-  c_ponte: { theme: "ilha", foe: "ninja", boss: "ninja", bossName: "Espadachim da névoa", enc: 2, per: 2, wagon: true },
-  c_fronteira: { theme: "fronteira", foe: "ninja", boss: null, enc: 3, per: 2 },
-  b_espiao: { theme: "noite", foe: "ninja", boss: "ninja", bossName: "Líder do esconderijo", enc: 3, per: 2 },
-  b_refem: { theme: "noite", foe: "ninja", boss: "ninja", bossName: "Sequestrador", enc: 3, per: 3 },
-  a_renegado: { theme: "montanha", foe: "lobo", boss: "ninja", bossName: "Ninja renegado do Livro Bingo", enc: 3, per: 2 },
-  a_daimyo: { theme: "campo", foe: "ninja", boss: "ninja", bossName: "Assassino contratado", enc: 4, per: 3, wagon: true },
-  s_bijuu: { theme: "fronteira", foe: "sombra", boss: "bijuu", bossName: "Besta com cauda", enc: 2, per: 2 },
-};
-const REGION: Record<string, { foe: Foe; boss: Foe | null; bossName?: string; danger: number }> = {
-  campo: { foe: "bandido", boss: null, danger: 1 }, floresta: { foe: "fera", boss: "fera", bossName: "Animal gigante", danger: 1 },
-  montanha: { foe: "lobo", boss: null, danger: 2 }, ruinas: { foe: "sombra", boss: "sombra", bossName: "Guardião do selo", danger: 3 },
-  fronteira: { foe: "ninja", boss: "ninja", bossName: "Capitão da patrulha", danger: 3 }, covil: { foe: "sombra", boss: "fera", bossName: "Dono do covil", danger: 4 },
-  ilha: { foe: "bandido", boss: "ninja", bossName: "Pirata ninja", danger: 2 }, ruina_vila: { foe: "bandido", boss: "bandido", bossName: "Líder dos saqueadores", danger: 2 },
-};
-
-function buildOps(s: GameState, now: number): Op[] {
-  const res = (ids: number[]) => ids.map((id) => s.residents.find((r) => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r);
-  const recent = (end: string, done: boolean) => !done || now - new Date(end).getTime() < 20 * 60 * 1000;
-  const ms: Op[] = s.missions.filter((m) => recent(m.ends_at, m.done)).map((m) => {
-    const c = MISSION[m.code] ?? { theme: "campo" as Theme, foe: "bandido" as Foe, boss: null, enc: 2, per: 2 };
-    return { key: `m${m.id}`, kind: "missao", title: s.defs.missions[m.code]?.name ?? m.code, start: new Date(m.started_at).getTime(), end: new Date(m.ends_at).getTime(),
-      seed: m.id * 31 + 7, ninjas: res(m.ninja_ids), clans: s.clans, theme: c.theme, foe: c.foe, boss: c.boss, bossName: c.bossName,
-      encounters: c.enc, perFight: c.per, wagon: c.wagon, harvest: c.harvest, done: m.done, ok: m.result?.ok ?? null };
-  });
-  const es: Op[] = (s.expeditions ?? []).filter((e) => recent(e.ends_at, e.done)).map((e) => {
-    const kind = (e as { kind?: string }).kind ?? "campo"; const c = REGION[kind] ?? REGION.campo;
-    return { key: `e${e.id}`, kind: "expedicao", title: `Expedição: ${e.region}`, start: new Date(e.started_at).getTime(), end: new Date(e.ends_at).getTime(),
-      seed: e.id * 17 + 3, ninjas: res(e.ninja_ids), clans: s.clans, theme: (kind as Theme) in THEMES ? (kind as Theme) : "campo", foe: c.foe, boss: c.boss, bossName: c.bossName,
-      encounters: Math.min(4, 1 + c.danger), perFight: Math.min(3, 1 + Math.floor(c.danger / 2)), done: e.done, ok: e.result?.ok ?? null };
-  });
-  return [...ms, ...es].sort((a, b) => Number(a.done) - Number(b.done) || a.end - b.end);
-}
-const THEMES: Record<string, 1> = { campo: 1, floresta: 1, montanha: 1, ruinas: 1, fronteira: 1, covil: 1, ilha: 1, noite: 1, vila: 1, ruina_vila: 1 };
+const ICON = { missao: "missoes", expedicao: "expedicao", ataque: "guerra", invasao: "alert" } as const;
 
 export default function AoVivo() {
-  const { state, now } = useGame();
+  const { state, now, toast } = useGame();
   const s = state!;
-  const ops = useMemo(() => buildOps(s, now), [s, now]);
+  const { data } = useRpc<{ me: string; regions: MapRegion[] }>("kv_map");
+  const dots = useMemo(() => villageDots(data?.regions ?? [], s.village.id), [data, s.village.id]);
+  const country = useMemo(() => new Map((data?.regions ?? []).map((g) => [g.id, g.country])), [data]);
+  const minute = Math.floor(now / 60000);
+  const ops = useMemo(() => (data ? buildOps(s, dots, country, Date.now()) : []), [s, dots, country, data, minute]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => { setSel(new URLSearchParams(window.location.search).get("op")); }, []);
-  const op = ops.find((o) => o.key === sel) ?? ops[0];
-  const [p, setP] = useState(0);
-  const onFrame = useCallback((x: number) => setP(Math.round(x * 2000) / 2000), []);
-  const log = op ? events(op, p) : [];
+  const [visit, setVisit] = useState<Visit | null>(null);
+  const [open, setOpen] = useState(false);
+  const op = ops.find((o) => o.key === sel) ?? null;
+  const w = op ? whereIs(op, now) : null, log = op ? events(op, now) : [];
+  const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
+
+  async function openVillage(id: string) {
+    setOpen(true); setVisit(null);
+    try { setVisit(await rpc<Visit>("kv_visit", { p_village: id })); } catch (e) { toast((e as Error).message, "err"); setOpen(false); }
+  }
 
   return (
     <div>
       <h1 className="h1">Ao vivo</h1>
-      <p className="sub">Acompanhe em tempo real suas equipes em missões e expedições: a viagem, as emboscadas e a batalha final. O resultado chega quando o tempo acaba.</p>
-      {!op ? (
-        <div className="panel text-center">
-          <p className="text-stone-400">Nenhuma equipe fora da vila agora.</p>
-          <div className="mt-3 flex justify-center gap-2"><Link href="/missoes/" className="btn btn-sm">Enviar missão</Link><Link href="/expedicoes/" className="btn-ghost btn-sm">Explorar</Link></div>
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
-          <div className="space-y-3">
-            <div className="overflow-hidden rounded-2xl border-2 border-stone-700 bg-stone-950 shadow-xl">
-              <div className="flex items-center justify-between gap-2 bg-stone-900 px-3 py-2 text-sm">
-                <b className="truncate">{op.title}</b>
-                <span className="flex shrink-0 items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{op.done ? (op.ok ? "concluída" : "falhou") : now >= op.end ? "voltando…" : until(new Date(op.end).toISOString(), now)}</span>
-              </div>
-              <BattleScene key={op.key} op={op} onFrame={onFrame} />
-            </div>
-            <div className="panel">
-              <h2 className="mb-1.5 text-sm font-bold">Diário da equipe</h2>
-              <ul className="space-y-0.5 text-xs">{log.slice(-7).reverse().map((l, i) => <li key={log.length - i} className={i === 0 ? "kv-pop text-stone-100" : "text-stone-500"}>{l}</li>)}</ul>
-              {op.foe && <p className="mt-2 text-[10px] text-stone-600">Inimigos do caminho: {foeName(op.foe)}{op.boss ? ` · chefe: ${op.bossName ?? foeName(op.boss)}` : ""}</p>}
-            </div>
+      <p className="sub">O mundo ninja na mesa. Cada ficha é um ninja seu, andando pelo mapa em tempo real. Toque numa equipe para acompanhar, numa vila para visitar; arraste para mover e aproxime para ver as lutas.</p>
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_290px]">
+        <div className="space-y-3">
+          <WorldBoard ops={ops} dots={dots} sel={sel} onOp={setSel} onVillage={openVillage} clans={s.clans} country={s.village.country} now={now} />
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-400">
+            {[["#dc2626", "sua vila"], ["#2563eb", "aliada"], ["#059669", "amiga"], ["#57534e", "outras vilas"]].map(([c, l]) => <span key={l} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
+            <span className="ml-auto">✕ destino da equipe</span>
           </div>
+        </div>
+        <div className="space-y-3">
+          {op && w && (
+            <div className="panel space-y-2 border-orange-800">
+              <div className="flex items-start justify-between gap-2"><b className="text-sm">{op.title}</b><button onClick={() => setSel(null)} aria-label="Fechar" className="px-1 text-lg leading-none text-stone-500 hover:text-stone-200">×</button></div>
+              <div className="flex items-center justify-between text-xs"><span className={w.foes ? "font-semibold text-red-300" : "text-stone-300"}>{op.done ? (op.ok ? "concluída" : "falhou") : now >= op.end ? "chegando à vila…" : w.phase}</span>
+                {!op.done && <span className="flex items-center gap-1 text-amber-300"><Icon name="clock" size={13} />{until(new Date(op.end).toISOString(), now)}</span>}</div>
+              <Bar value={Math.min(100, ((now - op.start) / (op.end - op.start)) * 100)} color={op.done ? (op.ok ? "#10b981" : "#ef4444") : "#f97316"} />
+              {op.ninjas.map((n) => <div key={n.id} className="flex items-center gap-2 text-xs"><Avatar r={n} clan={clan(n.clan_id)} size={28} /><span className="flex-1 truncate font-semibold">{n.name}</span><span className="flex items-center gap-1 text-stone-400"><Icon name="sword" size={11} />{n.power}</span></div>)}
+              <div className="border-t border-stone-800 pt-2"><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-stone-500">Diário</div>
+                <ul className="space-y-0.5 text-xs">{log.slice(-7).reverse().map((l, i) => <li key={log.length - i} className={i === 0 ? "text-stone-100" : "text-stone-500"}>{l}</li>)}</ul></div>
+            </div>)}
           <div className="space-y-1.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Equipes</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Equipes no mapa</div>
+            {ops.length === 0 && <div className="panel text-center text-sm text-stone-400">Nenhuma equipe fora da vila agora.<div className="mt-3 flex justify-center gap-2"><Link href="/missoes/" className="btn btn-sm">Enviar missão</Link><Link href="/expedicoes/" className="btn-ghost btn-sm">Explorar</Link></div></div>}
             {ops.map((o) => {
               const pct = Math.min(100, Math.max(0, ((now - o.start) / (o.end - o.start)) * 100));
               return (
-                <button key={o.key} onClick={() => setSel(o.key)} className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${o.key === op.key ? "border-orange-500 bg-orange-950/30" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"}`}>
-                  <div className="flex items-center gap-1.5"><Icon name={o.kind === "missao" ? "missoes" : "expedicao"} size={13} /><b className="truncate">{o.title}</b>
+                <button key={o.key} onClick={() => setSel(o.key)} className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${o.key === sel ? "border-orange-500 bg-orange-950/30" : o.kind === "invasao" ? "border-red-700 bg-red-950/30" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"}`}>
+                  <div className="flex items-center gap-1.5"><Icon name={ICON[o.kind]} size={13} /><b className="truncate">{o.title}</b>
                     {o.done && <span className={`ml-auto rounded px-1 text-[9px] font-bold ${o.ok ? "bg-emerald-900 text-emerald-200" : "bg-red-900 text-red-200"}`}>{o.ok ? "OK" : "FALHOU"}</span>}</div>
-                  <div className="mt-0.5 truncate text-stone-500">{o.ninjas.map((n) => n.name).join(", ")}</div>
-                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-stone-800"><div className={`h-full ${o.done ? (o.ok ? "bg-emerald-500" : "bg-red-500") : "bg-orange-500"}`} style={{ width: `${pct}%` }} /></div>
-                </button>
-              );
+                  <div className="mt-0.5 truncate text-stone-500">{o.ninjas.map((n) => n.name).join(", ") || (o.count ? `${o.count} inimigos` : "—")}</div>
+                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-stone-800"><div className={`h-full ${o.done ? (o.ok ? "bg-emerald-500" : "bg-red-500") : o.kind === "invasao" ? "bg-red-500" : "bg-orange-500"}`} style={{ width: `${pct}%` }} /></div>
+                </button>);
             })}
           </div>
         </div>
-      )}
+      </div>
+      <Modal open={open} onClose={() => setOpen(false)} title={visit?.name ?? "Visitando…"}>{visit ? <VillageCard v={visit} s={s} /> : <p className="text-sm text-stone-500">Carregando…</p>}</Modal>
     </div>
   );
 }

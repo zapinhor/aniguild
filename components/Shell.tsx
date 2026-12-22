@@ -1,4 +1,5 @@
 "use client";
+import { liveMood } from "@/lib/mood";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +21,7 @@ const NAV = [
   { href: "/moradores/", label: "Moradores", icon: "moradores", group: "Vila" },
   { href: "/casamentos/", label: "Casamentos", icon: "casamentos", group: "Vila" },
   { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
+  { href: "/academia/", label: "Academia e equipes", icon: "academia", group: "Vila" },
   { href: "/missoes/", label: "Missões", icon: "missoes", group: "Vila" },
   { href: "/convocar/", label: "Convocar", icon: "convocar", group: "Vila" },
   { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },
@@ -55,9 +57,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!state) return <Found fallen={fallen} />;
 
   const v = state.village;
+  const live = liveMood(state, now);
+  const grads = state.residents.filter((r) => r.status === "morador" && (r.prep ?? 0) >= 100 && r.age >= 12).length + (v.jonin_picks ?? 0);
   const torre = state.buildings.torre?.level ?? 1;
   const pop = state.residents.filter((r) => r.status === "morador").length;
-  const cap = (state.buildings.casa?.level ?? 0) * (state.config.house_capacity ?? 10);
+  const cap = (state.buildings.casa?.level ?? 0) * (state.config.house_capacity ?? 12);
   const active = (href: string) => (href === "/" ? path === "/" : path?.startsWith(href.replace(/\/$/, "")));
 
   return (
@@ -71,6 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
                 <Icon name={n.icon} />{n.label}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
+                {n.href === "/academia/" && grads > 0 && <span title="Estudantes prontos para a formatura" className="ml-auto rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{grads}</span>}
                 {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
               </Link>
             </div>
@@ -97,7 +102,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <TopResources />
             <span title="População / capacidade das casas" className={`flex items-center gap-1 ${pop > cap ? "text-red-400" : "text-stone-300"}`}><Icon name="pop" size={15} />{pop}/{cap}</span>
             <span title="Prestígio da temporada" className="flex items-center gap-1 text-amber-200"><Icon name="lendario" size={14} />{v.prestige}</span>
-            <span title="Aprovação do Kage" className="flex items-center gap-1 font-semibold" style={{ color: happyColor(v.approval) }}><Icon name="crown" size={15} />{Math.round(v.approval)}%</span>
+            <span title="Aprovação do Kage" className="flex items-center gap-1 font-semibold" style={{ color: happyColor(live.approval) }}><Icon name="crown" size={15} />{Math.round(live.approval)}%</span>
           </div>
         </div>
         {state.incoming.length > 0 && (

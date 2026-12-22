@@ -1,36 +1,45 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Item, NinjaPicker } from "@/components/ui";
-import { RANKS, until } from "@/lib/kv";
+import { Avatar, Item, RushButton } from "@/components/ui";
+import { RANKS, age, rankName, until, type Resident, type Team } from "@/lib/kv";
 
 export default function Missoes() {
-  const { state, act, now } = useGame();
+  const { state, act, now, toast } = useGame();
   const s = state!;
   const torre = s.buildings.torre?.level ?? 1;
   const open = s.missions.filter((m) => !m.done);
   const active = new Set(open.map((m) => m.code));
   const sorted = Object.entries(s.defs.missions).sort(([, a], [, b]) => "DCBAS".indexOf(a.rank) - "DCBAS".indexOf(b.rank) || a.minutes - b.minutes);
   const [code, setCode] = useState<string>(() => sorted.find(([k, d]) => !active.has(k) && d.torre <= torre)?.[0] ?? "d_gato");
-  const [team, setTeam] = useState<number[]>([]);
+  const [teamId, setTeamId] = useState<number | null>(null);
   const md = s.defs.missions[code];
   const biblio = s.buildings.biblioteca?.level ?? 0;
-  const power = useMemo(() => team.reduce((a, id) => a + (s.residents.find((r) => r.id === id)?.power ?? 0), 0) * (s.village.country === "raio" ? 1.1 : 1), [team, s]);
-  const chance = Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * biblio))) * 100);
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
-  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja");
-  const freeN = ninjas.filter((r) => t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now).length;
+  // situação de cada equipe para a missão escolhida: vai o líder e quem estiver em condições (mesma regra do banco)
+  const by = (id: number) => s.residents.find((r) => r.id === id && r.status === "morador");
+  const why = (r?: Resident) => !r ? "vaga aberta" : t(r.busy_until) > now ? `fora ${until(r.busy_until!, now)}` : t(r.injured_until) > now ? `ferido ${until(r.injured_until!, now)}` : t(r.rest_until) > now ? `descansa ${until(r.rest_until!, now)}` : null;
+  const info = (tm: Team) => {
+    const lead = by(tm.leader_id), ms = tm.member_ids.map(by), all = [lead, ...ms], go = all.filter((r): r is Resident => !!r && !why(r)), mem = go.filter((r) => r.id !== tm.leader_id);
+    const away = open.find((m) => m.team_id === tm.id);
+    const block = away ? `em missão, volta em ${until(away.ends_at, now)}` : !lead ? "sem líder: edite a equipe" : why(lead) ? `líder ${why(lead)}` : !mem.length ? "nenhum membro disponível"
+      : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < md.min_rank - 1) ? `exige todos ${rankName(md.min_rank - 1)}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos" : null;
+    const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
+    return { all, go, full, block, power, chance: Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * biblio))) * 100) };
+  };
+  const picked = s.teams.find((x) => x.id === teamId) ?? null, pi = picked ? info(picked) : null;
+  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0);
   const resting = ninjas.filter((r) => t(r.rest_until) > now && t(r.busy_until) < now).sort((a, b) => t(a.rest_until) - t(b.rest_until));
   const busyHere = active.has(code);
   const done = s.missions.filter((m) => m.done).slice(0, 8);
   const name = (id: number) => s.residents.find((r) => r.id === id)?.name ?? "—";
 
   async function send() {
-    const ok = await act("kv_send_mission", { p_code: code, p_ninjas: team }, `Equipe enviada: ${md.name}.`);
+    const ok = await act("kv_send_mission", { p_code: code, p_team: teamId }, `${picked?.name} partiu: ${md.name}.`);
     if (ok !== null) {
-      setTeam([]);
+      setTeamId(null);
       const next = sorted.find(([k, d]) => k !== code && !active.has(k) && d.torre <= torre);
       if (next) setCode(next[0]);
     }
@@ -39,9 +48,9 @@ export default function Missoes() {
   return (
     <div>
       <h1 className="h1">Missões</h1>
-      <p className="sub">Mande uma equipe para cada missão disponível ao mesmo tempo (uma equipe por missão). Ninjas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Falhas podem ferir — e missões perigosas podem matar.</p>
+      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas, montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Falhas podem ferir — e missões perigosas podem matar.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
-        <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{freeN}</b> ninjas livres</span>
+        <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{s.teams.filter((x) => !open.some((m) => m.team_id === x.id)).length}</b> equipe(s) na vila</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> equipe(s) em missão</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-sky-300">{resting.length}</b> descansando</span>
       </div>
@@ -54,9 +63,10 @@ export default function Missoes() {
             const pct = Math.min(100, ((now - new Date(m.started_at).getTime()) / total) * 100);
             return (
               <div key={m.id} className="panel p-3">
-                <div className="flex items-center justify-between text-sm"><b>{d.name}</b><span className="flex items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(m.ends_at, now)}</span></div>
+                <div className="flex items-center justify-between text-sm"><b>{m.team_name ? <span className="text-orange-300">{m.team_name} · </span> : null}{d.name}</b><span className="flex shrink-0 items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(m.ends_at, now)}</span></div>
                 <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{m.ninja_ids.map(name).join(", ")}</span>
                   <Link href={`/ao-vivo/?op=m${m.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
+                <div className="mt-2"><RushButton end={m.ends_at} now={now} scrolls={s.village.scrolls} label="Concluir agora" onClick={async () => { const r = await act<{ ok: boolean; casualty: string | null }>("kv_mission_now", { p_id: m.id }); if (r) toast(`${m.team_name ?? "A equipe"} ${r.ok ? "cumpriu a missão!" : "falhou na missão."}${r.casualty ? ` ${r.casualty}.` : ""}`, r.ok ? "ok" : "err"); }} /></div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600 transition-all" style={{ width: `${pct}%` }} /></div>
               </div>
             );
@@ -70,12 +80,12 @@ export default function Missoes() {
             const locked = d.torre > torre;
             const running = open.find((m) => m.code === k);
             return (
-              <button key={k} disabled={locked} onClick={() => { setCode(k); if (running) setTeam([]); }}
+              <button key={k} disabled={locked} onClick={() => { setCode(k); if (window.innerWidth < 768) document.getElementById("qual-equipe")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                 className={`w-full rounded-xl border p-3 text-left transition ${code === k ? "border-red-600 bg-red-950/40" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"} disabled:opacity-40`}>
                 <div className="flex items-center gap-2">
                   <span className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-black ${({ D: "bg-emerald-900 text-emerald-200", C: "bg-amber-900 text-amber-200", B: "bg-orange-900 text-orange-200", A: "bg-red-900 text-red-200", S: "bg-fuchsia-900 text-fuchsia-200" } as Record<string, string>)[d.rank]}`}>{d.rank}</span>
                   <span className="font-semibold">{d.name}</span>
-                  {running && <span className="ml-auto flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-300"><Icon name="clock" size={11} />equipe fora · {until(running.ends_at, now)}</span>}
+                  {running && <span className="ml-auto flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-300"><Icon name="clock" size={11} />{running.team_name ?? "equipe"} · {until(running.ends_at, now)}</span>}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-stone-400">
                   <span>{d.minutes >= 60 ? `${d.minutes / 60}h` : `${d.minutes} min`}</span>
@@ -85,7 +95,7 @@ export default function Missoes() {
                   <span>dificuldade {d.diff}</span>
                   {d.risk > 0 && <span className="text-red-400">risco de morte {Math.round(d.risk * 100)}% se falhar</span>}
                   {d.prestige > 0 && <span className="text-amber-200">+{d.prestige} prestígio</span>}
-                  {d.min_rank > 0 && <span>{RANKS[d.min_rank]}+</span>}
+                  {d.min_rank > 0 && <span>líder {RANKS[d.min_rank]}+{d.min_rank > 1 ? `, equipe ${rankName(d.min_rank - 1)}+` : ""}</span>}
                   {locked && <span>Torre nível {d.torre}</span>}
                 </div>
               </button>
@@ -93,16 +103,29 @@ export default function Missoes() {
           })}
         </div>
 
-        <div className="panel h-fit space-y-3 md:sticky md:top-20">
+        <div id="qual-equipe" className="panel h-fit space-y-3 md:sticky md:top-20">
           <div className="text-xs text-stone-400">Missão: <b className="text-stone-100">{md.name}</b></div>
           {busyHere ? <p className="rounded-lg border border-red-900 bg-red-950/30 p-3 text-sm">Já tem uma equipe nessa missão. Escolha outra missão da lista para mandar mais uma equipe ao mesmo tempo.</p> : <>
-          <div className="flex items-center justify-between"><h2 className="font-bold">Equipe ({team.length}/4)</h2>
-            <span className={`text-sm font-bold ${chance >= 70 ? "text-emerald-400" : chance >= 40 ? "text-amber-300" : "text-red-400"}`}>{team.length ? `${chance}% de sucesso` : ""}</span></div>
-          {md.min_rank > 0 && <p className="text-xs text-amber-300">Exige patente mínima: {RANKS[md.min_rank]} (o Kage sempre pode ir).</p>}
-          {md.rank !== "D" && <p className="text-[11px] text-stone-500">Só missões rank D aceitam crianças.</p>}
+          <h2 className="font-bold">Qual equipe vai?</h2>
           {md.items && <div className="flex flex-wrap gap-2 text-sm">Leva: {Object.entries(md.items).map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}</div>}
-          <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={md.rank === "D" ? 12 : 16} />
-          <button className="btn w-full" disabled={!team.length} onClick={send}>Enviar equipe</button>
+          {s.teams.length === 0 && <div className="rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-sm">Você ainda não tem equipes. <Link href="/academia/" className="btn btn-sm mt-2">Montar a Equipe 1</Link></div>}
+          <div className="space-y-2">
+            {s.teams.map((tm) => {
+              const x = info(tm), on = tm.id === teamId;
+              return (
+                <button key={tm.id} disabled={!!x.block} onClick={() => setTeamId(on ? null : tm.id)} className={`w-full rounded-xl border p-2.5 text-left ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-50`}>
+                  <div className="flex items-center justify-between gap-2 text-sm"><b>{tm.name}</b>
+                    {x.block ? <span className="text-right text-[11px] text-stone-400">{x.block}</span> : <span className={`font-bold ${x.chance >= 70 ? "text-emerald-400" : x.chance >= 40 ? "text-amber-300" : "text-red-400"}`}>{x.chance}%</span>}</div>
+                  <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-[10px]">
+                    {x.all.map((r, k) => <div key={k} className={`flex min-w-0 flex-col items-center gap-0.5 ${why(r) ? "opacity-50" : ""}`}>
+                      {r ? <Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id) ?? null} size={k ? 30 : 34} /> : <span className="grid h-8 w-8 place-items-center rounded-full border border-dashed border-red-700 text-red-400">?</span>}
+                      <span className="w-full truncate">{r?.name ?? "vaga"}</span><span className="w-full truncate text-stone-500">{why(r) ?? (k ? rankName(r!.rank) : "líder")}</span></div>)}
+                  </div>
+                </button>);
+            })}
+          </div>
+          {pi && !pi.block && !pi.full && <p className="text-xs text-amber-300">Vão só {pi.go.length} ninjas: quem está fora de condições fica na vila, e a equipe perde o bônus de +15%.</p>}
+          <button className="btn w-full" disabled={!pi || !!pi.block} onClick={send}>{picked ? `Enviar a ${picked.name}${pi && !pi.block ? ` (${pi.chance}% de sucesso)` : ""}` : "Escolha uma equipe"}</button>
           </>}
           {resting.length > 0 && (
             <div className="border-t border-stone-800 pt-2">
@@ -121,7 +144,7 @@ export default function Missoes() {
           <div className="space-y-1.5 text-sm">
             {done.map((m) => (
               <div key={m.id} className={`rounded-lg border px-3 py-2 ${m.result?.ok ? "border-emerald-900 bg-emerald-950/20" : "border-red-900 bg-red-950/20"}`}>
-                <b>{m.result?.ok ? "Sucesso" : "Falha"}</b> · {s.defs.missions[m.code]?.name} <span className="text-xs text-stone-500">({m.result?.chance}% de chance · {m.ninja_ids.map(name).join(", ")})</span>
+                <b>{m.result?.ok ? "Sucesso" : "Falha"}</b> · {m.team_name ? `${m.team_name} · ` : ""}{s.defs.missions[m.code]?.name} <span className="text-xs text-stone-500">({m.result?.chance}% de chance · {m.ninja_ids.map(name).join(", ")})</span>
                 {m.result?.casualty && <div className="text-xs text-red-300">{m.result.casualty}</div>}
               </div>
             ))}

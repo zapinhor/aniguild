@@ -19,6 +19,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; is_legend: boolean; defender: boolean;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string;
 };
 export type Clan = { id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string };
 export type Village = {
@@ -27,25 +28,39 @@ export type Village = {
   low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
   record: { births?: number }; created_at: string;
   items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
-  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; region_id: number | null;
+  traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; jonin_picks: number; region_id: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
 export type Expedition = { id: number; region_id: number; region: string; kind?: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
   result: { ok: boolean; chance: number; loot: Record<string, number>; refugee: string | null; clue: string | null; fates: { name: string; fate: string }[]; peril: string } | null };
 export type Council = { id: number; code: string; text: string; data: Record<string, unknown>; expires_at: string };
-export type Incoming = { id: number; from: string; objective: string; arrives_at: string; n: number };
+export type Incoming = { id: number; from: string; from_id: string; objective: string; started_at: string; arrives_at: string; n: number };
+export type Outgoing = { id: number; to: string | null; to_id: string | null; region_id: number | null; objective: string; started_at: string; arrives_at: string; ninja_ids: number[] };
 export type ItemDef = { name: string; price: number; kind: "basico" | "regional" | "produzido" | "raro"; country?: string };
 export type RegionDef = { danger: number; name: string; peril: string; fail: string; loot: string[] };
-export type Mission = { id: number; code: string; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; result: { ok: boolean; chance: number; casualty: string | null } | null };
+export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; result: { ok: boolean; chance: number; casualty: string | null } | null };
 export type LogEntry = { id: number; at: string; kind: string; text: string };
 export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
 export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number; items?: Record<string, number> };
 export type MissionDef = { rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; items?: Record<string, number> };
+// como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
+export const gradeGain = (prep: number, q: number) => Math.round((5 + Math.floor(prep / 10)) * (1 + q / 100));
+export const mentorRate = (q: number) => 1 + (4 * q) / 100;
+export const mentorCap = (q: number) => 10 + 0.3 * q;
+export const quality = (q: number) => (q >= 80 ? { l: "Lendário", c: "#fde68a" } : q >= 65 ? { l: "Excelente", c: "#34d399" } : q >= 50 ? { l: "Bom", c: "#a3e635" } : q >= 35 ? { l: "Mediano", c: "#fbbf24" } : { l: "Fraco", c: "#fb923c" });
+export const COMBAT = ["atk", "def", "chakra", "speed", "intel"] as const;
+export const bestAttr = (r: Resident) => COMBAT.reduce((a, k) => (r[k] > r[a] ? k : a), "atk" as (typeof COMBAT)[number]);
+// vagas livres na vila (negativo = acima do limite)
+export const roomOf = (s: GameState) => (s.buildings.casa?.level ?? 0) * (s.config.house_capacity ?? 12) - s.residents.filter((r) => r.status === "morador").length;
+// pergaminhos para terminar agora: 1 a cada 6 h (ou parte) que faltam, igual ao banco (kv_rush_cost)
+export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new Date(end).getTime() - now) / 21600000));
+export type Team = { id: number; name: string; leader_id: number; member_ids: number[] };
 export type GameState = {
+  teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; team_ids: number[] } | null;
   now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; council: Council[];
+  expeditions: Expedition[]; incoming: Incoming[]; outgoing: Outgoing[]; council: Council[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };
 };
 export type Fallen = {
@@ -72,7 +87,7 @@ export const JOB_DESC: Record<string, string> = {
   agricultor: "Produz comida. Resistência ajuda.", pescador: "Produz comida. Velocidade ajuda.",
   lenhador: "Produz madeira. Resistência ajuda.", mineiro: "Produz pedra. Resistência ajuda.",
   construtor: "Cada construtor toca uma obra; mais construtores aceleram.", policial: "Segurança: 1 para cada 50 moradores.",
-  medico: "Cada médico acelera a cura dos feridos em 25%.", professor: "Crianças nascem com atributos melhores.",
+  medico: "Cada médico acelera a cura dos feridos em 25%.", professor: "Assistentes da academia: crianças nascem melhores e estudantes se preparam 10% mais rápido (até 3). O professor titular você escolhe na aba Academia.",
   coletor: "Coleta o recurso típico do seu país (ervas, ferro, sal...).", ferreiro: "Forja kunais e shurikens com ferro. Precisa de Ferraria.",
   comerciante: "Baixa a taxa do mercado para 2% e o preço dos comerciantes.",
 };
@@ -83,15 +98,15 @@ export const BUILD_LABEL: Record<string, string> = {
   fonte_termal: "Fonte Termal", banco: "Banco de Ryō", biblioteca: "Biblioteca de Pergaminhos", torre_vigia: "Torre de Vigia",
 };
 export const BUILD_DESC: Record<string, string> = {
-  casa: "Cada casa abriga 10 moradores. Superlotação deixa todos infelizes.",
+  casa: "Cada casa abriga 12 moradores. Com a vila cheia, ninguém novo entra, e superlotação deixa todos infelizes.",
   fazenda: "+20% na comida dos agricultores por nível.",
   templo: "+5 de felicidade para toda a vila por nível.",
-  torre: "Patente do Kage. Nível 2: mercado · 3: expedições e rotas · 4: ataques e Exame Chunin · 5: alianças e lendários · 6: conquistar regiões.",
+  torre: "Patente do Kage. Nível 2: mercado e Exame Chunin · 3: expedições e rotas · 4: ataques · 5: alianças e lendários · 6: conquistar regiões.",
   ferraria: "Libera ferreiros, que transformam ferro em armas (+0,5% de poder por arma, até +30%).",
   mercado: "Libera comerciantes (taxa menor no mercado).",
   dojo: "+25% de experiência em missões por nível.",
   muralha: "+15% de defesa da vila por nível.",
-  academia: "Filhos nascem com +2 em todos os atributos por nível. Libera professores.",
+  academia: "Estudantes se preparam 25% mais rápido e filhos nascem com +2 em todos os atributos, por nível. Libera professores assistentes.",
   hospital: "Feridos se recuperam em metade do tempo. Libera médicos.",
   delegacia: "Libera policiais, que mantêm a segurança.",
   serraria: "+20% de madeira dos lenhadores por nível.",
@@ -115,6 +130,11 @@ export const TRAIT: Record<string, { label: string; desc: string; good: boolean 
   sangue_lendario: { label: "Sangue de lendário", desc: "Filhos nascem 20% mais fortes", good: true },
 };
 export const RANKS = ["Genin", "Chunin", "Jounin", "ANBU", "Sannin"];
+export const rankName = (rank: number) => (rank < 0 ? "Estudante" : RANKS[rank] ?? "Ninja");
+// nível de poder dos personagens do anime (0 = morador comum)
+export const TIERS: Record<number, { label: string; color: string } | undefined> = {
+  3: { label: "Elite", color: "#c084fc" }, 4: { label: "Nível Kage", color: "#fb923c" }, 5: { label: "Deus shinobi", color: "#fde68a" },
+};
 export const KAGE_TITLES = ["", "Acampamento", "Aldeia", "Vila", "Vila oculta", "Grande vila", "Nação ninja"];
 export const REGION_KIND: Record<string, { label: string; color: string }> = {
   campo: { label: "Campo", color: "#65a30d" }, vila: { label: "Vila", color: "#dc2626" }, floresta: { label: "Floresta", color: "#15803d" },
@@ -167,14 +187,14 @@ export function ago(iso: string, now = Date.now()) {
 }
 export function happyColor(h: number) { return h >= 60 ? "#4ade80" : h >= 40 ? "#facc15" : h >= 25 ? "#fb923c" : "#f87171"; }
 export function roleLabel(r: Resident) {
-  if (age(r) < 16) return age(r) < 6 ? "Bebê" : "Criança";
+  if (age(r) < 16) return age(r) < 6 ? "Bebê" : r.role === "ninja" ? (r.rank < 0 ? "Estudante da academia" : rankName(r.rank)) : "Criança";
   if (r.is_kage) return "Kage";
-  if (r.is_legend) return "Lendário · " + (RANKS[r.rank] ?? "Ninja");
-  if (r.role === "ninja") return RANKS[r.rank] ?? "Ninja";
+  if (r.is_legend) return "Lendário · " + rankName(r.rank);
+  if (r.role === "ninja") return r.rank < 0 ? "Estudante da academia" : rankName(r.rank);
   return r.job ? JOB_LABEL[r.job] : "Desocupado";
 }
 export function statusOf(r: Resident, now = Date.now()) {
-  if (r.busy_until && new Date(r.busy_until).getTime() > now) return "Em missão";
+  if (r.busy_until && new Date(r.busy_until).getTime() > now) return "Fora da vila";
   if (r.injured_until && new Date(r.injured_until).getTime() > now) return "Ferido";
   if (r.rest_until && new Date(r.rest_until).getTime() > now) return "Descansando";
   if (r.pregnant_until) return "Grávida";

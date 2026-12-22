@@ -1,7 +1,7 @@
 "use client";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Item, Res } from "@/components/ui";
+import { Item, Res, RushButton } from "@/components/ui";
 import { BUILD_DESC, BUILD_LABEL, KAGE_TITLES, age, until } from "@/lib/kv";
 
 const ORDER = ["torre", "casa", "fazenda", "serraria", "pedreira", "celeiro", "templo", "casa_cha", "academia", "campo_treino", "ferraria", "mercado", "hospital", "delegacia", "fonte_termal", "banco", "biblioteca", "torre_vigia", "dojo", "muralha"];
@@ -17,7 +17,7 @@ export default function Construcoes() {
   return (
     <div>
       <h1 className="h1">Construções</h1>
-      <p className="sub">Materiais regionais (ferro, sal, seda...) vêm do mercado, de expedições ou de coletores. Torre do Kage nível {torre} ({KAGE_TITLES[torre]}). Construtores: {builders} ({busy} em obra). Cada construtor toca uma obra; os livres aceleram.</p>
+      <p className="sub">Materiais regionais (ferro, sal, seda...) vêm do mercado, de expedições ou de coletores. Torre do Kage nível {torre} ({KAGE_TITLES[torre]}). Construtores: {builders} ({busy} em obra). Cada construtor toca uma obra; os livres aceleram. Com pergaminhos você termina a obra na hora (1 a cada 6 horas que faltam). Você tem <b className="text-amber-200">{v.scrolls}</b>.</p>
       {builders === 0 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">Coloque pelo menos um morador como <b>construtor</b> na aba Moradores.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {ORDER.map((k) => {
@@ -34,7 +34,7 @@ export default function Construcoes() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-bold">{BUILD_LABEL[k]}</div>
-                  <div className="text-xs text-stone-500">{k === "casa" ? `${lvl} casa(s) · ${lvl * (s.config.house_capacity ?? 10)} vagas` : `nível ${lvl}/${d.max}`}</div>
+                  <div className="text-xs text-stone-500">{k === "casa" ? `${lvl} casa(s) · ${lvl * (s.config.house_capacity ?? 12)} vagas` : `nível ${lvl}/${d.max}`}</div>
                 </div>
                 {building && <span className="flex items-center gap-1 rounded-full bg-amber-950 px-2 py-0.5 text-xs text-amber-300"><Icon name="clock" size={13} />{until(building, now)}</span>}
               </div>
@@ -46,10 +46,10 @@ export default function Construcoes() {
                   {cost.ryo > 0 && <Res k="ryo" v={v.ryo} need={cost.ryo} />}
                   {itemCost.map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}
                   <span className="text-xs text-stone-500">~{(d.hours * n).toFixed(0)}h base</span>
-                  <button className="btn btn-sm ml-auto" disabled={!!building || builders === 0}
+                  {building ? <span className="ml-auto"><RushButton end={building} now={now} scrolls={v.scrolls} onClick={() => act("kv_build_now", { p_kind: k }, `${BUILD_LABEL[k]}: obra concluída!`)} /></span> : <button className="btn btn-sm ml-auto" disabled={builders === 0}
                     onClick={() => act("kv_build", { p_kind: k }, `Obra iniciada: ${BUILD_LABEL[k]}.`)}>
                     {k === "casa" ? "Construir" : lvl === 0 ? "Construir" : "Melhorar"}
-                  </button>
+                  </button>}
                 </div>
               )}
             </div>

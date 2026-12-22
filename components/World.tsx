@@ -3,8 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useGame } from "./Game";
 import { Icon } from "./Icon";
-import { Avatar, Item, NinjaPicker } from "./ui";
-import { COUNTRY_NAME, REGION_KIND, type GameState } from "@/lib/kv";
+import { Avatar, ClanTag, Item, NinjaPicker, Tabs, TierTag } from "./ui";
+import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type GameState } from "@/lib/kv";
 
 export type MapRegion = {
   id: number; x: number; y: number; country: string; kind: string; name: string; owner_alliance: number | null; alliance_tag: string | null;
@@ -13,7 +13,8 @@ export type MapRegion = {
 export type Visit = {
   id: string; name: string; country: string; kage: string; status: string; prestige: number; approval: number; titles: string[]; torre: number;
   alliance: { id: number; name: string; tag: string } | null; traitor: boolean; created_at: string; buildings: Record<string, number>; population: number;
-  residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string }[];
+  residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
+  avatar?: string | null; happiness: number | null; missions_ok: number; teams: number;
 };
 
 const DANGER = ["", "Baixo", "Médio", "Alto", "Mortal"];
@@ -42,16 +43,37 @@ export function ExpeditionForm({ s, region, onDone }: { s: GameState; region: { 
   );
 }
 
+type Res = Visit["residents"][number];
+const RESIDENT_ROLE = (r: Res) => r.is_kage ? "Kage" : r.age < 16 ? (r.role === "ninja" ? (r.rank < 0 ? "Estudante" : rankName(r.rank)) : "Criança") : r.role === "ninja" ? rankName(r.rank) : r.job ? JOB_LABEL[r.job] ?? r.job : "Desocupado";
+
+// Visita a uma vila: resumo, moradores, quem trabalha em quê e os personagens do anime que moram lá
 export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onAction?: () => void }) {
   const { act } = useGame();
+  const [tab, setTab] = useState<"resumo" | "moradores" | "trabalho" | "anime">("resumo");
   const mine = v.id === s.village.id;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
+  const R = v.residents, anime = R.filter((r) => r.char_id), adults = R.filter((r) => r.age >= 16);
+  const ninjas = R.filter((r) => r.role === "ninja" && r.rank >= 0), students = R.filter((r) => r.role === "ninja" && r.rank < 0);
+  const workers = adults.filter((r) => r.role === "civil" && r.job), idle = adults.filter((r) => r.role === "civil" && !r.job && !r.is_kage);
+  const group = (l: Res[], k: (r: Res) => string) => Object.entries(l.reduce<Record<string, Res[]>>((a, r) => { (a[k(r)] ??= []).push(r); return a; }, {})).sort((a, b) => b[1].length - a[1].length);
+  const clans = group(R.filter((r) => r.clan_id), (r) => clan(r.clan_id)?.name ?? "?");
+  const kage = R.find((r) => r.is_kage);
+  const Person = (r: Res) => (
+    <div key={r.id} className={`flex items-center gap-2 rounded-lg border border-stone-800 p-1.5 text-xs ${r.tier === 5 ? "kv-god-card" : ""}`}>
+      <Avatar r={r} clan={clan(r.clan_id)} size={30} country={v.country} />
+      <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</div>
+        <div className="truncate text-[10px] text-stone-500">{r.age}a · {RESIDENT_ROLE(r)}{r.single && r.age >= 16 ? " · solteir" + (r.sex === "F" ? "a" : "o") : ""}</div></div>
+      <span className="flex items-center gap-1 text-stone-400"><Icon name="sword" size={11} />{r.power}</span>
+    </div>);
+  const Stat = ({ l, x, c }: { l: string; x: React.ReactNode; c?: string }) => <div className="rounded-lg bg-stone-900 p-2 text-center"><div className="text-lg font-black tabular-nums" style={{ color: c }}>{x}</div><div className="text-[10px] text-stone-500">{l}</div></div>;
   return (
     <div className="space-y-3">
-      <div className="text-sm text-stone-300">
-        <div>Kage: <b>{v.kage}</b> · {COUNTRY_NAME[v.country]} · Torre {v.torre} · {v.population} moradores · aprovação {v.approval}%</div>
-        <div>Prestígio {v.prestige}{v.alliance ? ` · Aliança [${v.alliance.tag}] ${v.alliance.name}` : ""}{v.traitor ? " · " : ""}{v.traitor && <span className="text-red-400">Traidora (quebrou pacto)</span>}</div>
-        {v.titles?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{v.titles.map((t) => <span key={t} className="rounded bg-amber-950 px-1.5 text-[10px] text-amber-300">{t}</span>)}</div>}
+      <div className="flex items-center gap-3 text-sm text-stone-300">
+        {(v.avatar || kage) && <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-orange-600 bg-stone-900">{v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <div className="grid h-full w-full place-items-center"><Avatar r={kage!} clan={clan(kage!.clan_id)} size={44} country={v.country} /></div>}</div>}
+        <div className="min-w-0"><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
+          <div className="text-xs text-stone-400">{COUNTRY_NAME[v.country]} · {KAGE_TITLES[v.torre] ?? "Vila"} (Torre {v.torre}) · prestígio {v.prestige}{v.alliance ? ` · [${v.alliance.tag}] ${v.alliance.name}` : ""}</div>
+          {v.traitor && <div className="text-xs text-red-400">Traidora: quebrou um pacto</div>}
+          {v.titles?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{v.titles.map((t) => <span key={t} className="rounded bg-amber-950 px-1.5 text-[10px] text-amber-300">{t}</span>)}</div>}</div>
       </div>
       {!mine && (
         <div className="flex flex-wrap gap-2">
@@ -61,16 +83,27 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
           <Link href={`/diplomacia/?vila=${v.id}`} className="btn-ghost btn-sm">Rota / casamento</Link>
         </div>
       )}
-      <div className="grid gap-1.5 sm:grid-cols-2">
-        {v.residents.slice(0, 30).map((r) => (
-          <div key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 p-1.5 text-xs">
-            <Avatar r={{ ...r, sex: r.sex }} clan={clan(r.clan_id)} size={28} country={v.country} />
-            <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</div>
-              <div className="text-[10px] text-stone-500">{r.age}a · {r.is_kage ? "Kage" : r.role === "ninja" ? "ninja" : "civil"}{r.single && r.age >= 16 ? " · solteiro(a)" : ""}</div></div>
-            <span className="text-stone-400"><Icon name="sword" size={11} />{r.power}</span>
-          </div>
-        ))}
-      </div>
+      <Tabs value={tab} onChange={setTab} items={[["resumo", "Resumo"], ["moradores", `Moradores (${R.length})`], ["trabalho", `Trabalhadores (${workers.length})`], ["anime", `Do anime (${anime.length})`]]} />
+      {tab === "resumo" && <>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <Stat l="moradores" x={v.population} /><Stat l="aprovação" x={`${v.approval}%`} c={happyColor(v.approval)} /><Stat l="felicidade" x={`${v.happiness ?? 0}%`} c={happyColor(v.happiness ?? 0)} /><Stat l="poder ninja" x={ninjas.reduce((a, r) => a + r.power, 0)} />
+          <Stat l="ninjas" x={ninjas.length} /><Stat l="estudantes" x={students.length} /><Stat l="trabalhadores" x={workers.length} /><Stat l="crianças" x={R.filter((r) => r.age < 16).length} />
+          <Stat l="equipes" x={v.teams} /><Stat l="missões cumpridas" x={v.missions_ok} /><Stat l="geração" x={`${Math.max(1, ...R.map((r) => r.generation))}ª`} /><Stat l="do anime" x={anime.length} c={anime.some((r) => r.tier === 5) ? "#fde68a" : undefined} />
+        </div>
+        {clans.length > 0 && <div><div className="mb-1 text-xs font-bold text-stone-400">Clãs e famílias</div><div className="flex flex-wrap gap-1.5 text-xs">{clans.map(([n, l]) => <span key={n} className="flex items-center gap-1"><ClanTag clan={clan(l[0].clan_id)} /><span className="text-stone-500">{l.length}</span></span>)}</div></div>}
+        <div><div className="mb-1 text-xs font-bold text-stone-400">Construções</div><div className="flex flex-wrap gap-1.5 text-xs">{Object.entries(v.buildings).filter(([, l]) => l > 0).map(([k, l]) => <span key={k} className="rounded-full bg-stone-800 px-2 py-0.5">{BUILD_LABEL[k] ?? k} <b className="text-orange-300">{l}</b></span>)}</div></div>
+      </>}
+      {tab === "moradores" && <div className="grid gap-1.5 sm:grid-cols-2">{R.map(Person)}</div>}
+      {tab === "trabalho" && <div className="space-y-3">
+        {group(workers, (r) => JOB_LABEL[r.job!] ?? r.job!).map(([n, l]) => <div key={n}><div className="mb-1 text-xs font-bold text-stone-300">{n} <span className="text-orange-300">{l.length}</span></div><div className="grid gap-1.5 sm:grid-cols-2">{l.map(Person)}</div></div>)}
+        {!workers.length && <p className="text-sm text-stone-500">Ninguém trabalhando nesta vila.</p>}
+        {idle.length > 0 && <div><div className="mb-1 text-xs font-bold text-stone-500">Desocupados {idle.length}</div><div className="grid gap-1.5 sm:grid-cols-2">{idle.map(Person)}</div></div>}
+      </div>}
+      {tab === "anime" && (anime.length ? <div className="grid gap-1.5 sm:grid-cols-2">{anime.map((r) => (
+        <div key={r.id} className={`flex items-center gap-3 rounded-xl border border-stone-800 p-2 text-xs ${r.tier === 5 ? "kv-god-card" : ""}`} style={TIERS[r.tier] ? { borderColor: TIERS[r.tier]!.color + "66" } : undefined}>
+          <Avatar r={r} clan={clan(r.clan_id)} size={46} country={v.country} />
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1"><b className="text-sm">{r.name}</b><TierTag r={r} /></div><ClanTag clan={clan(r.clan_id)} kekkei={r.kekkei} /><div className="text-stone-500">{RESIDENT_ROLE(r)} · poder {r.power}</div></div>
+        </div>))}</div> : <p className="text-sm text-stone-500">Nenhum personagem do anime mora aqui.</p>)}
     </div>
   );
 }

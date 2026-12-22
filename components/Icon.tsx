@@ -1,5 +1,6 @@
 // Ícones de traço simples (24×24), no lugar de emojis.
 const P: Record<string, React.ReactNode> = {
+  academia: <><path d="M2.5 9L12 4.5 21.5 9 12 13.5z" /><path d="M6.5 11.2v4.6c1.6 1.6 3.4 2.4 5.5 2.4s3.9-.8 5.5-2.4v-4.6" /><path d="M21.5 9v5.5" /></>,
   aovivo: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9l5 3-5 3z" fill="currentColor" /></>,
   perfil: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>,
   convocar: <><path d="M5 5h12a2 2 0 012 2v10a2 2 0 01-2 2H5" /><path d="M5 5a2 2 0 00-2 2v10a2 2 0 002 2 2 2 0 002-2V7a2 2 0 00-2-2z" /><circle cx="13" cy="12" r="3" /><path d="M13 9v-1M13 16v-1M10 12H9M17 12h-1" /></>,

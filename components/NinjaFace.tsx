@@ -36,11 +36,11 @@ export function NinjaFace({ p }: { p: P }) {
   let hair = (p.clan && CLAN_HAIR[p.clan]) || HAIR_RANDOM[Math.floor(r() * HAIR_RANDOM.length)];
   if (old) hair = "#c8c8c8";
   const style = Math.floor(r() * 4);
-  const ninja = p.role === "ninja" && age >= 12;
+  const ninja = p.role === "ninja" && age >= 12 && (p.rank ?? 0) >= 0; // estudante ainda não tem bandana
   const shirt = ninja ? (p.rank && p.rank >= 1 ? "#55703f" : "#283453") : SHIRT_CIVIL[Math.floor(r() * SHIRT_CIVIL.length)];
   const k = p.kekkei ?? "";
   const sharingan = k.includes("Sharingan"), byakugan = k.includes("Byakugan");
-  const iris = sharingan ? "#d61f1f" : byakugan ? "#e9e4f5" : ["#2b2118", "#3d2b1f", "#1e3a5f", "#2f4f2f"][Math.floor(r() * 4)];
+  const iris = sharingan ? "#d61f1f" : k.includes("Rinnegan") ? "#a78bfa" : k.includes("Tenseigan") ? "#38bdf8" : byakugan ? "#e9e4f5" : ["#2b2118", "#3d2b1f", "#1e3a5f", "#2f4f2f"][Math.floor(r() * 4)];
   const shades = p.clan === "Aburame" && age >= 10;
   const fy = kid ? 52 : 48, rx = kid ? 21 : 22, ry = kid ? 22 : 25;
   const nara = p.clan === "Nara" && p.sex === "M";

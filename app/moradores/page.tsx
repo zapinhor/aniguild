@@ -4,10 +4,13 @@ import { useGame } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
 import { Attrs, Avatar, ClanTag, Modal, ResidentRow, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
-import { ATTR_LABEL, JOB_DESC, JOB_LABEL, RANKS, age, happyColor, roleLabel, statusOf, until, type Clan, type Resident } from "@/lib/kv";
+import Link from "next/link";
+import { MoodFace } from "@/components/Mood";
+import { emotionOf, liveMood, thoughtNow, thoughtsOf } from "@/lib/mood";
+import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Clan, type Resident } from "@/lib/kv";
 
 const FILTERS = [
-  { k: "todos", label: "Todos" }, { k: "desocupados", label: "Desocupados" }, { k: "ninjas", label: "Ninjas" },
+  { k: "todos", label: "Todos" }, { k: "desocupados", label: "Desocupados" }, { k: "ninjas", label: "Ninjas" }, { k: "anime", label: "Do anime" },
   { k: "civis", label: "Civis" }, { k: "criancas", label: "Crianças" }, { k: "solteiros", label: "Solteiros" },
 ] as const;
 
@@ -18,10 +21,12 @@ export default function Moradores() {
   const [open, setOpen] = useState<number | null>(null);
   const s = state!;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
+  const mood = useMemo(() => liveMood(s, now), [s, now]);
   const list = useMemo(() => {
     let l = s.residents.filter((r) => r.status === "morador");
     if (filter === "desocupados") l = l.filter((r) => age(r) >= 16 && r.role === "civil" && !r.job);
     if (filter === "ninjas") l = l.filter((r) => age(r) >= 16 && r.role === "ninja");
+    if (filter === "anime") l = l.filter((r) => r.char_id);
     if (filter === "civis") l = l.filter((r) => age(r) >= 16 && r.role === "civil");
     if (filter === "criancas") l = l.filter((r) => age(r) < 16);
     if (filter === "solteiros") l = l.filter((r) => age(r) >= 16 && !r.spouse_id);
@@ -32,7 +37,7 @@ export default function Moradores() {
   return (
     <div>
       <h1 className="h1">Moradores</h1>
-      <p className="sub">Cada morador é único. Dê trabalho aos civis, treine ninjas e cuide da felicidade de todos.</p>
+      <p className="sub">Cada morador é único. Veja o que cada um está sentindo e pensando, dê trabalho aos civis e cuide da felicidade de todos.</p>
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {FILTERS.map((f) => <button key={f.k} onClick={() => setFilter(f.k)} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-auto rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs">
@@ -40,7 +45,10 @@ export default function Moradores() {
         </select>
       </div>
       <div className="space-y-2" data-tut="lista-moradores">
-        {list.map((r) => <ResidentRow key={r.id} r={r} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} />)}
+        {list.map((r) => {
+          const h = mood.happy.get(r.id) ?? r.happiness, e = emotionOf(r, h, now);
+          return <ResidentRow key={r.id} r={{ ...r, happiness: h }} clan={clan(r.clan_id)} now={now} onClick={() => setOpen(r.id)} emotion={e} thought={thoughtNow(r, s, h, now)} />;
+        })}
         {list.length === 0 && <p className="text-sm text-stone-500">Ninguém aqui.</p>}
       </div>
       {open !== null && <Ficha id={open} onClose={() => setOpen(null)} onOpen={setOpen} />}
@@ -63,10 +71,13 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
   const c = clan(r.clan_id);
   const adult = age(r) >= 16;
   const st = statusOf(r as Resident, now);
-  const xpNext = r.rank === 0 ? null : r.rank === 1 ? 1500 : r.rank === 2 ? 4000 : r.rank === 3 ? 9000 : null;
+  const h = live ? liveMood(s, now).happy.get(id) ?? r.happiness : r.happiness;
+  const emo = emotionOf(r as Resident, h, now), thoughts = live ? thoughtsOf(live, s, h, now).slice(0, 3) : [];
+  const team = s.teams.find((t) => t.leader_id === id || t.member_ids.includes(id));
+  const xpNext = r.rank <= 0 ? null : r.rank === 1 ? 1500 : r.rank === 2 ? 5000 : null;
   const items = s.village.items ?? {};
 
-  async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? `${r!.name} agora é ninja.` : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
+  async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? (r!.rank < 0 ? `${r!.name} entrou na academia ninja.` : `${r!.name} agora é ninja.`) : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
 
   return (
     <Modal open onClose={onClose} title={r.name}>
@@ -74,19 +85,29 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
         <Avatar r={r} clan={c} size={56} />
         <div className="min-w-0 flex-1 space-y-1">
           {(r as Resident).is_legend && <div className="text-xs font-bold text-amber-300">LENDÁRIO do anime · não deserta · filhos com sangue lendário</div>}
-          {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs text-sky-300">Personagem do anime</div>}
+          {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs font-semibold" style={{ color: TIERS[(r as Resident).tier]?.color ?? "#7dd3fc" }}>{TIERS[(r as Resident).tier] ? `${TIERS[(r as Resident).tier]!.label} · personagem do anime` : "Personagem do anime"}</div>}
           <div className="text-sm text-stone-400">{Math.floor(age(r))} anos · {roleLabel(r as Resident)} · {r.generation}ª geração{st ? ` · ${st}` : ""}</div>
           <ClanTag clan={c} kekkei={r.kekkei} />
           <Traits traits={r.traits} />
           {c?.kekkei_desc && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
         </div>
         <div className="text-right">
-          <div className="text-lg font-bold" style={{ color: happyColor(r.happiness) }}>{Math.round(r.happiness)}%</div>
+          <div className="text-lg font-bold" style={{ color: happyColor(h) }}>{Math.round(h)}%</div>
           <div className="text-[10px] text-stone-500">felicidade</div>
         </div>
       </div>
+      {thoughts.length > 0 && r.status === "morador" && (
+        <div className="mt-3 flex gap-3 rounded-xl border border-stone-800 bg-stone-900 p-3">
+          <div className="flex w-16 shrink-0 flex-col items-center gap-1 text-center text-[11px] font-semibold" style={{ color: emo.color }}><MoodFace e={emo} size={34} />{emo.label}</div>
+          <div className="space-y-1 text-sm italic">{thoughts.map((t, i) => <p key={t} className={i ? "text-xs text-stone-500" : "text-stone-200"}>“{t}”</p>)}</div>
+        </div>
+      )}
 
       <div className="mt-4"><Attrs r={r as Resident} /></div>
+      {live && adult && <div className="mt-2 grid grid-cols-2 gap-3 rounded-lg bg-stone-900 p-2">
+        {([["Ensino", live.teach, "#38bdf8", "Forma genins melhores como professor e evolui a equipe como líder. Vem de INT, CAR, talento e prática."], ["Reputação", live.rep, "#f472b6", "Sobe com missões cumpridas e alunos promovidos; cai com falhas e mortes na equipe."]] as const).map(([l, x, c, d]) => (
+          <div key={l} title={d}><div className="flex justify-between text-[11px] text-stone-400"><span>{l}</span><b className="text-stone-200">{x}</b></div><Bar value={x} color={c} /><p className="mt-1 text-[10px] leading-snug text-stone-500">{d}</p></div>))}
+      </div>}
       <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
         <div className="rounded-lg bg-stone-900 p-2"><div className="text-stone-500">Poder</div><div className="font-bold">{r.power}</div></div>
         <div className="rounded-lg bg-stone-900 p-2"><div className="text-stone-500">Vida esperada</div><div className="font-bold">{r.lifespan} anos</div></div>
@@ -100,11 +121,12 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           <div className="text-sm font-semibold">Papel na vila</div>
           {r.role === "ninja" && (
             <div className="text-sm text-stone-300">
-              {r.is_kage ? "Kage" : RANKS[r.rank]} · {r.xp} XP
-              {xpNext && <div className="mt-1"><Bar value={r.xp} max={xpNext} color="#dc2626" /><div className="text-[10px] text-stone-500">{Math.max(0, xpNext - r.xp)} XP para {RANKS[r.rank + 1]} (missões)</div></div>}
+              {r.is_kage ? "Kage" : rankName(r.rank)}{r.rank >= 0 ? ` · ${r.xp} XP` : ""}{team ? ` · ${team.leader_id === id ? "lidera" : "faz parte de"} ${team.name}` : ""}
+              {xpNext && <div className="mt-1"><Bar value={r.xp} max={xpNext} color="#dc2626" /><div className="text-[10px] text-stone-500">{Math.max(0, xpNext - r.xp)} XP para {rankName(r.rank + 1)} (missões)</div></div>}
               {r.rank === 0 && <div className="text-[10px] text-stone-500">Genin só vira Chunin passando no Exame Chunin (aba Exame).</div>}
-              <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={!!(r as Resident).defender} onChange={(e) => act("kv_set_defender", { p_id: r.id, p_on: e.target.checked }, e.target.checked ? `${r.name} vai defender a vila.` : `${r.name} saiu da defesa.`)} className="accent-sky-500" />
-                <Icon name="shield" size={13} />Escalar na defesa da vila (fica em casa quando atacarem)</label>
+              {r.rank < 0 && <div className="mt-1"><Bar value={r.prep ?? 0} color="#34d399" /><div className="text-[11px] text-stone-400">Preparo na academia: {r.prep ?? 0}%. Quem decide a formatura é você, na aba <Link href="/academia/" className="text-emerald-300 underline">Academia</Link>.</div></div>}
+              {r.rank >= 0 && <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={!!(r as Resident).defender} onChange={(e) => act("kv_set_defender", { p_id: r.id, p_on: e.target.checked }, e.target.checked ? `${r.name} vai defender a vila.` : `${r.name} saiu da defesa.`)} className="accent-sky-500" />
+                <Icon name="shield" size={13} />Escalar na defesa da vila (fica em casa quando atacarem)</label>}
             </div>
           )}
           {(items.pergaminho || items.cristal_chakra || items.metal_meteoro) ? (
@@ -129,15 +151,22 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
               );
             })}
             <button onClick={() => setJob("ninja", null)} className={`rounded-lg border px-2 py-1.5 text-left text-xs ${r.role === "ninja" ? "border-red-500 bg-red-950/50" : "border-stone-700 hover:bg-stone-800"}`}>
-              <div className="font-semibold">Ninja</div><div className="text-[10px] text-stone-500">missões e ryō</div>
+              <div className="font-semibold">Ninja</div><div className="text-[10px] text-stone-500">{r.rank < 0 ? "entra na academia" : "missões e ryō"}</div>
             </button>
           </div>
-          {age(r) >= 30 && <p className="text-[11px] text-stone-500">Com 30 anos ou mais, não dá mais para trocar entre civil e ninja.</p>}
+          {age(r) >= 30 && !(r.role === "ninja" && r.rank < 0) && <p className="text-[11px] text-stone-500">Com 30 anos ou mais, não dá mais para trocar entre civil e ninja.</p>}
           {!r.is_kage && (
             <button className="btn-ghost btn-sm mt-1" onClick={() => { if (confirm(`Passar o cargo de Kage para ${r.name}?`)) act("kv_set_kage", { p_id: r.id }, `${r.name} é o novo Kage.`); }}>
               <Icon name="crown" size={15} />Nomear Kage
             </button>
           )}
+        </div>
+      )}
+
+      {r.status === "morador" && !adult && age(r) >= 12 && (
+        <div className="mt-4 border-t border-stone-800 pt-3 text-sm">
+          {r.role === "ninja" ? <p className="text-stone-300">{rankName(r.rank)}{r.rank < 0 ? ` · preparo ${r.prep ?? 0}%` : ` · ${r.xp} XP`} · <Link href="/academia/" className="text-emerald-300 underline">ver na Academia</Link></p>
+            : <button className="btn-ghost btn-sm" onClick={() => setJob("ninja", null)}><Icon name="academia" size={15} />Matricular na academia ninja</button>}
         </div>
       )}
 

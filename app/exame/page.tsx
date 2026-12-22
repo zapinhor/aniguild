@@ -1,53 +1,138 @@
 "use client";
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
-import { NinjaPicker } from "@/components/ui";
+import { Avatar, Tabs } from "@/components/ui";
 import { until } from "@/lib/kv";
 
-type Result = { fights: { round: number; winner: string; wv: string; loser: string; lv: string }[]; promoted: number; champion?: { name: string; vname: string } };
-type Exam = { id: number; ends_at: string; entrants: number; mine: number[] | null; last: Result | null };
+type N = { id: number; resident_id: number | null; village_id: string | null; team: string; name: string; vname: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier: number;
+  p1: number; p2: number; p3: number; p4: number; total: number; place: number | null; out_phase: number | null; fate: "morto" | "ferido" | null; note: string | null; promoted: boolean };
+type L = { p: number; t: string; v?: string; r?: string; k?: string | null; w?: string };
+type Exam = { id: number; phase: number; resolved: boolean; ends_at: string; times: string[]; teams: number; villages: number; ninjas: N[]; log: L[];
+  results: { champion?: { name: string; vname: string }; best?: { phase: number; name: string; vname: string; pts: number }[]; promoted?: number; dead?: number } | null };
+type Data = { torre: number; me: string; current: Exam; last: Exam | null; mine: number[] };
+
+const PH = [
+  { n: "Prova escrita", icon: "scroll", d: "Dez perguntas quase impossíveis. Conta a inteligência; quem não sabe tenta colar sem ser visto. A 10ª pergunta testa a coragem: quem desiste está fora." },
+  { n: "Floresta da Morte", icon: "expedicao", d: "Cinco dias na Área 44. Cada equipe leva um pergaminho e precisa tomar o outro. Contam resistência, velocidade, inteligência e a força do time. É onde mais se morre." },
+  { n: "Lutas preliminares", icon: "sword", d: "Um contra um, sem revanche. Vencer rende muitos pontos, mas lutar bem e perder também conta." },
+  { n: "Torneio final", icon: "crown", d: "Mata-mata diante dos Kages. Os juízes avaliam a estratégia (inteligência) e cada vitória." },
+];
+const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Exame() {
   const { state, act, now } = useGame();
   const s = state!;
-  const { data, reload } = useRpc<{ torre: number; exam: Exam | null }>("kv_diplomacy");
-  const [team, setTeam] = useState<number[]>([]);
-  const e = data?.exam;
-  const name = (id: number) => s.residents.find((r) => r.id === id)?.name ?? "—";
-  const rounds = e?.last ? Math.max(0, ...e.last.fights.map((f) => f.round)) : 0;
-  const RN = (r: number) => (r === rounds ? "Final" : r === rounds - 1 ? "Semifinal" : r === rounds - 2 ? "Quartas" : `Rodada ${r}`);
+  const { data, reload } = useRpc<Data>("kv_exam");
+  const [sel, setSel] = useState<number[] | null>(null);
+  const [tab, setTab] = useState<"atual" | "ultimo">("atual");
+  if (!data) return <div><h1 className="h1">Exame Chunin</h1><p className="text-stone-500">Carregando…</p></div>;
+  const e = data.current, open = e.phase === 0 && new Date(e.times[0]).getTime() > now;
+  const next = e.times.findIndex((_, i) => i >= e.phase);
+  const picked = sel ?? data.mine;
+  const alive = (id: number) => s.residents.find((r) => r.id === id && r.status === "morador");
+  const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
 
   return (
     <div>
       <h1 className="h1">Exame Chunin</h1>
-      <p className="sub">Toda semana, cada vila (Torre 4) inscreve 3 genins de 12 anos ou mais. O torneio é um mata-mata com ninjas de todas as vilas: quem vence pelo menos uma luta vira Chunin (+20 prestígio para a vila). O campeão dá +60. Quem perde volta ferido, mas ganha experiência.</p>
-      {!data ? <p className="text-stone-500">Carregando…</p> : (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="panel space-y-3">
-            <div className="flex items-center justify-between"><h2 className="font-bold">Exame desta semana</h2>{e && <span className="flex items-center gap-1 text-sm text-amber-300"><Icon name="clock" size={14} />{until(e.ends_at, now)}</span>}</div>
-            {e && <p className="text-sm text-stone-400">{e.entrants} vila(s) inscritas. Faltando vagas, a banca completa com genins de vilas neutras.</p>}
-            {data.torre < 4 ? <p className="text-sm text-stone-500">Sua vila precisa da Torre do Kage nível 4 para participar.</p>
-              : e?.mine ? <div className="text-sm">Inscritos: <b>{e.mine.map(name).join(", ")}</b>. Boa sorte!</div>
-              : <>
-                <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={3} minAge={12} filter={(r) => r.rank === 0 && !r.is_kage} />
-                <button className="btn w-full" disabled={team.length !== 3} onClick={async () => { const r = await act("kv_exam_enter", { p_ids: team }, "Genins inscritos no Exame Chunin!"); if (r !== null) { setTeam([]); reload(); } }}>Inscrever 3 genins ({team.length}/3)</button>
-              </>}
-          </div>
-          <div className="panel space-y-2">
-            <h2 className="font-bold">Último exame</h2>
-            {!e?.last ? <p className="text-sm text-stone-500">Nenhum exame encerrado ainda.</p> : <>
-              {e.last.champion && <p className="text-sm">Campeão: <b className="text-amber-300">{e.last.champion.name}</b> ({e.last.champion.vname}) · {e.last.promoted} novo(s) Chunin</p>}
-              <div className="max-h-96 space-y-2 overflow-y-auto text-xs">
-                {Array.from({ length: rounds }, (_, i) => rounds - i).map((r) => (
-                  <div key={r}><div className="mb-0.5 font-semibold text-stone-400">{RN(r)}</div>
-                    {e.last!.fights.filter((f) => f.round === r).map((f, i) => <div key={i}><b className="text-emerald-300">{f.winner}</b> <span className="text-stone-500">({f.wv})</span> venceu {f.loser} <span className="text-stone-500">({f.lv})</span></div>)}</div>
-                ))}
-              </div></>}
-          </div>
+      <p className="sub">Toda semana, até 4 equipes de genins por vila enfrentam as quatro fases do exame. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. As mortes são de verdade.</p>
+
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {PH.map((p, i) => {
+          const done = e.phase > i, cur = i === next;
+          return (
+            <div key={p.n} className={`rounded-xl border p-3 ${cur ? "border-orange-500 bg-orange-950/25" : done ? "border-emerald-900 bg-emerald-950/20" : "border-stone-800 bg-stone-900/60"}`}>
+              <div className="flex items-center gap-2 font-bold"><span className={cur ? "text-orange-300" : done ? "text-emerald-300" : "text-stone-500"}><Icon name={p.icon} size={18} /></span>{i + 1}. {p.n}</div>
+              <div className="mt-0.5 text-xs text-amber-200">{done ? "encerrada" : `${when(e.times[i])} · em ${until(e.times[i], now)}`}</div>
+              <p className="mt-1 text-[11px] text-stone-400">{p.d}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="panel mb-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">{open ? "Inscrições abertas" : "Exame em andamento"}</h2>
+          <span className="text-xs text-stone-400">{e.teams} equipe{e.teams === 1 ? "" : "s"} de {e.villages} vila{e.villages === 1 ? "" : "s"}{open ? ` · fecham em ${until(e.times[0], now)}` : ""}</span></div>
+        {data.torre < 2 && <p className="text-sm text-stone-400">Sua vila precisa da <Link href="/construcoes/" className="underline">Torre do Kage</Link> nível 2 para mandar equipes.</p>}
+        {open ? <>
+          <p className="text-xs text-stone-400">Os genins precisam estar na vila quando a prova escrita começar (sem missão em andamento), ou a equipe perde a vaga. Feridos entram com 70% da força. Quem se inscreve pode morrer, mesmo sendo personagem do anime.</p>
+          {s.teams.length === 0 ? <p className="text-sm text-stone-500">Você ainda não tem equipes. <Link href="/academia/" className="text-orange-300 underline">Monte uma na Academia</Link>.</p> : (
+            <div className="grid gap-2 sm:grid-cols-2">{s.teams.map((t) => {
+              const ms = t.member_ids.map(alive), ok = ms.every((r) => r && r.rank === 0), on = picked.includes(t.id), lead = alive(t.leader_id);
+              return (
+                <button key={t.id} disabled={!ok} onClick={() => setSel(on ? picked.filter((x) => x !== t.id) : picked.length < 4 ? [...picked, t.id] : picked)}
+                  className={`flex items-center gap-3 rounded-xl border p-3 text-left ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
+                  <div className="flex -space-x-2">{ms.map((r, i) => r ? <Avatar key={i} r={r} clan={clan(r.clan_id)} size={34} /> : null)}</div>
+                  <div className="min-w-0 flex-1 text-xs"><b className="text-sm">{t.name}</b><div className="truncate text-stone-400">{ms.map((r) => r?.name ?? "vaga").join(", ")}</div>
+                    <div className="text-stone-500">{ok ? `Líder ${lead?.name ?? "—"} · INT média ${Math.round(ms.reduce((a, r) => a + r!.intel, 0) / 3)} · poder ${ms.reduce((a, r) => a + r!.power, 0)}` : "precisa de 3 genins"}</div></div>
+                  <span className={`grid h-5 w-5 place-items-center rounded border text-xs ${on ? "border-orange-400 bg-orange-600" : "border-stone-600"}`}>{on ? "✓" : ""}</span>
+                </button>);
+            })}</div>)}
+          {s.teams.length > 0 && (picked.length > 0 || data.mine.length > 0) && <button className="btn w-full" disabled={data.torre < 2 || sel === null || (sel.length === data.mine.length && sel.every((x) => data.mine.includes(x)))}
+            onClick={async () => { const r = await act("kv_exam_enter", { p_teams: picked }, picked.length ? `${picked.length} equipe(s) inscrita(s) no Exame Chunin!` : "Inscrição cancelada."); if (r !== null) { setSel(null); reload(); } }}>
+            {picked.length ? `Inscrever ${picked.length}/4 equipes` : "Cancelar inscrição"}</button>}
+          {data.mine.length > 0 && sel === null && <p className="text-center text-sm text-emerald-300">{data.mine.length} equipe(s) da sua vila já estão inscritas.</p>}
+        </> : <p className="text-sm text-stone-400">Próxima fase: <b className="text-stone-200">{PH[next]?.n}</b>, em {until(e.times[next] ?? e.ends_at, now)}. Novas inscrições abrem depois da final.</p>}
+      </div>
+
+      {(e.phase > 0 || data.last) && <>
+        {e.phase > 0 && data.last && <Tabs value={tab} onChange={setTab} items={[["atual", "Exame desta semana"], ["ultimo", "Exame anterior"]]} />}
+        <Board x={e.phase > 0 && (tab === "atual" || !data.last) ? e : data.last!} me={data.me} clan={clan} country={s.village.country} />
+      </>}
+      {e.phase === 0 && !data.last && <p className="panel text-sm text-stone-500">Nenhum exame encerrado ainda. O ranking completo aparece aqui depois da prova escrita.</p>}
+    </div>
+  );
+}
+
+function Board({ x, me, clan, country }: { x: Exam; me: string; clan: (id: number | null) => Parameters<typeof Avatar>[0]["clan"]; country: string }) {
+  const [sort, setSort] = useState<"total" | "p1" | "p2" | "p3" | "p4">("total");
+  const [mine, setMine] = useState(false);
+  const [ph, setPh] = useState(Math.min(4, Math.max(1, x.phase)));
+  const rows = useMemo(() => [...x.ninjas].sort((a, b) => (sort === "total" && x.resolved ? (a.place ?? 99) - (b.place ?? 99) : b[sort] - a[sort] || b.total - a.total)).filter((n) => !mine || n.village_id === me), [x, sort, mine, me]);
+  const best = [1, 2, 3, 4].map((i) => Math.max(...x.ninjas.map((n) => n[`p${i}` as "p1"])));
+  const log = x.log.filter((l) => l.p === ph);
+  const cell = (n: N, i: 1 | 2 | 3 | 4) => {
+    const v = n[`p${i}`]; if (x.phase < i || (!v && n.out_phase !== null && n.out_phase < i)) return <span className="text-stone-700">—</span>;
+    return <span className={v === best[i - 1] ? "rounded bg-amber-500/20 px-1 font-bold text-amber-300" : ""}>{Math.round(v)}</span>;
+  };
+  const status = (n: N) => n.fate === "morto" ? <span className="text-red-400">morreu †</span> : n.promoted ? <span className="font-bold text-emerald-300">Chunin!</span> : n.out_phase ? <span className="text-stone-500">fase {n.out_phase}</span> : x.resolved ? <span className="text-amber-300">campeão</span> : <span className="text-sky-300">na disputa</span>;
+  return (
+    <div className="space-y-4">
+      {x.resolved && x.results?.champion && (
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="rounded-xl border border-amber-600 bg-amber-950/30 p-3"><div className="text-[11px] uppercase text-amber-400">Campeão do torneio</div><b>{x.results.champion.name}</b><div className="text-xs text-stone-400">{x.results.champion.vname}</div></div>
+          {x.results.best?.map((b) => <div key={b.phase} className="rounded-xl border border-stone-800 bg-stone-900/60 p-3"><div className="text-[11px] uppercase text-stone-500">Melhor: {PH[b.phase - 1].n}</div><b>{b.name}</b> <span className="text-amber-300">{Math.round(b.pts)}</span><div className="text-xs text-stone-400">{b.vname}</div></div>)}
+        </div>)}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="panel overflow-x-auto p-0">
+          <div className="flex items-center justify-between p-3"><h2 className="font-bold">Ranking geral{x.resolved ? "" : " (parcial)"}</h2>
+            <label className="flex items-center gap-1.5 text-xs text-stone-400"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="accent-orange-500" />só minha vila</label></div>
+          <table className="w-full min-w-[520px] text-sm">
+            <thead><tr className="border-y border-stone-800 text-[11px] text-stone-500"><th className="p-2 text-left">#</th><th className="text-left">Ninja</th>
+              {(["p1", "p2", "p3", "p4", "total"] as const).map((k, i) => <th key={k} className="px-1"><button onClick={() => setSort(k)} className={sort === k ? "text-orange-300" : "hover:text-stone-300"}>{["Escrita", "Floresta", "Prelim.", "Final", "Média"][i]}</button></th>)}<th className="pr-3 text-right">Situação</th></tr></thead>
+            <tbody>{rows.map((n, i) => (
+              <tr key={n.id} className={`border-b border-stone-900 ${n.village_id === me ? "bg-orange-950/25" : ""} ${n.fate === "morto" ? "opacity-60" : ""}`}>
+                <td className="p-2 tabular-nums text-stone-500">{x.resolved && sort === "total" ? n.place : i + 1}</td>
+                <td className="py-1.5"><div className="flex items-center gap-2"><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: 14 }} clan={clan(n.clan_id)} size={28} country={country} />
+                  <div className="min-w-0"><div className="font-semibold">{n.name}</div><div className="text-[10px] text-stone-500">{n.vname} · {n.team}{n.note ? ` · ${n.note}` : ""}</div></div></div></td>
+                {([1, 2, 3, 4] as const).map((k) => <td key={k} className="px-1 text-center tabular-nums">{cell(n, k)}</td>)}
+                <td className="px-1 text-center font-bold tabular-nums text-orange-200">{Number(n.total).toFixed(1).replace(".", ",")}</td>
+                <td className="whitespace-nowrap pr-3 text-right text-xs">{status(n)}</td>
+              </tr>))}</tbody>
+          </table>
         </div>
-      )}
+        <div className="panel">
+          <h2 className="mb-2 font-bold">O que aconteceu</h2>
+          <div className="mb-2 flex flex-wrap gap-1">{PH.map((p, i) => <button key={p.n} disabled={x.phase <= i} onClick={() => setPh(i + 1)} className={`chip ${ph === i + 1 ? "chip-on" : ""} disabled:opacity-30`}>{p.n}</button>)}</div>
+          <ul className="max-h-[560px] space-y-1 overflow-y-auto text-xs">
+            {log.map((l, i) => <li key={i} className={l.k === "morto" || l.k === "morte" ? "text-red-300" : "text-stone-300"}>{l.r && (i === 0 || log[i - 1].r !== l.r) && <div className="mb-0.5 mt-2 text-[11px] font-bold uppercase text-stone-500">{l.r}</div>}{l.t}</li>)}
+            {!log.length && <li className="text-stone-500">Nada de especial nesta fase.</li>}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }

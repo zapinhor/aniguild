@@ -5,9 +5,9 @@ import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Traits } from "@/components/ui";
 import { sfx } from "@/lib/sfx";
-import { ATTRS, ATTR_COLOR, ATTR_SHORT } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ATTR_SHORT, TIERS, roomOf } from "@/lib/kv";
 
-type Got = { id: number; name: string; image: string | null; sex: "M" | "F"; tier: "comum" | "raro" | "conhecido"; power: number;
+type Got = { id: number; name: string; image: string | null; sex: "M" | "F"; tier: "comum" | "raro" | "conhecido"; power: number; level: number; student: boolean;
   clan: string | null; kekkei: string | null; traits: string[]; attrs: Record<string, number> };
 const TIER = { comum: { label: "Ninja habilidoso", c: "#a8a29e" }, raro: { label: "Prodígio raro", c: "#c084fc" }, conhecido: { label: "Personagem do anime!", c: "#fbbf24" } };
 
@@ -16,7 +16,7 @@ export default function Convocar() {
   const s = state!;
   const [phase, setPhase] = useState<"idle" | "seal" | "reveal">("idle");
   const [got, setGot] = useState<Got | null>(null);
-  const n = s.village.scrolls ?? 0;
+  const n = s.village.scrolls ?? 0, full = roomOf(s) <= 0;
 
   async function summon() {
     setPhase("seal"); setGot(null); sfx.charge();
@@ -26,7 +26,9 @@ export default function Convocar() {
     if (!r) { setPhase("idle"); return; }
     sfx.poof(); setGot(r); setPhase("reveal");
     setTimeout(() => sfx.reveal(r.tier !== "comum"), 350);
+    if (r.level === 5) setTimeout(() => sfx.reveal(true), 1100);
   }
+  const col = got ? TIERS[got.level]?.color ?? TIER[got.tier].c : "#fff";
   const clan = got ? s.clans.find((c) => c.name === got.clan) ?? null : null;
 
   return (
@@ -43,7 +45,8 @@ export default function Convocar() {
                 <span className="font-[family-name:var(--font-ninja)] text-6xl text-orange-500/80">召</span>
               </div>
               <div className="text-lg">Você tem <b className="text-orange-300">{n}</b> pergaminho{n === 1 ? "" : "s"}</div>
-              <button className="btn px-8 py-3 text-lg" onClick={summon} disabled={n < 1}><Icon name="convocar" />Convocar (1 pergaminho)</button>
+              <button className="btn px-8 py-3 text-lg" onClick={summon} disabled={n < 1 || full}><Icon name="convocar" />Convocar (1 pergaminho)</button>
+              {full && <p className="text-sm text-red-300">A vila está cheia. <Link href="/construcoes/" className="underline">Construa mais casas</Link> antes de convocar.</p>}
               {n < 1 && <p className="text-sm text-stone-400">Sem pergaminhos. Ganhe em <Link href="/missoes/" className="text-orange-300 underline">missões</Link> e <Link href="/expedicoes/" className="text-orange-300 underline">expedições</Link>, ou com <Link href="/codigos/" className="text-orange-300 underline">códigos</Link> e <Link href="/convidar/" className="text-orange-300 underline">convites</Link>.</p>}
             </div>
           )}
@@ -58,9 +61,9 @@ export default function Convocar() {
             <>
               <div className="kv-smoke pointer-events-none absolute inset-0" />
               <div className="kv-reveal flex w-full max-w-sm flex-col items-center gap-3">
-                <div className="text-sm font-bold uppercase tracking-widest" style={{ color: TIER[got.tier].c }}>{TIER[got.tier].label}</div>
-                <div className="rounded-full p-1" style={{ boxShadow: `0 0 0 3px ${TIER[got.tier].c}, 0 0 40px ${TIER[got.tier].c}88` }}>
-                  <Avatar r={{ ...got, is_kage: false }} clan={clan} size={120} country={s.village.country} />
+                <div className="text-sm font-bold uppercase tracking-widest" style={{ color: col }}>{TIERS[got.level]?.label ?? TIER[got.tier].label}</div>
+                <div className="rounded-full p-1" style={{ boxShadow: `${got.level >= 3 ? "0 0 0 0" : "0 0 0 3px"} ${col}, 0 0 40px ${col}88` }}>
+                  <Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={120} country={s.village.country} />
                 </div>
                 <div className="text-2xl font-black">{got.name}</div>
                 <div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
@@ -73,6 +76,7 @@ export default function Convocar() {
                   ))}
                 </div>
                 <Traits traits={got.traits} />
+                <p className="text-xs text-stone-400">{got.student ? "Entrou como estudante da academia. Você decide quando ele vira genin." : "Já chega pronto para missões."}</p>
                 <div className="mt-2 flex gap-2">
                   <Link href="/moradores/" className="btn-ghost">Ver moradores</Link>
                   <button className="btn" onClick={() => (n > 0 ? summon() : setPhase("idle"))}>{n > 0 ? `Convocar de novo (${n})` : "Fechar"}</button>
@@ -87,7 +91,8 @@ export default function Convocar() {
             <h2 className="font-bold">O que pode vir</h2>
             <p><b className="text-stone-300">Ninja habilidoso</b> <span className="text-stone-400">· sempre de um clã, atributos bem acima de um viajante comum.</span></p>
             <p><b className="text-purple-300">Prodígio raro</b> <span className="text-stone-400">· ainda mais forte e com o traço Prodígio.</span></p>
-            <p><b className="text-amber-300">Personagem do anime</b> <span className="text-stone-400">· cerca de 1 em 3 convocações. Não é lendário, mas é forte.</span></p>
+            <p><b className="text-amber-300">Personagem do anime</b> <span className="text-stone-400">· cerca de 1 em 3 convocações. Cada um tem o clã e os atributos dele no anime.</span></p>
+            <p><b className="text-amber-200">Deus shinobi</b> <span className="text-stone-400">· Hagoromo, Hamura, Indra e Ashura: raríssimos, e só existe um de cada no mundo.</span></p>
           </div>
           <div className="panel space-y-2 text-sm">
             <h2 className="font-bold">Como conseguir pergaminhos</h2>

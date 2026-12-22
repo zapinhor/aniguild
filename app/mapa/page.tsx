@@ -38,7 +38,7 @@ export default function Mapa() {
   return (
     <div>
       <h1 className="h1">Mapa do mundo ninja</h1>
-      <p className="sub">Toque num país para ver as vilas dos jogadores que moram lá, os melhores recursos, os clãs e os locais de exploração.</p>
+      <p className="sub">Toque num país para ver as vilas dos jogadores que moram lá (e numa vila para visitar), os melhores recursos, os clãs e os locais de exploração.</p>
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="self-start overflow-hidden rounded-2xl border border-stone-700 bg-[#8fb0cc] shadow-xl" data-tut="mapa">
           <svg viewBox="0 0 1200 706" className="block h-auto w-full select-none">
@@ -67,18 +67,20 @@ export default function Mapa() {
                 <text x={m.x} y={m.y + 12} fontSize="12" textAnchor="middle" fill="#3f3f3f" opacity=".8">{m.name}</text>
               </g>
             ))}
-            {LANDS.filter((l) => l.playable).map((l) => {
-              const n = villagesIn(l.key).findIndex((g) => g.village!.id === s.village.id);
-              if (n < 0) return null;
+            {LANDS.filter((l) => l.playable).flatMap((l) => villagesIn(l.key).map((g, n) => {
+              const mine = g.village!.id === s.village.id;
+              if (!mine && sel !== l.key) return null; // as outras vilas só aparecem no país escolhido
               const [x, y] = villageSpot(l, n);
               return (
-                <g key={l.key} transform={`translate(${x},${y})`} style={{ pointerEvents: "none" }}>
-                  <title>{s.village.name} (sua vila)</title>
-                  <circle r="13" fill="none" stroke="#facc15" strokeWidth="2" className="kv-pulse" />
-                  <circle r="6" fill="#facc15" stroke="#fff" strokeWidth="2" />
+                <g key={g.id} transform={`translate(${x},${y})`} className="cursor-pointer" onClick={(e) => { e.stopPropagation(); openVillage(g.village!.id); }}>
+                  <title>{g.village!.name}{mine ? " (sua vila)" : ""} · toque para visitar</title>
+                  <circle r="16" fill="transparent" />
+                  {mine && <circle r="13" fill="none" stroke="#facc15" strokeWidth="2" className="kv-pulse" />}
+                  <circle r="7" fill={mine ? "#facc15" : g.village!.ally ? "#3b82f6" : g.village!.friend ? "#10b981" : "#dc2626"} stroke="#fff" strokeWidth="2" />
+                  <text y="20" textAnchor="middle" fontSize="12" fontWeight={800} fill="#1c1917" stroke="#fff" strokeOpacity=".8" strokeWidth="3" paintOrder="stroke">{g.village!.name}</text>
                 </g>
               );
-            })}
+            }))}
             {LANDS.filter((l) => l.playable).map((l) => {
               const c = villagesIn(l.key).length;
               if (!c || sel === l.key) return null;
