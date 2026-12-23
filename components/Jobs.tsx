@@ -37,8 +37,8 @@ export function AutoJobs({ onClose }: { onClose: () => void }) {
 
 // quem pode deixar de ser ninja agora
 export const canDismiss = (r: Resident, now: number) => r.status === "morador" && r.role === "ninja" && !r.is_kage && age(r) >= 16 && !(r.busy_until && new Date(r.busy_until).getTime() > now);
-// os mais fracos entre os já formados: estudante ainda não rendeu o que pode
-export const weakest = (l: Resident[], now: number, n = 10) => l.filter((r) => canDismiss(r, now) && r.rank >= 0).sort((a, b) => a.power - b.power || a.id - b.id).slice(0, n);
+// os mais fracos entre os já formados e fora das equipes: estudante ainda não rendeu o que pode, e tirar um sensei ou membro deixaria a equipe parada
+export const weakest = (l: Resident[], teams: { leader_id: number; member_ids: number[] }[], now: number, n = 10) => { const busy = new Set(teams.flatMap((t) => [t.leader_id, ...t.member_ids])); return l.filter((r) => canDismiss(r, now) && r.rank >= 0 && !busy.has(r.id)).sort((a, b) => a.power - b.power || a.id - b.id).slice(0, n); };
 
 export function DismissNinjas({ ids, onClose, onDone }: { ids: number[]; onClose: () => void; onDone: () => void }) {
   const { state, act, toast } = useGame(), s = state!, [keep, setKeep] = useState<Set<number>>(new Set()), [busy, setBusy] = useState(false);

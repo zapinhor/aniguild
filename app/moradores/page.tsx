@@ -56,7 +56,7 @@ export default function Moradores() {
   const se = useSearch(list, s.clans, undefined, { min: 0, hint: "Pesquisar morador por nome, clã ou linhagem…" }), [lim, setLim] = useState(40);
   useEffect(() => setLim(40), [se.q, filter, pat, fn, sort, place]);
   const pats = useMemo(() => PATENTS.map((p) => ({ ...p, n: s.residents.filter((r) => hasPatent(r, p.k)).length })).filter((p) => p.n > 0 || p.k === pat), [s, pat]);
-  const weak = useMemo(() => weakest(s.residents, now), [s, now]);
+  const weak = useMemo(() => weakest(s.residents, s.teams, now), [s, now]);
 
   return (
     <div>
@@ -75,8 +75,8 @@ export default function Moradores() {
       </div>}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button className="btn btn-sm" onClick={() => setAuto(true)}>Atribuir funções automáticas</button>
-        {filter === "ninjas" ? <><button className="btn-ghost btn-sm" disabled={weak.length === 0} onClick={() => setOut(weak.map((r) => r.id))}>Tirar os 10 mais fracos</button>
-          {sel.size > 0 ? <><button className="btn btn-sm" onClick={() => setOut([...sel])}>Tirar da função ({sel.size})</button><button className="text-xs text-stone-400 underline" onClick={() => setSel(new Set())}>limpar</button></> : <span className="text-[11px] text-stone-500">ou marque na lista quem deixa de ser ninja</span>}</>
+        {filter === "ninjas" ? <><button className="btn-ghost btn-sm" disabled={weak.length === 0} onClick={() => setOut(weak.map((r) => r.id))}>Tirar os 10 mais fracos fora das equipes</button>
+          {sel.size > 0 ? <><button className="btn btn-sm" onClick={() => setOut([...sel])}>Tirar da função ({sel.size})</button><button className="text-xs text-stone-400 underline" onClick={() => setSel(new Set())}>limpar</button></> : <span className="text-[11px] text-stone-500">{weak.length === 0 ? "todos os ninjas livres já estão em equipes; " : "quem lidera ou faz parte de equipe não entra; "}ou marque na lista quem deixa de ser ninja</span>}</>
           : <span className="text-[11px] text-stone-500">coloca cada civil onde ele rende mais; ninjas não mudam</span>}
       </div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5">
