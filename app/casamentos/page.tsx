@@ -55,7 +55,7 @@ export default function Casamentos() {
   return (
     <div>
       <h1 className="h1">Casamentos</h1>
-      <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si.</p>
+      <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si. Para desfazer um casamento, use Separar em “Casais da vila”.</p>
 
       <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos os pares"], ["puro", "Linhagem pura"], ["mut", "Buscar mutação"]] as const).map(([k, l]) => <button key={k} className={`chip ${mode === k ? "chip-on" : ""}`} onClick={() => setMode(k)}>{l}</button>)}</div>
       {ss.box}
@@ -91,12 +91,13 @@ export default function Casamentos() {
           {sc.box}
           <div className="grid max-h-[60vh] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
             {sc.shown.map(([m, f]) => (
-              <div key={f.id} className="panel flex items-center gap-2 p-3 text-sm">
-                <Person r={m} clan={clan(m.clan_id)} /><span className="text-pink-400">♥</span><Person r={f} clan={clan(f.clan_id)} />
-                <div className="ml-auto text-right text-xs text-stone-400">
+              <div key={f.id} className="panel flex min-w-0 flex-col gap-2 p-3 text-sm xl:flex-row xl:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-2"><Person r={m} clan={clan(m.clan_id)} /><span className="text-pink-400">♥</span><Person r={f} clan={clan(f.clan_id)} /></div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-400 xl:block xl:text-right">
                   {f.children}/{s.config.max_children} filhos
                   <div>{f.pregnant_until ? <span className="text-pink-300">nasce em {until(f.pregnant_until, now)}</span>
                     : age(f) < 18 ? "jovem demais" : age(f) > 40 ? "não terão mais filhos" : f.children >= (s.config.max_children ?? 4) ? "família completa" : `${Math.round((s.config.birth_chance_year ?? 0.85) * 100)}%/ano de chance`}</div>
+                  <button data-separar className="btn-ghost btn-sm ml-auto xl:mt-1" onClick={() => { if (confirm(`Separar ${m.name} e ${f.name}? Os dois ficam tristes (−10 de felicidade${m.clan_id && m.clan_id === f.clan_id ? ", e −5 em todo o clã" : ""}) e podem casar de novo com outras pessoas.${f.pregnant_until ? " O bebê que está a caminho nasce normalmente." : ""}`)) act("kv_separate", { p_a: m.id, p_b: f.id }, `${m.name} e ${f.name} se separaram.`); }}>Separar</button>
                 </div>
               </div>
             ))}

@@ -9,7 +9,7 @@ import { useRpc } from "@/components/useRpc";
 import { Avatar, ClanTag, SpecTag, Tabs } from "@/components/ui";
 import { JOB_LABEL, fmt, rankName, until, type Resident } from "@/lib/kv";
 
-type P = Resident & { worth: number; will: number; pure: boolean; why?: string | null; married?: boolean };
+type P = Resident & { worth: number; will: number; pure: boolean; why?: string | null; mate?: string | null };
 type Kind = "contratar" | "trocar" | "emprestar" | "casal";
 type Pact = { id: number; kind: Kind; ryo: number; days: number | null; status: string; expires_at: string; seller: string; buyer: string | null; by: string; seller_name: string; seller_country: string; buyer_name: string | null; buyer_country: string | null; res: P[]; swap: P[]; kids: number };
 type Away = P & { until: string; village: string; price: number };
@@ -29,6 +29,13 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const chance = (p: P, ryo: number) => clamp(p.will + clamp((ryo / Math.max(1, p.worth) - 1) * 0.4, -0.5, 0.35), 0.05, 0.95);
 const role = (p: P) => p.role === "ninja" ? `${rankName(p.rank)}${p.medic ? " médico" : ""}${p.anbu ? " ANBU" : ""}` : p.job ? JOB_LABEL[p.job] : "sem trabalho";
 const suggest = (k: Kind, a: P[], b?: P, days = 1) => { const w = a.reduce((x, r) => x + r.worth, 0), r10 = (n: number) => Math.round(n / 10) * 10; return k === "casal" ? r10(w * 2) : k === "emprestar" ? Math.max(100, r10(w * 0.08 * days)) : k === "trocar" ? r10(w - (b?.worth ?? 0)) : r10(w); };
+
+const casado = (p: P) => `${p.sex === "F" ? "casada" : "casado"} com ${p.mate}`;
+/** Aviso de que o casamento acaba quando a pessoa muda de vila. */
+function Separa({ l }: { l: P[] }) {
+  const c = l.filter((p) => p.mate);
+  return c.length ? <p data-separa className="rounded-lg border border-amber-700/50 bg-amber-950/30 p-2 text-xs text-amber-200">{c.map((p) => `${p.name} é ${casado(p)}.`).join(" ")} {c.length > 1 ? "Os casamentos acabam" : "O casamento acaba"} se o negócio for fechado.</p> : null;
+}
 
 export default function Negocios() {
   const { state } = useGame(), s = state!;
@@ -69,6 +76,7 @@ function Ofertas({ d, reload }: { d: Data; reload: () => void }) {
       <div className="flex flex-wrap items-center gap-x-2 text-xs"><span className="chip chip-on !py-0.5">{KIND[p.kind].l}</span><b>{p.seller_name}</b>{p.buyer_name && <><span className="text-stone-500">→</span><b>{p.buyer_name}</b></>}<span className="ml-auto text-stone-500">acaba em {until(p.expires_at, now)}</span></div>
       <div className="grid gap-2 sm:grid-cols-2">{p.res.map((r) => <Pessoa key={r.id} p={r} country={p.seller_country} />)}{p.kind === "trocar" && p.swap.map((r) => <div key={r.id} className="flex items-center gap-2"><span className="text-stone-500">por</span><Pessoa p={r} country={p.buyer_country ?? undefined} /></div>)}</div>
       {p.kids > 0 && <p className="text-xs text-stone-400">{p.kids} {p.kids === 1 ? "filho pequeno vai" : "filhos pequenos vão"} junto.</p>}
+      {(p.kind === "contratar" || p.kind === "trocar") && <Separa l={[...p.res, ...p.swap]} />}
       <div className="flex flex-wrap items-center gap-2"><b className="text-amber-200">{p.ryo === 0 ? "sem ryō" : `${fmt(Math.abs(p.ryo))} ryō`}</b><span className="text-xs text-stone-400">{p.days ? `por ${p.days} dia(s)` : ""}{p.kind === "trocar" && p.ryo !== 0 ? (p.ryo > 0) === sell ? "para você" : "pagos por você" : ""}</span><span className="ml-auto flex gap-2">{foot}</span></div>
     </div>); };
   return (
@@ -93,10 +101,10 @@ function Propor({ d, own, alvo, setAlvo, done }: { d: Data; own?: boolean; alvo:
   const rows = useMemo(() => { const l = src?.list ?? [];
     if (kind === "casal") return l.filter((r) => r.sex === "M" && r.pure && r.spouse_id).flatMap((r) => { const w = l.find((x) => x.id === r.spouse_id); return w && w.pure && w.clan_id === r.clan_id ? [[r, w]] : []; });
     if (kind === "emprestar") return l.filter((r) => r.role === "ninja" && r.rank >= 0).map((r) => [r]);
-    return l.map((r) => [r.married && !r.why ? { ...r, why: `${r.sex === "F" ? "casada" : "casado"} com ${l.find((x) => x.id === r.spouse_id)?.name ?? "alguém da vila"}${r.role === "ninja" && r.rank >= 0 ? ": só por empréstimo" : ""}` } : r]); }, [src, kind]);
+    return l.map((r) => [r]); }, [src, kind]);
   const vis = useMemo(() => rows.filter((x) => ver === "anime" ? x.some((r) => r.char_id) : ver === "livres" ? !x.some((r) => r.why) : true), [rows, ver]);
   const conta = { todos: rows.length, anime: rows.filter((x) => x.some((r) => r.char_id)).length, livres: rows.filter((x) => !x.some((r) => r.why)).length };
-  const f = useSearch(vis, s.clans, (x) => x), fm = useSearch((ours?.list ?? []).filter((r) => !r.married && !r.why), s.clans);
+  const f = useSearch(vis, s.clans, (x) => x), fm = useSearch((ours?.list ?? []).filter((r) => !r.why), s.clans);
   const pick = rows.find((x) => x[0].id === sel) ?? null, sw = ours?.list.find((r) => r.id === mine), hint = pick ? suggest(kind, pick, sw, days) : 0;
   const val = ryo ?? Math.abs(hint), sd = ryo === null && kind === "trocar" ? (hint < 0 ? -1 : 1) : side, total = kind === "trocar" ? val * sd : val;
   const box = useRef<HTMLDivElement>(null);
@@ -119,18 +127,19 @@ function Propor({ d, own, alvo, setAlvo, done }: { d: Data; own?: boolean; alvo:
           {rows.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos"], ["anime", "Do anime"], ["livres", "Disponíveis"]] as const).map(([k, l]) => <button key={k} data-ver={k} aria-pressed={ver === k} className={`chip ${ver === k ? "chip-on" : ""}`} onClick={() => setVer(k)}>{l} ({conta[k]})</button>)}</div>}{f.box}
           <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">{f.shown.slice(0, 80).map((x) => { const no = x.find((r) => r.why); return (
             <button key={x[0].id} data-pessoa disabled={!!no} onClick={() => { setSel(x[0].id); setRyo(null); if (window.innerWidth < 1024) setTimeout(() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className={`flex w-full flex-wrap items-center gap-2 rounded-lg border p-2 ${sel === x[0].id ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-60`}>
-              {x.map((r, i) => <span key={r.id} className="contents">{i > 0 && <span className="text-pink-400">♥</span>}<Pessoa p={r} country={src.country} sub={r.why ?? undefined} /></span>)}<span className="ml-auto text-right text-[11px] text-stone-500">vale<b className="block text-sm text-amber-200">{fmt(x.reduce((a, r) => a + r.worth, 0))}</b></span></button>); })}
+              {x.map((r, i) => <span key={r.id} className="contents">{i > 0 && <span className="text-pink-400">♥</span>}<Pessoa p={r} country={src.country} sub={r.why ?? (kind !== "casal" && r.mate ? casado(r) : undefined)} /></span>)}<span className="ml-auto text-right text-[11px] text-stone-500">vale<b className="block text-sm text-amber-200">{fmt(x.reduce((a, r) => a + r.worth, 0))}</b></span></button>); })}
             {f.shown.length > 80 && <p className="py-2 text-center text-xs text-stone-500">Pesquise para ver os outros {f.shown.length - 80}.</p>}
             {!rows.length && <p className="py-3 text-center text-sm text-stone-500">{kind === "casal" ? "Nenhum casal de puro sangue aqui. Os dois precisam ser do mesmo clã e sem mistura." : "Ninguém disponível para esse negócio."}</p>}
             {rows.length > 0 && !vis.length && <p className="py-3 text-center text-sm text-stone-500">{ver === "anime" ? "Nenhum personagem do anime aqui." : "Ninguém disponível agora."}</p>}</div></>}</div>
         <div ref={box} className="panel scroll-mt-32 space-y-3 lg:sticky lg:top-24">
           {!pick ? <p className="text-sm text-stone-500">Escolha {kind === "casal" ? "um casal" : "alguém"} na lista.</p> : <>
             <div className="space-y-2">{pick.map((r) => <Pessoa key={r.id} p={r} country={src?.country} />)}</div>
-            {kind === "trocar" && <div><div className="mb-1 text-xs text-stone-400">Quem você manda no lugar</div>{fm.box}<div className="max-h-56 space-y-1 overflow-y-auto pr-1">{fm.shown.map((r) => <button key={r.id} data-troca onClick={() => { setMine(r.id); setRyo(null); }} className={`flex w-full rounded-lg border p-1.5 ${mine === r.id ? "border-orange-500 bg-orange-950/40" : "border-stone-800"}`}><Pessoa p={r} right={<b className="text-xs text-amber-200">{fmt(r.worth)}</b>} /></button>)}</div></div>}
+            {kind === "trocar" && <div><div className="mb-1 text-xs text-stone-400">Quem você manda no lugar</div>{fm.box}<div className="max-h-56 space-y-1 overflow-y-auto pr-1">{fm.shown.map((r) => <button key={r.id} data-troca onClick={() => { setMine(r.id); setRyo(null); }} className={`flex w-full rounded-lg border p-1.5 ${mine === r.id ? "border-orange-500 bg-orange-950/40" : "border-stone-800"}`}><Pessoa p={r} sub={r.mate ? casado(r) : undefined} right={<b className="text-xs text-amber-200">{fmt(r.worth)}</b>} /></button>)}</div></div>}
             {kind === "emprestar" && <label className="block text-xs text-stone-400">Por quantos dias<select value={days} onChange={(e) => { setDays(+e.target.value); setRyo(null); }} className="input mt-1 text-sm">{[1, 2, 3, 4, 5, 6, 7].map((x) => <option key={x} value={x}>{x} dia{x > 1 ? "s" : ""}</option>)}</select></label>}
             {kind === "trocar" && <div className="flex gap-1.5">{([[1, "Eu pago"], [-1, "Eles pagam"]] as const).map(([v, l]) => <button key={v} className={`chip ${sd === v ? "chip-on" : ""}`} onClick={() => { setRyo(val); setSide(v); }}>{l}</button>)}</div>}
             <label className="block text-xs text-stone-400">{own ? "Quanto você quer receber" : kind === "trocar" ? "Diferença em ryō" : "Quanto você paga"}<input data-valor type="number" min={0} step={50} value={val || ""} onChange={(e) => { setSide(sd); setRyo(Math.max(0, Math.floor(+e.target.value) || 0)); }} className="input mt-1 text-sm" /></label>
             <button className="text-xs text-orange-300 hover:underline" onClick={() => setRyo(null)}>Usar o preço sugerido: {fmt(Math.abs(hint))} ryō{kind === "trocar" && hint < 0 ? ", pagos por eles" : ""}</button>
+            {(kind === "contratar" || kind === "trocar") && <Separa l={[pick[0], ...(kind === "trocar" && sw ? [sw] : [])]} />}
             {kind === "contratar" && <p className="text-xs">Chance de {pick[0].name} topar: <b className={chance(pick[0], val) >= 0.6 ? "text-emerald-300" : chance(pick[0], val) >= 0.35 ? "text-amber-300" : "text-red-300"}>{Math.round(chance(pick[0], val) * 100)}%</b><span className="block text-stone-500">{own ? "A pessoa responde na hora em que você anuncia." : "Vale depois que o outro Kage aceitar."} Mais ryō aumenta a chance.</span></p>}
             <button className="btn w-full" disabled={busy || d.torre < 2 || (kind === "trocar" ? !mine : val < 100) || (!own && total > d.ryo)} onClick={send}>{own ? "Anunciar" : total > d.ryo ? "Falta ryō" : "Enviar oferta"}</button></>}
         </div></div>}
