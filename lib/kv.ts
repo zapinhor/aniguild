@@ -44,14 +44,14 @@ export type Village = {
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
-export type Expedition = { id: number; region_id: number; region: string; kind?: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
+export type Expedition = { id: number; region_id: number; region: string; kind?: string; ninja_ids: number[]; auto?: boolean; team_id?: number | null; team_name?: string | null; hours: number; started_at: string; ends_at: string; done: boolean;
   result: { ok: boolean; chance: number; loot: Record<string, number>; refugee: string | null; clue: string | null; fates: { name: string; fate: string }[]; peril: string; relic?: { code: string; who: string } | null } | null };
 export type Council = { id: number; code: string; text: string; data: Record<string, unknown>; expires_at: string };
 export type Incoming = { id: number; from: string; from_id: string; objective: string; started_at: string; arrives_at: string; n: number };
 export type Outgoing = { id: number; to: string | null; to_id: string | null; region_id: number | null; objective: string; started_at: string; arrives_at: string; ninja_ids: number[] };
 export type ItemDef = { name: string; price: number; kind: "basico" | "regional" | "produzido" | "raro"; country?: string };
 export type RegionDef = { danger: number; name: string; peril: string; fail: string; loot: string[] };
-export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; route?: string[] | null; result: { ok: boolean; chance: number; casualty: string | null; ambush?: string } | null };
+export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; auto?: boolean; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; route?: string[] | null; result: { ok: boolean; chance: number; casualty: string | null; ambush?: string } | null };
 export type LogEntry = { id: number; at: string; kind: string; text: string };
 export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
 export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; base?: number; torre: number; items?: Record<string, number> };
@@ -70,11 +70,13 @@ export const bestAttr = (r: Resident) => COMBAT.reduce((a, k) => (r[k] > r[a] ? 
 export const roomOf = (s: GameState) => (s.buildings.casa?.level ?? 0) * (s.config.house_capacity ?? 12) - s.residents.filter((r) => r.status === "morador").length;
 // pergaminhos para terminar agora: 1 a cada 6 h (ou parte) que faltam, igual ao banco (kv_rush_cost)
 export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new Date(end).getTime() - now) / 21600000));
-export type Team = { id: number; name: string; leader_id: number; member_ids: number[] };
+// saída automática da equipe: missão (k "m") ou expedição (k "e")
+export type Auto = { k: "m" | "e"; code?: string; region?: number; name?: string; hours?: number };
+export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number };
 export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
-  residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
+  residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; jonin_ext?: { starts_at: string; live: boolean; mine: number[] } | null; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
@@ -184,6 +186,8 @@ export const BONUS: Record<string, string> = {
   missao: "+15% de sucesso em missões", producao: "+15% de produção", aprovacao: "Aprovação nunca cai abaixo de 30%",
 };
 export const OBJECTIVE: Record<string, string> = { saque: "Saque", sequestro: "Sequestro", conquista: "Conquista" };
+/** Dia e hora curtos: 23/12 14:05 */
+export const hm = (x: string) => new Date(x).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 export const itemName = (s: { defs: { items: Record<string, ItemDef> } } | null, k: string) =>
   ({ ryo: "Ryō", food: "Comida", wood: "Madeira", stone: "Pedra", scrolls: "Pergaminho de convocação" } as Record<string, string>)[k] ?? s?.defs.items[k]?.name ?? k;
 export function stock(v: Village, k: string) {

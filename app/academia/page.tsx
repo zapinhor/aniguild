@@ -54,7 +54,7 @@ export default function Academia() {
       {picks > 0 && (
         <div data-tut="jounins" className="panel mb-4 flex flex-wrap items-center gap-3 border-amber-700 bg-amber-950/20">
           <Icon name="crown" size={26} className="text-amber-300" />
-          <div className="min-w-0 flex-1 basis-52"><b>Escolha seus primeiros jounins</b><p className="text-sm text-stone-400">Você ainda pode nomear {picks} {picks === 1 ? "pessoa" : "pessoas"} direto a jounin para liderar as primeiras equipes. Quem é escolhido ganha +10 nos atributos de combate e inteligência.</p></div>
+          <div className="min-w-0 flex-1 basis-52"><b>Nomeie {picks === 1 ? "1 jounin" : `${picks} jounins`}</b><p className="text-sm text-stone-400">Você decide quem vira jounin na hora, sem prova: serve qualquer morador adulto que ainda não seja jounin. Quem é escolhido ganha +10 nos atributos de combate e inteligência.</p></div>
           <button className="btn" onClick={() => setPicking(true)}>Escolher jounin</button>
         </div>
       )}
@@ -83,7 +83,7 @@ export default function Academia() {
         </div>
       </div>
 
-      <Link href="/jounin/" className="panel mb-4 flex flex-wrap items-center gap-3 border-orange-900 transition hover:border-orange-600"><Icon name="sword" size={24} className="text-orange-300" /><div className="min-w-0 flex-1 basis-52"><b>Prova Jounin e ANBU</b><p className="text-xs text-stone-400">Uma vez por semana seus chunins disputam até {s.jonin_slots ?? 4} vagas de jounin. Os 3 caçadores ANBU são escolhidos por você.</p></div><span className="text-sm text-orange-300">{s.village.jonin_exam && new Date(s.village.jonin_exam.ends_at).getTime() > now ? "ao vivo agora" : "abrir"} →</span></Link>
+      <Link href="/jounin/" className="panel mb-4 flex flex-wrap items-center gap-3 border-orange-900 transition hover:border-orange-600"><Icon name="sword" size={24} className="text-orange-300" /><div className="min-w-0 flex-1 basis-52"><b>Prova Jounin e ANBU</b><p className="text-xs text-stone-400">A cada 2 dias seus chunins disputam {s.jonin_slots ?? 5} vagas de jounin na vila; a cada 3 dias, mais 10 contra as outras vilas. Os 3 caçadores ANBU são escolhidos por você.</p></div><span className="text-sm text-orange-300">{s.village.jonin_exam && new Date(s.village.jonin_exam.ends_at).getTime() > now ? "ao vivo agora" : "abrir"} →</span></Link>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
         <section className="panel space-y-3">

@@ -1,15 +1,16 @@
 "use client";
-// Prova Jounin interna (1 por semana; vila grande aprova mais) e os 3 caçadores ANBU escolhidos pelo Kage.
+// Provas Jounin: a interna (a cada 2 dias) e a externa, contra as outras vilas (a cada 3 dias), e os 3 caçadores ANBU escolhidos pelo Kage.
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { InternalExam } from "@/components/InternalExam";
-import { Attrs, Avatar, Modal, TierTag } from "@/components/ui";
+import { JoninExterno } from "@/components/JoninExterno";
+import { Attrs, Avatar, Modal, Tabs, TierTag } from "@/components/ui";
 import { facultyIds, rankName, type Clan } from "@/lib/kv";
 
 const ms = (x: string) => new Date(x).getTime();
 
 export default function Jounin() {
-  const { state, act } = useGame(), now = useNow(), s = state!, [pick, setPick] = useState(false);
+  const { state, act } = useGame(), now = useNow(), s = state!, [pick, setPick] = useState(false), [aba, setAba] = useState<"interna" | "externa">(s.jonin_ext?.live ? "externa" : "interna");
   const clan = (id: number | null): Clan | null => s.clans.find((c) => c.id === id) ?? null;
   const living = s.residents.filter((r) => r.status === "morador" && r.role === "ninja");
   const anbu = living.filter((r) => r.anbu), able = living.filter((r) => r.rank >= 2 && !r.is_kage && !r.anbu).sort((a, b) => b.power - a.power);
@@ -17,9 +18,10 @@ export default function Jounin() {
 
   return (
     <div className="space-y-4">
-      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">A prova é interna, uma vez por semana. Todo chunin da vila pode disputar: primeiro a prova tática, depois 3 rodadas de lutas, em que o mais forte leva vantagem, mas pode perder. Ninguém morre, e só os melhores viram jounin. Hoje a sua vila tem até <b>{s.jonin_slots ?? 4} vagas</b>: são 4, mais 1 a cada 15 ninjas formados acima de 40.</p></div>
+      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">Todo chunin pode virar jounin em duas provas. A <b>interna</b> é só da sua vila: você começa quando quiser, a cada 2 dias, e até <b>{s.jonin_slots ?? 5}</b> passam. A <b>externa</b> junta chunins de todas as vilas, a cada 3 dias às 20h (horário de Brasília), e os <b>{s.config.jonin_ext_slots ?? 10} melhores</b> passam. Nas duas há prova tática e 3 rodadas de lutas: o mais forte leva vantagem, mas pode perder. Ninguém morre.</p></div>
 
-      <InternalExam kind="jonin" />
+      <Tabs value={aba} onChange={setAba} items={[["interna", "Interna, na sua vila"], ["externa", "Externa, entre vilas"]]} />
+      {aba === "interna" ? <InternalExam key="i" kind="jonin" /> : <JoninExterno key="e" />}
 
       <section className="panel space-y-3" style={{ background: "radial-gradient(circle at 85% 0%, #33415566, transparent 55%), #0c0a09" }}>
         <div><h2 className="font-bold">Caçadores ANBU ({anbu.length}/3)</h2><p className="text-xs text-stone-400">Você escolhe a dedo, entre os jounins. Cada caçador ganha +15% de poder e abre as missões da ANBU.</p></div>

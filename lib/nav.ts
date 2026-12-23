@@ -9,7 +9,7 @@ export const AREAS: Area[] = [
   { label: "Moradores", icon: "moradores", telas: [{ href: "/moradores/", label: "Moradores" }, { href: "/casamentos/", label: "Casamentos" }, { href: "/clas/", label: "Clãs e linhagens" }, { href: "/hospital/", label: "Hospital" }] },
   { label: "Construções", icon: "construcoes", telas: [{ href: "/construcoes/", label: "Construções" }] },
   { label: "Missões", icon: "missoes", telas: [{ href: "/missoes/", label: "Missões" }, { href: "/expedicoes/", label: "Expedições", torre: 3 }, { href: "/ao-vivo/", label: "Ao vivo" }] },
-  { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno", master: true }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }] },
+  { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno" }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }] },
   { label: "Convocar", icon: "convocar", telas: [{ href: "/convocar/", label: "Convocar" }] },
   { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
   { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },
@@ -34,6 +34,10 @@ export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
   if (grads) o["/academia/"] = { n: grads, tone: "green", title: "Estudantes prontos para a formatura" };
   if (s.exam?.live) o["/exame/"] = { text: "AO VIVO", tone: "red", title: "O exame está acontecendo", pulse: true };
   else if (risco) o["/exame/"] = { n: risco, tone: "red", title: "Equipes que podem ser desclassificadas" };
+  const ex = s.jonin_ext, agora = Date.now();
+  if (ex?.live) o["/jounin/"] = { text: "AO VIVO", tone: "red", title: "A Prova Jounin externa está acontecendo", pulse: true };
+  else if (v.jonin_exam && new Date(v.jonin_exam.ends_at).getTime() > agora) o["/jounin/"] = { text: "AO VIVO", tone: "red", title: "A Prova Jounin da vila está acontecendo", pulse: true };
+  if (v.chunin_exam && new Date(v.chunin_exam.ends_at).getTime() > agora) o["/exame-interno/"] = { text: "AO VIVO", tone: "red", title: "O exame interno está acontecendo", pulse: true };
   if (semCla) o["/kage/"] = { text: "clã", tone: "amber", title: "Sorteie o clã do seu Kage", pulse: true };
   if (s.offers) o["/negocios/"] = { n: s.offers, tone: "amber", title: "Ofertas e resgates esperando você" };
   if (s.reserva) o["/reserva/"] = { n: s.reserva, tone: "amber", title: "Propostas de aluguel e escolta esperando você" };

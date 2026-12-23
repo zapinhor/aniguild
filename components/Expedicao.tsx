@@ -1,6 +1,7 @@
 "use client";
 // Expedições: cartões de lugares que se comparam, ficha completa do lugar e envio da equipe com a chance ao vivo.
 import { useMemo, useState } from "react";
+import { DesignarExpedicao } from "./Automaticas";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { RelicIcon } from "./RelicIcon";
@@ -82,6 +83,7 @@ export function ExpeditionForm({ s, region, h0 = 8, onDone }: { s: GameState; re
           if (r !== null) { setTeam([]); onDone?.(); }
         }}><Icon name="expedicao" size={16} />Enviar expedição ({team.length}/4)</button>
       </div>
+      <DesignarExpedicao region={region} h={h} chance={(ids) => teamChance(s, s.residents.filter((r) => ids.includes(r.id)), d.danger)} onDone={onDone} />
     </div>
   );
 }

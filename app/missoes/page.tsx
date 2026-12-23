@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { DesignarMissao, EquipesAutomaticas } from "@/components/Automaticas";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Patrulha } from "@/components/Patrulha";
+import { BotaoRelatorio } from "@/components/Relatorio";
 import { Avatar, Item, RushButton } from "@/components/ui";
-import { COUNTRY_NAME, RANKS, age, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
+import { useAntigos } from "@/components/useAntigos";
+import { COUNTRY_NAME, RANKS, age, hm, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
 
 // Manda de uma vez toda equipe que está livre, cada uma na melhor missão que ela aguenta
 function EnviarTodas({ prontas }: { prontas: number }) {
@@ -49,21 +52,26 @@ export default function Missoes() {
   // situação de cada equipe para a missão escolhida: vai o líder e quem estiver em condições (mesma regra do banco)
   const by = (id: number) => s.residents.find((r) => r.id === id && r.status === "morador");
   const why = (r?: Resident) => !r ? "vaga aberta" : t(r.busy_until) > now ? `fora ${until(r.busy_until!, now)}` : t(r.injured_until) > now ? `ferido ${until(r.injured_until!, now)}` : t(r.rest_until) > now ? `descansa ${until(r.rest_until!, now)}` : null;
+  const has = (n: number | undefined, f: (r: Resident) => boolean, l: Resident[]) => l.filter(f).length >= (n ?? 0);
+  // o que a missão exige do grupo (mesma regra do banco)
+  const exige = (c: string, lead: Resident, go: Resident[]) => { const d = s.defs.missions[c], mem = go.filter((r) => r.id !== lead.id);
+    return lead.rank < d.min_rank ? `exige líder ${RANKS[d.min_rank]}+` : mem.some((r) => r.rank < Math.min(d.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(d.min_rank - 1, 1))}+` : !"DC".includes(d.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
+      : !has(d.chunin, (r) => r.rank >= 1, mem) ? `exige ${d.chunin} chunin(s) entre os membros` : !has(d.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(d.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null; };
+  const conta = (c: string, go: Resident[]) => { const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
+    return { full, power, chance: Math.round(Math.min(c === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / s.defs.missions[c].diff) * 0.75 * (1 + (s.mods?.miss ?? 0)) * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) }; };
   const info = (tm: Team) => {
     const lead = by(tm.leader_id), ms = tm.member_ids.map(by), all = [lead, ...ms], go = all.filter((r): r is Resident => !!r && !why(r)), mem = go.filter((r) => r.id !== tm.leader_id);
     const away = open.find((m) => m.team_id === tm.id);
-    const has = (n: number | undefined, f: (r: Resident) => boolean, l: Resident[]) => l.filter(f).length >= (n ?? 0);
-    const block = away ? `em missão, volta em ${until(away.ends_at, now)}` : !lead ? "sem líder: edite a equipe" : lead.is_kage ? "o Kage não lidera: troque o líder na Academia" : why(lead) ? `líder ${why(lead)}` : !mem.length ? "nenhum membro disponível"
-      : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
-      : !has(md.chunin, (r) => r.rank >= 1, mem) ? `exige ${md.chunin} chunin(s) entre os membros` : !has(md.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(md.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null;
-    const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
-    return { all, go, full, block, power, chance: Math.round(Math.min(code === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / md.diff) * 0.75 * (1 + (s.mods?.miss ?? 0)) * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
+    const block = away ? `em missão, volta em ${until(away.ends_at, now)}` : !lead ? "sem líder: edite a equipe" : lead.is_kage ? "o Kage não lidera: troque o líder na Academia" : why(lead) ? `líder ${why(lead)}` : !mem.length ? "nenhum membro disponível" : exige(code, lead, go);
+    return { all, go, block, ...conta(code, go) };
   };
+  // a equipe automática só parte completa, então a conta é com os quatro
+  const plano = (tm: Team, c: string) => { const l = [by(tm.leader_id), ...tm.member_ids.map(by)], go = l.filter((r): r is Resident => !!r); return { chance: conta(c, go).chance, rule: go.length < 4 || !l[0] ? "equipe incompleta" : exige(c, l[0], go) }; };
   const picked = s.teams.find((x) => x.id === teamId) ?? null, pi = picked ? info(picked) : null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0);
   const resting = ninjas.filter((r) => t(r.rest_until) > now && t(r.busy_until) < now).sort((a, b) => t(a.rest_until) - t(b.rest_until));
   const busyHere = active.has(code);
-  const done = s.missions.filter((m) => m.done).slice(0, 8);
+  const rel = useAntigos("m", s.missions.filter((m) => m.done), 8), done = rel.lista;
   const name = (id: number) => s.residents.find((r) => r.id === id)?.name ?? "—";
 
   async function send() {
@@ -85,7 +93,8 @@ export default function Missoes() {
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-sky-300">{resting.length}</b> descansando</span>
       </div>
 
-      {s.teams.length > 0 && <EnviarTodas prontas={s.teams.filter((x) => !open.some((m) => m.team_id === x.id) && by(x.leader_id) && !why(by(x.leader_id)) && x.member_ids.some((id) => by(id) && !why(by(id)))).length} />}
+      {s.teams.length > 0 && <EnviarTodas prontas={s.teams.filter((x) => !x.auto && !open.some((m) => m.team_id === x.id) && by(x.leader_id) && !why(by(x.leader_id)) && x.member_ids.some((id) => by(id) && !why(by(id)))).length} />}
+      {s.teams.length > 0 && <EquipesAutomaticas><DesignarMissao plano={plano} /></EquipesAutomaticas>}
       <Patrulha />
 
       {open.length > 0 && (
@@ -96,7 +105,7 @@ export default function Missoes() {
             const pct = Math.min(100, ((now - new Date(m.started_at).getTime()) / total) * 100);
             return (
               <div key={m.id} className="panel p-3">
-                <div className="flex items-center justify-between text-sm"><b>{m.team_name ? <span className="text-orange-300">{m.team_name} · </span> : null}{d.name}</b><span className="flex shrink-0 items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(m.ends_at, now)}</span></div>
+                <div className="flex items-center justify-between text-sm"><b>{m.team_name ? <span className="text-orange-300">{m.team_name} · </span> : null}{d.name}{m.auto && <span className="ml-1.5 rounded bg-sky-950 px-1.5 text-[10px] font-bold text-sky-300">automática</span>}</b><span className="flex shrink-0 items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(m.ends_at, now)}</span></div>
                 <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{m.ninja_ids.map(name).join(", ")}</span>
                   <Link href={`/ao-vivo/?op=m${m.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
                 {!!m.route?.length && <div className="mt-1 text-[11px] text-stone-500">Passa por {m.route.map((k) => COUNTRY_NAME[k] ?? k).join(" → ")}</div>}
@@ -155,7 +164,7 @@ export default function Missoes() {
               const x = info(tm), on = tm.id === teamId;
               return (
                 <button key={tm.id} disabled={!!x.block} onClick={() => setTeamId(on ? null : tm.id)} className={`w-full rounded-xl border p-2.5 text-left ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-50`}>
-                  <div className="flex items-center justify-between gap-2 text-sm"><b>{tm.name}</b>
+                  <div className="flex items-center justify-between gap-2 text-sm"><b>{tm.name}{tm.auto && <span className="ml-1.5 rounded bg-sky-950 px-1.5 text-[10px] font-bold text-sky-300">automática</span>}</b>
                     {x.block ? <span className="text-right text-[11px] text-stone-400">{x.block}</span> : <span className={`font-bold ${x.chance >= 70 ? "text-emerald-400" : x.chance >= 40 ? "text-amber-300" : "text-red-400"}`}>{x.chance}%</span>}</div>
                   <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-[10px]">
                     {x.all.map((r, k) => <div key={k} className={`flex min-w-0 flex-col items-center gap-0.5 ${why(r) ? "opacity-50" : ""}`}>
@@ -186,12 +195,14 @@ export default function Missoes() {
             {done.map((m) => (
               <div key={m.id} className={`rounded-lg border px-3 py-2 ${m.result?.ok ? "border-emerald-900 bg-emerald-950/20" : "border-red-900 bg-red-950/20"}`}>
                 <b>{m.result?.ok ? "Sucesso" : m.result?.ambush ? `Emboscada por ${m.result.ambush}` : "Falha"}</b> · {m.team_name ? `${m.team_name} · ` : ""}{s.defs.missions[m.code]?.name} <span className="text-xs text-stone-500">({m.result?.chance}% de chance · {m.ninja_ids.map(name).join(", ")})</span>
-                {m.team_id && s.teams.some((x) => x.id === m.team_id) && s.defs.missions[m.code] && <button className="btn-ghost btn-sm ml-2 align-middle" data-repetir disabled={active.has(m.code) || open.some((x) => x.team_id === m.team_id) || !!wait(m.code)} title={active.has(m.code) ? "Já tem uma equipe nessa missão" : open.some((x) => x.team_id === m.team_id) ? "Essa equipe está em missão" : "Manda a mesma equipe na mesma missão"}
-                  onClick={() => act("kv_send_mission", { p_code: m.code, p_team: m.team_id }, `${m.team_name} partiu de novo: ${s.defs.missions[m.code].name}.`)}>Repetir</button>}
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-stone-500"><span className="mr-auto tabular-nums">saiu {hm(m.started_at)} · voltou {hm(m.ends_at)}</span><BotaoRelatorio kind="m" id={m.id} />
+                {m.team_id && s.teams.some((x) => x.id === m.team_id) && s.defs.missions[m.code] && <button className="btn-ghost btn-sm" data-repetir disabled={active.has(m.code) || open.some((x) => x.team_id === m.team_id) || !!wait(m.code)} title={active.has(m.code) ? "Já tem uma equipe nessa missão" : open.some((x) => x.team_id === m.team_id) ? "Essa equipe está em missão" : "Manda a mesma equipe na mesma missão"}
+                  onClick={() => act("kv_send_mission", { p_code: m.code, p_team: m.team_id }, `${m.team_name} partiu de novo: ${s.defs.missions[m.code].name}.`)}>Repetir</button>}</div>
                 {m.result?.casualty && <div className="text-xs text-red-300">{m.result.casualty}</div>}
               </div>
             ))}
           </div>
+          {rel.tem && <button className="btn-ghost btn-sm mt-3 w-full" disabled={rel.busy} onClick={rel.mais}>Ver relatórios anteriores</button>}
         </div>
       )}
     </div>

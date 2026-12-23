@@ -128,6 +128,12 @@ export function buildOps(s: GameState, dots: VillageDot[], regionCountry: Map<nu
   return [...inc, ...as, ...[...ms, ...es].sort((a, b) => Number(a.done) - Number(b.done) || a.end - b.end)];
 }
 
+// os mesmos trechos que a tela Ao vivo mostra, para o relatório contar com os horários certos
+export function tripSegs(kind: "m" | "e", code: string, abroad: boolean) {
+  const r = kind === "e" ? REGION[code] ?? REGION.campo : null;
+  const c = kind === "m" ? MISSION[code] ?? { foe: "bandido" as Foe, boss: null, enc: 2, per: 2, place: "estrada" } as M : { foe: r!.foe, boss: r!.boss, bossName: r!.bossName, enc: Math.min(4, 1 + r!.danger), per: Math.min(3, 1 + Math.floor(r!.danger / 2)), place: "" } as M;
+  return { ...c, segs: timeline({ encounters: c.enc, perFight: c.per, boss: c.boss, harvest: c.harvest, via: abroad ? [] : undefined } as unknown as Op) };
+}
 export type Seg = { type: "travel" | "fight" | "final" | "return"; a: number; b: number; foes: number };
 export function timeline(op: Op): Seg[] {
   if (op.oneWay) return [{ type: "travel", a: 0, b: 1, foes: 0 }];
