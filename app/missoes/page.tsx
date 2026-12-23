@@ -18,6 +18,7 @@ export default function Missoes() {
   const [tab, setTab] = useState<string>("todas");
   const [teamId, setTeamId] = useState<number | null>(null);
   const md = s.defs.missions[code];
+  const bonus = !!s.work?.until && new Date(s.work.until).getTime() > now, cap = (s.config.mission_cap ?? 0.85) + (bonus ? s.config.work_bonus ?? 0.05 : 0);
   const wait = (k: string) => { const x = s.cooldowns?.[k]; return x && new Date(x).getTime() > now ? x : null; };
   const biblio = s.buildings.biblioteca?.level ?? 0;
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
@@ -32,7 +33,7 @@ export default function Missoes() {
       : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
       : !has(md.chunin, (r) => r.rank >= 1, mem) ? `exige ${md.chunin} chunin(s) entre os membros` : !has(md.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(md.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null;
     const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
-    return { all, go, full, block, power, chance: Math.round(Math.min(code === "d_gato" ? 0.97 : s.config.mission_cap ?? 0.85, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
+    return { all, go, full, block, power, chance: Math.round(Math.min(code === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
   };
   const picked = s.teams.find((x) => x.id === teamId) ?? null, pi = picked ? info(picked) : null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0);
@@ -53,7 +54,7 @@ export default function Missoes() {
   return (
     <div>
       <h1 className="h1">Missões</h1>
-      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas (um deles pode ser outro jounin), montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Nenhuma equipe é infalível: a chance de sucesso vai até {Math.round((s.config.mission_cap ?? 0.85) * 100)}%. Falhar em missões C ou acima pode ferir, e as perigosas podem matar.</p>
+      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas (um deles pode ser outro jounin), montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Nenhuma equipe é infalível: a chance de sucesso vai até {Math.round(cap * 100)}%{bonus ? <> (bônus da <Link href="/obra/" className="underline">obra do país</Link> por mais {until(s.work!.until!, now)})</> : <>, ou {Math.round((cap + (s.config.work_bonus ?? 0.05)) * 100)}% com a <Link href="/obra/" className="underline">obra do país</Link></>}. Falhar em missões C ou acima pode ferir, e as perigosas podem matar.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{s.teams.filter((x) => !open.some((m) => m.team_id === x.id)).length}</b> equipe(s) na vila</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> equipe(s) em missão</span>

@@ -7,7 +7,7 @@ import { ago } from "@/lib/kv";
 type F = { id: number; at: string; kind: string; text: string };
 const KIND: Record<string, [string, string]> = { sabio: ["sabio", "text-amber-300"],
   lendario: ["lendario", "text-amber-300"], guerra: ["guerra", "text-red-300"], exame: ["scroll", "text-emerald-300"], temporada: ["ranking", "text-fuchsia-300"],
-  alianca: ["diplomacia", "text-sky-300"], golpe: ["crown", "text-red-400"], conquista: ["mapa", "text-yellow-300"],
+  alianca: ["diplomacia", "text-sky-300"], golpe: ["crown", "text-red-400"], conquista: ["mapa", "text-yellow-300"], obrapais: ["obrapais", "text-orange-300"],
 };
 
 export default function Mundo() {

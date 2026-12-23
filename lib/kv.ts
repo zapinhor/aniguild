@@ -68,7 +68,7 @@ export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; outgoing: Outgoing[]; council: Council[];
+  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };
 };
 export type Fallen = {

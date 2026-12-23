@@ -37,6 +37,7 @@ const NAV_ALL: { href: string; label: string; icon: string; group: string; maste
   { href: "/mercado/", label: "Mercado", icon: "mercado", group: "Mundo" },
   { href: "/negocios/", label: "Negócios", icon: "diplomacia", group: "Mundo" },
   { href: "/reserva/", label: "Reserva natural", icon: "reserva", group: "Mundo" },
+  { href: "/obra/", label: "Obra do país", icon: "obrapais", group: "Mundo" },
   { href: "/leilao/", label: "Leilões", icon: "martelo", group: "Mundo" },
   { href: "/diplomacia/", label: "Diplomacia", icon: "diplomacia", group: "Conflito" },
   { href: "/guerra/", label: "Guerra", icon: "guerra", group: "Conflito" },
@@ -92,6 +93,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {n.href === "/exame/" && risco.length > 0 && <span title="Equipes que podem ser desclassificadas" className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{risco.length}</span>}
                 {n.href === "/kage/" && semCla(state) && <span title="Sorteie o clã do seu Kage" className="kv-pulse ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">clã</span>}
                 {n.href === "/negocios/" && !!state.offers && <span title="Ofertas e resgates esperando você" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.offers}</span>}
+                {n.href === "/obra/" && state.work?.todo && <span title="Você já pode pagar o mínimo que dá direito ao bônus da obra" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">doar</span>}
                 {n.href === "/reserva/" && !!state.reserva && <span title="Propostas de aluguel e escolta esperando você" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.reserva}</span>}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
                 {n.href === "/academia/" && grads > 0 && <span title="Estudantes prontos para a formatura" className="ml-auto rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{grads}</span>}
@@ -165,6 +167,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
                 {n.href === "/exame/" && risco.length > 0 && <span className="absolute right-2 top-1 rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">{risco.length}</span>}
                 {n.href === "/negocios/" && !!state.offers && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
+                {n.href === "/obra/" && state.work?.todo && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
                 {n.href === "/reserva/" && !!state.reserva && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
                 {n.href === "/guerra/" && state.incoming.length > 0 && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-red-500" />}
               </Link>

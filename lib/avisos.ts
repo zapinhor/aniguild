@@ -14,7 +14,7 @@ export const AVISOS: Record<string, Aviso> = {
   chegada: { nome: "Chegadas", icon: "traveler", quando: "Viajantes na entrada e novos moradores", som: sfx.avChegada },
   familia: { nome: "Nascimentos", icon: "baby", quando: "Um bebê nasceu", som: sfx.birth },
   casamento: { nome: "Casamentos", icon: "casamentos", quando: "Casamentos na vila", som: sfx.avCasamento },
-  obra: { nome: "Construções", icon: "construcoes", quando: "Obra concluída", som: sfx.avObra },
+  obra: { nome: "Construções", icon: "construcoes", quando: "Obra concluída na vila ou no país", som: sfx.avObra },
   academia: { nome: "Academia", icon: "academia", quando: "Formaturas, treinos e trabalho", som: sfx.avAcademia },
   hospital: { nome: "Hospital", icon: "hospital", quando: "Curas", som: sfx.avHospital },
   kage: { nome: "Meu Kage", icon: "crown", quando: "Treinos e lutas do Kage", som: sfx.avKage },
@@ -27,7 +27,7 @@ export const AVISOS: Record<string, Aviso> = {
   pergaminho: { nome: "Pergaminhos", icon: "convocar", quando: "Pergaminhos e convites", som: sfx.scroll },
 };
 const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
-  morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
+  morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", obrapais: "obra", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
   hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho" };
 export const avisoDe = (kind: string) => DO_REGISTRO[kind] ?? "povo";
 
