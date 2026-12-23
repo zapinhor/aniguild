@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Item, RushButton } from "@/components/ui";
-import { COUNTRY_NAME, RANKS, age, rankName, until, type Resident, type Team } from "@/lib/kv";
+import { COUNTRY_NAME, RANKS, age, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
 
 export default function Missoes() {
   const { state, act, toast } = useGame();
@@ -18,6 +18,7 @@ export default function Missoes() {
   const [tab, setTab] = useState<string>("todas");
   const [teamId, setTeamId] = useState<number | null>(null);
   const md = s.defs.missions[code];
+  const wait = (k: string) => { const x = s.cooldowns?.[k]; return x && new Date(x).getTime() > now ? x : null; };
   const biblio = s.buildings.biblioteca?.level ?? 0;
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
   // situação de cada equipe para a missão escolhida: vai o líder e quem estiver em condições (mesma regra do banco)
@@ -31,7 +32,7 @@ export default function Missoes() {
       : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
       : !has(md.chunin, (r) => r.rank >= 1, mem) ? `exige ${md.chunin} chunin(s) entre os membros` : !has(md.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(md.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null;
     const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
-    return { all, go, full, block, power, chance: Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * biblio))) * 100) };
+    return { all, go, full, block, power, chance: Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
   };
   const picked = s.teams.find((x) => x.id === teamId) ?? null, pi = picked ? info(picked) : null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0);
@@ -44,7 +45,7 @@ export default function Missoes() {
     const ok = await act("kv_send_mission", { p_code: code, p_team: teamId }, `${picked?.name} partiu: ${md.name}.`);
     if (ok !== null) {
       setTeamId(null);
-      const next = sorted.find(([k, d]) => k !== code && !active.has(k) && d.torre <= torre);
+      const next = sorted.find(([k, d]) => k !== code && !active.has(k) && !wait(k) && d.torre <= torre);
       if (next) setCode(next[0]);
     }
   }
@@ -92,6 +93,7 @@ export default function Missoes() {
                   <span className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-black ${({ D: "bg-emerald-900 text-emerald-200", C: "bg-amber-900 text-amber-200", B: "bg-orange-900 text-orange-200", A: "bg-red-900 text-red-200", S: "bg-fuchsia-900 text-fuchsia-200" } as Record<string, string>)[d.rank]}`}>{d.rank}</span>
                   <span className="font-semibold">{d.name}</span>
                   {running && <span className="ml-auto flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-300"><Icon name="clock" size={11} />{running.team_name ?? "equipe"} · {until(running.ends_at, now)}</span>}
+                  {!running && wait(k) && <span data-espera className="ml-auto flex items-center gap-1 rounded-full bg-stone-800 px-2 py-0.5 text-[10px] font-bold text-stone-300"><Icon name="clock" size={11} />volta em {until(wait(k)!, now)}</span>}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-stone-400">
                   <span>{d.minutes >= 60 ? `${String(d.minutes / 60).replace(".", ",")}h` : `${d.minutes} min`}</span>
@@ -106,6 +108,7 @@ export default function Missoes() {
                   {d.chunin && <span className="rounded bg-emerald-950 px-1.5 font-semibold text-emerald-300">{d.chunin} chunin{d.chunin > 1 ? "s" : ""} na equipe</span>}
                   {d.jonin && <span className="rounded bg-orange-950 px-1.5 font-semibold text-orange-300">líder + 1 jounin</span>}
                   {d.anbu && <span className="rounded bg-slate-800 px-1.5 font-semibold text-slate-200">1 caçador ANBU</span>}
+                  {d.cool && <span>repete a cada {d.cool} dias</span>}
                   {locked && <span>Torre nível {d.torre}</span>}
                 </div>
               </button>
@@ -115,7 +118,7 @@ export default function Missoes() {
 
         <div id="qual-equipe" className="panel h-fit space-y-3 md:sticky md:top-20">
           <div className="text-xs text-stone-400">Missão: <b className="text-stone-100">{md.name}</b></div>
-          {busyHere ? <p className="rounded-lg border border-red-900 bg-red-950/30 p-3 text-sm">Já tem uma equipe nessa missão. Escolha outra missão da lista para mandar mais uma equipe ao mesmo tempo.</p> : <>
+          {busyHere ? <p className="rounded-lg border border-red-900 bg-red-950/30 p-3 text-sm">Já tem uma equipe nessa missão. Escolha outra missão da lista para mandar mais uma equipe ao mesmo tempo.</p> : wait(code) ? <p className="rounded-lg border border-stone-700 bg-stone-950 p-3 text-sm">Essa missão é rara: volta em <b>{until(wait(code)!, now)}</b>. Missões rank A aparecem a cada 2 dias e rank S a cada 7.</p> : <>
           <h2 className="font-bold">Qual equipe vai?</h2>
           {md.items && <div className="flex flex-wrap gap-2 text-sm">Leva: {Object.entries(md.items).map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}</div>}
           {s.teams.length === 0 && <div className="rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-sm">Você ainda não tem equipes. <Link href="/academia/" className="btn btn-sm mt-2">Montar a Equipe 1</Link></div>}

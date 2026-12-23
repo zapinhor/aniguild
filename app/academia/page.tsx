@@ -61,8 +61,8 @@ export default function Academia() {
       <div className="panel mb-4 space-y-3" data-tut="professor">
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-emerald-800 bg-emerald-950/40 text-emerald-300"><Icon name="academia" size={30} /></div>
-          <div className="min-w-0 flex-1 basis-60"><b className="text-lg">Academia Ninja</b> <span className="text-xs text-stone-400">nível {lvl}/3</span>
-            <p className="text-xs text-stone-400">Cada nível forma os alunos 25% mais rápido <b>e 10% mais fortes</b>.{lvl < 3 ? <> Melhore em <Link href="/construcoes/" className="underline">Construções</Link>.</> : ""}{sc.helpers > 0 ? ` ${sc.helpers} assistente${sc.helpers > 1 ? "s" : ""}: +${sc.helpers * 10}% de velocidade.` : ""}</p></div>
+          <div className="min-w-0 flex-1 basis-60"><b className="text-lg">Academia Ninja</b> <span className="text-xs text-stone-400">nível {lvl}/{s.defs.buildings.academia?.max ?? 8}</span>
+            <p className="text-xs text-stone-400">Cada nível forma os alunos 25% mais rápido <b>e 10% mais fortes</b>.{lvl < (s.defs.buildings.academia?.max ?? 8) ? <> Melhore em <Link href="/construcoes/" className="underline">Construções</Link>.</> : ""}{sc.helpers > 0 ? ` ${sc.helpers} assistente${sc.helpers > 1 ? "s" : ""}: +${sc.helpers * 10}% de velocidade.` : ""}</p></div>
           <div className="grid grid-cols-2 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 px-3 py-1.5"><b className="block text-base text-emerald-300">×{((1 + sc.q / 100) * sc.power).toFixed(2).replace(".", ",")}</b>força na formatura</div><div className="rounded-lg bg-stone-950 px-3 py-1.5"><b className="block text-base text-sky-300">{s.village.master ? "na hora" : `${(24 / speed).toFixed(0)} h`}</b>até 100% de preparo</div></div>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">

@@ -46,8 +46,8 @@ export type RegionDef = { danger: number; name: string; peril: string; fail: str
 export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; route?: string[] | null; result: { ok: boolean; chance: number; casualty: string | null; ambush?: string } | null };
 export type LogEntry = { id: number; at: string; kind: string; text: string };
 export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
-export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; torre: number; items?: Record<string, number> };
-export type MissionDef = { rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; chunin?: number; jonin?: number; anbu?: number; items?: Record<string, number> };
+export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; base?: number; torre: number; items?: Record<string, number> };
+export type MissionDef = { cool?: number; rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; chunin?: number; jonin?: number; anbu?: number; items?: Record<string, number> };
 // como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
 export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number; helpw?: number };
 export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
@@ -66,7 +66,7 @@ export type Team = { id: number; name: string; leader_id: number; member_ids: nu
 export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
-  residents: Resident[]; dead: number; missions: Mission[]; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
+  residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; outgoing: Outgoing[]; council: Council[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };
 };
@@ -105,27 +105,31 @@ export const BUILD_LABEL: Record<string, string> = {
   serraria: "Serraria", pedreira: "Pedreira", celeiro: "Celeiro", casa_cha: "Casa de Chá", campo_treino: "Campo de Treino",
   fonte_termal: "Fonte Termal", banco: "Banco de Ryō", biblioteca: "Biblioteca de Pergaminhos", torre_vigia: "Torre de Vigia",
 };
+/** Níveis acima do antigo máximo valem só uma parte do efeito (kv_soft no banco). */
+export const soft = (l: number, m: number, f: number) => Math.min(l, m) + f * Math.max(0, l - m);
+/** Custo do nível n: ryō cresce com n², madeira e pedra com n^1,3 (mesma conta de kv_build). */
+export const buildCost = (d: BuildDef, n: number) => ({ wood: Math.round(d.wood * n ** 1.3), stone: Math.round(d.stone * n ** 1.3), ryo: d.ryo * n * n });
 export const BUILD_DESC: Record<string, string> = {
   casa: "Cada casa abriga 12 moradores. Com a vila cheia, ninguém novo entra, e superlotação deixa todos infelizes.",
   fazenda: "+20% na comida dos agricultores por nível.",
-  templo: "+5 de felicidade para toda a vila por nível.",
-  torre: "Patente do Kage. Nível 2: mercado · 3: expedições e rotas · 4: ataques · 5: alianças e lendários · 6: conquistar regiões.",
+  templo: "+5 de felicidade para toda a vila por nível (+1 a partir do 4).",
+  torre: "Patente do Kage e +15.000 no limite do cofre por nível. Nível 2: mercado · 3: expedições e rotas · 4: ataques · 5: alianças e lendários · 6: conquistar regiões.",
   ferraria: "Libera ferreiros, que transformam ferro em armas (+0,5% de poder por arma, até +30%).",
   mercado: "Libera comerciantes (taxa menor no mercado).",
-  dojo: "+25% de experiência em missões por nível.",
-  muralha: "+15% de defesa da vila por nível.",
-  academia: "Estudantes se preparam 25% mais rápido e filhos nascem com +2 em todos os atributos, por nível. Libera professores assistentes.",
+  dojo: "+25% de experiência em missões por nível (+10% a partir do 4).",
+  muralha: "+15% de defesa da vila por nível (+5% a partir do 6).",
+  academia: "Estudantes se preparam 25% mais rápido e filhos nascem com +2 em todos os atributos, por nível (+1 a partir do 4). Libera professores assistentes.",
   hospital: "Feridos se recuperam em metade do tempo. Libera médicos e 2 vagas de ninja médico por nível.",
   delegacia: "Libera policiais, que mantêm a segurança, e guardas de escolta, que protegem cargas na estrada.",
   serraria: "+20% de madeira dos lenhadores por nível.",
   pedreira: "+20% de pedra dos mineiros por nível.",
   celeiro: "+15% de comida de agricultores e pescadores por nível.",
-  casa_cha: "+4 de felicidade para toda a vila por nível.",
+  casa_cha: "+4 de felicidade para toda a vila por nível (+1 a partir do 4).",
   campo_treino: "Ninjas descansam 12% mais rápido depois das missões, por nível.",
   fonte_termal: "Feridos saram 25% mais rápido e ninjas descansam 8% mais rápido, por nível.",
-  banco: "+15% de ryō dos impostos por nível.",
-  biblioteca: "+5% de chance de sucesso em missões por nível.",
-  torre_vigia: "+8% de chance de sucesso em expedições por nível.",
+  banco: "+15% de ryō dos impostos e +20.000 no limite do cofre, por nível.",
+  biblioteca: "+5% de chance de sucesso em missões por nível (+1% a partir do 4).",
+  torre_vigia: "+8% de chance de sucesso em expedições por nível (+2% a partir do 4).",
 };
 export const TRAIT: Record<string, { label: string; desc: string; good: boolean }> = {
   prodigio: { label: "Prodígio", desc: "Produz e luta melhor; passa adiante", good: true },

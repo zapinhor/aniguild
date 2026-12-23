@@ -1,6 +1,6 @@
 // Humor dos moradores: a mesma conta do banco (kv_process), refeita no navegador a cada segundo,
 // mais a emoção e o pensamento de cada um, sempre tirados da situação real dele.
-import { JOB_LABEL, age, until, type GameState, type Resident } from "./kv";
+import { JOB_LABEL, age, until, type GameState, type Resident, soft } from "./kv";
 import { FRASES, frase } from "./frases";
 
 const hash = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -20,9 +20,9 @@ export function happinessFactors(s: GameState): Factor[] {
     { key: "home", label: "Moradia", value: pop > cap ? -10 : 5, hint: pop > cap ? `Superlotação: ${pop}/${cap}` : `${pop}/${cap} vagas` },
     { key: "safe", label: "Segurança", value: invaded ? -20 : pop < 15 ? 5 : police >= Math.ceil(pop / 50) ? 10 : -5, hint: invaded ? "A vila foi invadida" : pop < 15 ? "Vila pequena e tranquila" : `${police} policial(is)` },
     { key: "tax", label: "Impostos", value: v.tax === 0 ? 10 : v.tax <= 20 ? 0 : -5 * Math.ceil((v.tax - 20) / 10), hint: `${v.tax}%` },
-    { key: "temple", label: "Templo", value: lv("templo") * 5, hint: lv("templo") ? `nível ${lv("templo")}` : "sem templo" },
+    { key: "temple", label: "Templo", value: Math.round(soft(lv("templo"), 3, 0.2) * 5), hint: lv("templo") ? `nível ${lv("templo")}` : "sem templo" },
   ];
-  if (lv("casa_cha")) f.push({ key: "tea", label: "Casa de Chá", value: lv("casa_cha") * 4, hint: `nível ${lv("casa_cha")}` });
+  if (lv("casa_cha")) f.push({ key: "tea", label: "Casa de Chá", value: Math.round(soft(lv("casa_cha"), 3, 0.25) * 4), hint: `nível ${lv("casa_cha")}` });
   if (legend) f.push({ key: "legend", label: "Lendário", value: 10, hint: "orgulho de morar com ele" });
   return f;
 }

@@ -20,13 +20,30 @@ function resources(m: Mods, s: GameState): Res[] {
       get: ["Lenhadores (−20% no País da Água)", "Expedições a florestas, campos e ruínas de vilas", "Missão C: proteger a ponte", "Mercado e rotas"] },
     { k: "stone", jobs: ["mineiro"], how: "Mineiros (Resistência) extraem pedra para obras grandes e a muralha.",
       get: ["Mineiros (+10% no País da Terra)", "Expedições a montanhas e campos", "Missão C: proteger a ponte", "Mercado e rotas"] },
-    { k: "ryo", jobs: [], how: "O ryō vem dos impostos: cada adulto paga uma parte por dia conforme a taxa. Imposto alto rende mais, mas deixa o povo infeliz.",
+    { k: "ryo", jobs: [], how: "O ryō vem dos impostos: cada adulto paga uma parte por dia conforme a taxa. Imposto alto rende mais, mas deixa o povo infeliz. Vilas com mais de 40 moradores pagam salário aos ninjas.",
       get: ["Impostos (aba Vila)", "Missões — quanto maior o rank, mais ryō", "Vender no mercado", "Saquear outras vilas", "Expedições a fronteiras e ruínas"] },
     { k: reg, jobs: ["coletor"], how: `${itemName(s, reg)} é o recurso típico do seu país. Coletores (Velocidade) juntam um pouco por dia — outros países precisam comprar de você!`,
       get: ["Coletores", "Expedições", "Mercado: venda o excedente caro"] },
     { k: "armas", jobs: ["ferreiro"], how: "Ferreiros (Inteligência) forjam kunais e shurikens. Cada arma gasta 1 ferro. Armas aumentam o poder em missões, ataques e defesa (+0,5% cada, até 30%).",
       get: ["Ferreiros (precisa de Ferraria; +25% por nível acima do 1)", "Expedições a fronteiras e covis", "Saques e mercado"] },
   ];
+}
+
+function Cofre({ s, tax, wage }: { s: GameState; tax: number; wage: number }) {
+  const v = s.village, cap = s.vault, c = s.config, n = (f: (r: Resident) => boolean) => s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && !r.is_kage && f(r)).length;
+  const rows = [["Genin", c.wage_genin, n((r) => r.rank === 0)], ["Chunin", c.wage_chunin, n((r) => r.rank === 1)], ["Jounin", c.wage_jounin, n((r) => r.rank === 2)], ["Elite", c.wage_elite, n((r) => r.rank >= 3)]] as [string, number, number][];
+  return (
+    <div data-cofre className="space-y-3 rounded-xl border border-stone-800 bg-stone-950/60 p-3 text-sm">
+      {cap != null ? <div>
+        <div className="flex justify-between"><b>Cofre</b><span className="tabular-nums">{fmt(v.ryo)} / {fmt(cap)}</span></div>
+        <div className="mt-1 h-2 overflow-hidden rounded-full bg-stone-800"><div className={`h-full ${v.ryo >= cap ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, (v.ryo / cap) * 100)}%` }} /></div>
+        <p className="mt-1 text-xs text-stone-400">{v.ryo >= cap ? <b className="text-amber-300">Cofre cheio: impostos e missões não rendem ryō até você gastar. </b> : null}Cada nível da Torre guarda mais {fmt(c.vault_torre ?? 0)} e cada nível do Banco, mais {fmt(c.vault_banco ?? 0)}. O que você já tem nunca é tirado, e vendas entre vilas passam do limite.</p>
+      </div> : <p className="text-xs text-stone-400">{v.master ? "Esta vila não tem limite no cofre." : "No primeiro dia da vila o cofre não tem limite."}</p>}
+      {wage > 0 ? <div><div className="flex justify-between"><b>Salário dos ninjas</b><span className="tabular-nums text-red-300">−{fmt(wage)} por dia</span></div>
+        <div className="text-xs text-stone-400">{rows.filter((x) => x[2]).map(([l, q, k]) => `${k} ${l} × ${q}`).join(" · ")}</div>
+        <p className="mt-1 text-xs text-stone-400">Os impostos rendem {fmt(tax)} por dia. O salário nunca deixa o cofre abaixo de {fmt(c.wage_floor ?? 3000)}{tax < wage ? ", e a diferença precisa vir de missões e vendas" : ""}.</p></div>
+        : !v.master && <p className="text-xs text-stone-400">Vilas com até {c.wage_pop ?? 40} moradores não pagam salário.</p>}
+    </div>);
 }
 
 export default function Recursos() {
@@ -57,7 +74,7 @@ export default function Recursos() {
             <button key={x.k} onClick={() => setSel(x.k)} className={`rounded-2xl border p-3 text-left transition ${sel === x.k ? "border-red-500 bg-red-950/30" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"}`}>
               <div className="flex items-center justify-between gap-2"><Item k={x.k} bare s={s} /><span className="text-xs tabular-nums text-stone-400">{fmt(stock(v, x.k))}</span></div>
               <div className={`mt-1 text-xl font-black tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{fmtRate(n)}<span className="text-xs font-normal text-stone-500">/h</span></div>
-              <div className="text-[11px] text-stone-500">{x.k === "ryo" ? `${adults.length} adultos pagando ${v.tax}%` : `${who} produzindo${x.k === "food" ? ` · consumo ${eat.toFixed(2)}/h` : ""}`}</div>
+              <div className="text-[11px] text-stone-500">{x.k === "ryo" ? `impostos ${fmt(P.tax * 24)}/dia${P.wage ? ` · salários −${fmt(P.wage * 24)}/dia` : ""}` : `${who} produzindo${x.k === "food" ? ` · consumo ${eat.toFixed(2)}/h` : ""}`}</div>
             </button>
           );
         })}
@@ -72,6 +89,7 @@ export default function Recursos() {
               <ul className="list-inside list-disc space-y-0.5 text-sm text-stone-300">{cur.get.map((g) => <li key={g}>{g}</li>)}</ul></div>
             {cur.k === "food" && eat > (rate.food?.h ?? 0) && <p className="text-sm text-red-400">A vila come mais do que produz! Estoque dura {(() => { const h = v.food / (eat - rate.food.h); return h > 48 ? `${Math.floor(h / 24)} dia(s)` : `${Math.floor(h)} hora(s)`; })()}.</p>}
             {cur.k === "armas" && <p className="text-xs text-amber-300">Ferro em estoque: {fmt(stock(v, "ferro"))} — sem ferro os ferreiros param.</p>}
+            {cur.k === "ryo" && <Cofre s={s} tax={P.tax * 24} wage={P.wage * 24} />}
             {cur.k === "ryo" && <Link href="/" className="btn-ghost btn-sm">Ajustar imposto na Vila</Link>}
           </div>
           {cur.jobs.length > 0 && (

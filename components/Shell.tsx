@@ -239,8 +239,8 @@ function TopResources() {
         const hit = gains.some((g) => g.k === k && g.d > 0);
         return (
           <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>
-            <Res k={k} v={Math.floor(liveOf(k, now))} />
-            <span className={`pl-5 text-[10px] tabular-nums ${n === undefined ? "text-transparent" : n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-600"}`}>{n === undefined ? "·" : `${fmtRate(n)}/h`}</span>
+            <Res k={k} v={Math.floor(k === "ryo" && s.vault != null ? Math.min(liveOf(k, now), Math.max(s.vault, v.ryo)) : liveOf(k, now))} />
+            <span className={`pl-5 text-[10px] tabular-nums ${n === undefined ? "text-transparent" : n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-600"}`}>{n === undefined ? "·" : k === "ryo" && P?.full ? <b className="text-amber-300">cofre cheio</b> : `${fmtRate(n)}/h`}</span>
             {float(k)}
           </Link>
         );

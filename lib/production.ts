@@ -36,10 +36,14 @@ export function computeProduction(s: GameState, m: Mods, now: number) {
     const h = working(r, now) ? perDay(r, r.job, s, m) / 24 : 0;
     rate[res].h += h; rate[res].who.push({ r, job: r.job, h });
   }
-  rate.ryo.h = (adults.length * m.income_per_adult * s.village.tax) / 100 / 24;
+  const tax = (adults.length * m.income_per_adult * s.village.tax) / 100 / 24, wage = (s.wages ?? 0) / 24;
+  rate.ryo.h = tax;
   const eat = ((adults.length + (living.length - adults.length) * 0.5) * m.food_per_resident) / 24;
-  const net = (k: string) => (rate[k]?.h ?? 0) - (k === "food" ? eat : 0);
-  return { keys, rate, eat, net, adults, living };
+  // o salário só sai do que passa do piso, e com o cofre cheio a renda para (mesma regra do banco)
+  const ryo = s.village.ryo, floor = s.config.wage_floor ?? 3000, full = s.vault != null && ryo >= s.vault;
+  const ryoNet = ryo < floor ? tax : full && tax > wage ? 0 : ryo <= floor + 1 ? Math.max(0, tax - wage) : tax - wage;
+  const net = (k: string) => (k === "ryo" ? ryoNet : (rate[k]?.h ?? 0) - (k === "food" ? eat : 0));
+  return { keys, rate, eat, net, adults, living, tax, wage, full };
 }
 
 export function fmtRate(n: number) { return `${n >= 0 ? "+" : ""}${n.toFixed(n !== 0 && Math.abs(n) < 10 ? 2 : 0)}`; }
