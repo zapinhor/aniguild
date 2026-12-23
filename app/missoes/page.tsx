@@ -32,7 +32,7 @@ export default function Missoes() {
       : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
       : !has(md.chunin, (r) => r.rank >= 1, mem) ? `exige ${md.chunin} chunin(s) entre os membros` : !has(md.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(md.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null;
     const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
-    return { all, go, full, block, power, chance: Math.round(Math.min(0.97, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
+    return { all, go, full, block, power, chance: Math.round(Math.min(code === "d_gato" ? 0.97 : s.config.mission_cap ?? 0.85, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
   };
   const picked = s.teams.find((x) => x.id === teamId) ?? null, pi = picked ? info(picked) : null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0);
@@ -53,7 +53,7 @@ export default function Missoes() {
   return (
     <div>
       <h1 className="h1">Missões</h1>
-      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas (um deles pode ser outro jounin), montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Falhas podem ferir — e missões perigosas podem matar.</p>
+      <p className="sub">As missões são feitas por equipe: 1 jounin e 3 ninjas (um deles pode ser outro jounin), montadas na <Link href="/academia/" className="underline">Academia</Link>. Cada missão recebe uma equipe por vez. Elas trazem ryō e experiência, e ao voltar precisam <b>descansar</b>: quanto maiores RES, VEL e CHK, mais rápido se recuperam. Nenhuma equipe é infalível: a chance de sucesso vai até {Math.round((s.config.mission_cap ?? 0.85) * 100)}%. Falhar em missões C ou acima pode ferir, e as perigosas podem matar.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{s.teams.filter((x) => !open.some((m) => m.team_id === x.id)).length}</b> equipe(s) na vila</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> equipe(s) em missão</span>
@@ -101,8 +101,8 @@ export default function Missoes() {
                   {d.food && <span>+{d.food} comida</span>}{d.wood && <span>+{d.wood} madeira</span>}{d.stone && <span>+{d.stone} pedra</span>}
                   <span>+{d.xp} XP</span>
                   <span>dificuldade {d.diff}</span>
-                  {d.risk > 0 && <span className="text-red-400">risco de morte {Math.round(d.risk * 100)}% se falhar</span>}
-                  {d.risk >= 0.06 && <span title="Missões perigosas viajam por outros países. Vilas inimigas de lá podem atacar a equipe e roubar a recompensa." className="text-orange-300">pode ser emboscada no caminho</span>}
+                  {d.risk > 0 && <span className="text-red-400">risco de morte {(d.risk * 100).toFixed(d.risk < 0.1 ? 1 : 0).replace(".0", "").replace(".", ",")}% se falhar</span>}
+                  {d.risk >= 0.015 && <span title="Missões perigosas viajam por outros países. Vilas inimigas de lá podem atacar a equipe e roubar a recompensa." className="text-orange-300">pode ser emboscada no caminho</span>}
                   {d.prestige > 0 && <span className="text-amber-200">+{d.prestige} prestígio</span>}
                   {d.min_rank > 0 && <span>líder {RANKS[d.min_rank]}+{d.min_rank > 1 ? `, equipe ${rankName(Math.min(d.min_rank - 1, 1))}+` : ""}</span>}
                   {d.chunin && <span className="rounded bg-emerald-950 px-1.5 font-semibold text-emerald-300">{d.chunin} chunin{d.chunin > 1 ? "s" : ""} na equipe</span>}

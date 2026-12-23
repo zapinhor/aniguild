@@ -27,6 +27,7 @@ export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
   custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
 export type Village = {
+  spill_mat?: number;
   id: string; name: string; country: Country; status: string; tax: number;
   food: number; wood: number; stone: number; ryo: number; approval: number;
   low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
