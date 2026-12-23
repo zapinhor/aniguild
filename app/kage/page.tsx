@@ -5,6 +5,7 @@ import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { KageClanPanel } from "@/components/KageClan";
 import { KageEditor } from "@/components/KageEditor";
+import { KageFerido } from "@/components/KageFerido";
 import { Avatar, Attrs, Bar, ClanTag, Item, Modal, RushButton, Tabs, TierTag } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { ATTRS, ATTR_COLOR, ago, fmt, roleLabel, until, type Attr, type GameState, type Resident } from "@/lib/kv";
@@ -35,7 +36,7 @@ export default function MeuKage() {
 
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
   const why = k.act ? null : t(r.busy_until) > now ? `fora da vila por mais ${until(r.busy_until!, now)}` : t(r.injured_until) > now ? `ferido, volta em ${until(r.injured_until!, now)}` : t(r.rest_until) > now ? `descansando por mais ${until(r.rest_until!, now)}` : null;
-  const locked = !!k.act || !!why;
+  const locked = !!k.act || !!why, ferido = !k.act && t(r.injured_until) > now;
   const place = (c: string) => k.defs.lugares.find((p) => p.key === c);
   const actName = k.act ? (k.act.kind === "treino" ? k.defs.treinos[k.act.code].name : place(k.act.code)!.name) : "";
   const it = k.defs.intensidades[lv - 1];
@@ -45,6 +46,7 @@ export default function MeuKage() {
     <div>
       <h1 className="h1">Meu Kage</h1>
       <p className="sub">Treine e lute sozinho para ficar mais forte. O Kage não morre nas batalhas solo, mas derrotas deixam ferido. Só uma coisa por vez; enquanto treina ou viaja, ele não defende a vila.</p>
+      {ferido && <KageFerido r={r} onHeal={reload} />}
       <KageClanPanel />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-3">
@@ -69,7 +71,7 @@ export default function MeuKage() {
             <Bar value={now - t(k.act.start)} max={t(k.act.end) - t(k.act.start)} color="#f97316" />
             <div className="flex flex-wrap items-center gap-2"><RushButton end={k.act.end} now={now} scrolls={s.village.scrolls} onClick={async () => { const x = await act<Report>("kv_kage_now"); reload(); if (x?.kind === "batalha") setRep(x); }} />{k.act.kind === "batalha" && <Link href="/ao-vivo/?op=kage" className="btn-ghost btn-sm"><Icon name="aovivo" size={14} />Assistir no mapa</Link>}</div>
           </div>}
-          {why && <div className="panel border-amber-800 text-sm text-amber-200">O Kage está {why}.</div>}
+          {why && !why.startsWith("ferido") && <div className="panel border-amber-800 text-sm text-amber-200">O Kage está {why}.</div>}
           <Tabs value={tab} onChange={setTab} items={[["treino", "Treinar"], ["batalha", "Lutar sozinho"], ["tecnicas", `Técnicas${k.points > 0 ? ` (${k.points})` : ""}`]]} />
 
           {tab === "treino" && <div className="space-y-3">
