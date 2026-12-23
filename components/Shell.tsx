@@ -20,6 +20,8 @@ import { equipesEmRisco, hora, lista } from "@/lib/exame";
 import { AREAS, NA_BARRA, areaDe, seloDaArea, selos, type Area } from "@/lib/nav";
 import { AreaTabs, Etiqueta } from "./AreaTabs";
 import { Fora } from "./Fora";
+import { Evolucao } from "./Evolucao";
+import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
 
 
@@ -63,6 +65,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>); })}
         </div>
         <div className="space-y-1 border-t border-stone-800 pt-2">
+          <div className="px-3 py-1"><VolumeAvisos titulo="Notificações" /></div>
           <button onClick={restartTutorial} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="scroll" className="mr-2" />Rever tutorial</button>
           <button onClick={() => setMuted(!muted)} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name={muted ? "mute" : "sound"} className="mr-2" />{muted ? "Som desligado" : "Som ligado"}</button>
           <button onClick={() => supabase().auth.signOut()} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="logout" className="mr-2" />Sair</button>
@@ -79,7 +82,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><span className="truncate">{v.name}</span></Link>
             <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
-          <div className="ml-auto md:order-last md:ml-0"><ChatButton /></div>
+          <div className="ml-auto flex items-center gap-1.5 md:order-last md:ml-0"><VolumeBotao /><ChatButton /></div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:ml-auto">
             <TopResources />
             <span title="População / capacidade das casas" className={`flex items-center gap-1 ${pop > cap ? "text-red-400" : "text-stone-300"}`}><Icon name="pop" size={15} />{pop}/{cap}</span>
@@ -123,6 +126,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <KageClanStart />
       <ChatDock />
       <Fora />
+      <Evolucao />
 
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>

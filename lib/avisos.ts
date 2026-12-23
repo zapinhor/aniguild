@@ -1,5 +1,5 @@
 "use client";
-import { sfx } from "./sfx";
+import { comVolume, sfx } from "./sfx";
 // Cada tipo de aviso tem o seu som, criado aqui (sem áudio do anime). O jogador ouve e desliga um por um no Perfil.
 export type Aviso = { nome: string; icon: string; quando: string; som: () => void };
 export const AVISOS: Record<string, Aviso> = {
@@ -40,6 +40,6 @@ let livre = 0;
 export function tocarAvisos(ids: string[]) {
   const off = desligados();
   [...new Set(ids)].filter((x) => AVISOS[x] && !off.includes(x)).slice(0, 3).forEach((x) => {
-    const t = Math.max(Date.now(), livre); livre = t + 900; setTimeout(AVISOS[x].som, t - Date.now());
+    const t = Math.max(Date.now(), livre); livre = t + 900; setTimeout(() => comVolume(AVISOS[x].som), t - Date.now());
   });
 }

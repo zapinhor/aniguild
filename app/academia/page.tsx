@@ -7,8 +7,10 @@ import { Chave } from "@/components/Chave";
 import { AutoTeams } from "@/components/AutoTeams";
 import { useFinder, useSearch } from "@/components/Finder";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
+import { Treino } from "@/components/Evolucao";
+import { RelatorioEquipe } from "@/components/RelatorioEquipe";
 import { equipesEmRisco, hora } from "@/lib/exame";
-import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, facultyIds, gradeGain, mentorCap, mentorRate, quality, rankName, type Resident, type Team } from "@/lib/kv";
+import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, facultyIds, formGain, gradeGain, inDays, quality, rankName, trainOf, type Resident, type Team } from "@/lib/kv";
 
 function Quality({ q, label }: { q: number; label: string }) {
   const x = quality(q);
@@ -25,7 +27,7 @@ export default function Academia() {
   const ready = students.filter((r) => (r.prep ?? 0) >= 100 && age(r) >= 12);
   const picks = s.village.jonin_picks ?? 0;
   const [picking, setPicking] = useState(false), [autoT, setAutoT] = useState(false);
-  const [edit, setEdit] = useState<Team | "new" | null>(null), risco = equipesEmRisco(s);
+  const [edit, setEdit] = useState<Team | "new" | null>(null), risco = equipesEmRisco(s), [rel, setRel] = useState<Team | null>(null);
   // ?equipe=... vindo do aviso do exame: já abre a edição
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const q = +(new URLSearchParams(window.location.search).get("equipe") ?? 0), t = s.teams.find((x) => x.id === q); if (t) setEdit(t); }, []);
@@ -85,14 +87,14 @@ export default function Academia() {
 
       <Link href="/jounin/" className="panel mb-4 flex flex-wrap items-center gap-3 border-orange-900 transition hover:border-orange-600"><Icon name="sword" size={24} className="text-orange-300" /><div className="min-w-0 flex-1 basis-52"><b>Prova Jounin e ANBU</b><p className="text-xs text-stone-400">A cada 2 dias seus chunins disputam {s.jonin_slots ?? 5} vagas de jounin na vila; a cada 3 dias, mais 10 contra as outras vilas. Os 3 caçadores ANBU são escolhidos por você.</p></div><span className="text-sm text-orange-300">{s.village.jonin_exam && new Date(s.village.jonin_exam.ends_at).getTime() > now ? "ao vivo agora" : "abrir"} →</span></Link>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
-        <section className="panel space-y-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
+        <section className="panel min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-bold"><Icon name="academia" />Estudantes ({students.length})</h2>
-            {ready.length > 1 && <button className="btn btn-sm" onClick={() => act("kv_graduate", { p_ids: ready.map((r) => r.id) }, `${ready.length} novos genins!`)}>Formar os {ready.length} prontos</button>}
+            {ready.length > 1 && <button className="btn btn-sm" onClick={() => act("kv_graduate", { p_ids: ready.map((r) => r.id) })}>Formar os {ready.length} prontos</button>}
           </div>
           {!s.village.master && <Chave on={!!s.village.auto_grad} label="Formatura automática" hint="quem chega a 100% de preparo com 12 anos vira genin sozinho" onChange={(on) => act("kv_auto_set", { p_what: "formatura", p_on: on }, on ? "Formatura automática ligada." : "Formatura automática desligada.")} />}
-          <p className="text-xs text-stone-500">{s.village.master ? "Na vila mestre o preparo já começa em 100%." : `O preparo chega a 100% em ${(24 / speed).toFixed(0)} h.`} O ganho na formatura vale para ATQ, RES, CHK e VEL (metade em INT) e cresce com o preparo, os professores e o nível da academia.</p>
+          <p className="text-xs text-stone-500">{s.village.master ? "Na vila mestre o preparo já começa em 100%." : `O preparo chega a 100% em ${(24 / speed).toFixed(0)} h.`} <b className="text-stone-300">Espere os 100% para formar</b>: quem sai antes perde boa parte do ganho. Ele vale para ATQ, RES, CHK e VEL (metade em INT) e cresce com os professores e o nível da academia.</p>
           {students.length === 0 && <p className="text-sm text-stone-500">Nenhum estudante agora. Aceite viajantes ninja na <Link href="/" className="underline">entrada da vila</Link>, convoque ou matricule jovens a partir de 12 anos em <Link href="/moradores/" className="underline">Moradores</Link>.</p>}
           {fs.box}<div className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">{fs.shown.map((r) => {
             const p = r.prep ?? 0, young = age(r) < 12;
@@ -105,20 +107,20 @@ export default function Academia() {
                     <div className="flex flex-wrap gap-1"><ClanTag clan={clan(r.clan_id)} kekkei={r.kekkei} /><Traits traits={r.traits} /></div>
                   </div>
                   <button className={p >= 100 ? "btn btn-sm" : "btn-ghost btn-sm"} disabled={young} title={young ? "Só com 12 anos" : ""}
-                    onClick={() => act("kv_graduate", { p_ids: [r.id] }, `${r.name} agora é genin!`)}>Formar genin</button>
+                    onClick={() => act("kv_graduate", { p_ids: [r.id] })}>Formar genin</button>
                 </div>
                 <div className="mt-2"><Attrs r={r} compact /></div>
-                <div className="mt-2 flex items-center gap-2 text-[11px] text-stone-400"><div className="flex-1"><Bar value={p} color={p >= 100 ? "#34d399" : "#fbbf24"} /></div>{p}% · formando agora: <b className="text-emerald-300">+{gain(p)}{spText ? ` e ${spText}` : ""}</b></div>
+                <div className="mt-2 flex items-center gap-2 text-[11px] text-stone-400"><div className="flex-1"><Bar value={p} color={p >= 100 ? "#34d399" : "#fbbf24"} /></div>{p}% · formando agora: <b className="text-emerald-300">+{gain(p)}{spText ? ` e ${spText}` : ""}</b>{p < 100 && <span className="text-stone-500">em 100%: +{gain(100)}</span>}</div>
               </div>
             );
           })}</div>
         </section>
 
-        <section className="panel space-y-3" data-tut="equipes">
+        <section className="panel min-w-0 space-y-3" data-tut="equipes">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-bold"><Icon name="moradores" />Equipes ({s.teams.length})</h2><span className="flex flex-wrap gap-1.5">
             <button className="btn-ghost btn-sm" onClick={() => setAutoT(true)}>Montar automáticas</button>
             <button className="btn btn-sm" onClick={() => setEdit("new")} disabled={genins.filter((r) => !inTeam.has(r.id)).length < 3 || !jonins.some((r) => !inTeam.has(r.id))}>Montar equipe</button></span></div>
-          <p className="text-xs text-stone-500">Livres: {genins.filter((r) => !inTeam.has(r.id) && r.rank === 0).length} genins, {genins.filter((r) => !inTeam.has(r.id) && r.rank === 1).length} chunins e {jonins.filter((r) => !inTeam.has(r.id)).length} jounins. As missões são feitas por equipe. Completa, ela tem +15% de poder e os genins ganham 50% mais experiência. Para o Exame Chunin, os 3 membros precisam ser genins.</p>
+          <p className="text-xs text-stone-500">Livres: {genins.filter((r) => !inTeam.has(r.id) && r.rank === 0).length} genins, {genins.filter((r) => !inTeam.has(r.id) && r.rank === 1).length} chunins e {jonins.filter((r) => !inTeam.has(r.id)).length} jounins. Na equipe, cada ninja treina de 0 a 100% da patente e fica cada vez mais forte; missões aceleram. Leve ao Exame Chunin com os 3 em 100% para ir com força máxima. Equipe completa tem +15% de poder nas missões.</p>
           {s.teams.length === 0 && <p className="text-sm text-stone-500">Nenhuma equipe ainda. Você precisa de 1 jounin para liderar e 3 membros.</p>}
           {tk.box}<div className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">{tk.shown.map((t) => {
             const lead = find(t.leader_id), ms = t.member_ids.map(find), ok = lead && ms.every(Boolean);
@@ -126,6 +128,7 @@ export default function Academia() {
               <div key={t.id} className={`rounded-xl border p-3 ${ok ? "border-stone-800 bg-stone-950/60" : "border-red-900 bg-red-950/20"}`}>
                 <div className="flex items-center justify-between gap-2"><TeamName t={t} />
                   <span className="flex items-center gap-1">{s.exam?.team_ids.includes(t.id) && <Link href="/exame/" className={`rounded px-1.5 text-[10px] font-bold ${risco.some((r) => r.team.id === t.id) ? "bg-red-800 text-red-100" : "bg-amber-900/60 text-amber-200"}`}>{risco.some((r) => r.team.id === t.id) ? "Exame: pode perder a vaga" : "Exame Chunin"}</Link>}
+                    <button className="btn-ghost btn-sm" onClick={() => setRel(t)}>Relatório</button>
                     <button className="btn-ghost btn-sm" onClick={() => setEdit(t)}>Editar</button>
                     <button className="btn-ghost btn-sm" onClick={() => { if (confirm(`Desfazer ${t.name}?`)) act("kv_team_delete", { p_id: t.id }, `Equipe desfeita: ${t.name}.`); }}>Desfazer</button></span></div>
                 <div className="mt-2 grid grid-cols-4 gap-2 text-center text-[11px]">
@@ -133,14 +136,14 @@ export default function Academia() {
                     <div key={i} className="flex min-w-0 flex-col items-center gap-1">
                       {r ? <Avatar r={r} clan={clan(r.clan_id)} size={i ? 38 : 46} /> : <span className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-red-700 text-red-400">?</span>}
                       <span className="w-full truncate font-semibold">{r?.name ?? "vaga aberta"}</span>
-                      {r && i > 0 && r.trained >= 1 && <span className="text-emerald-400">+{Math.floor(r.trained)} treino</span>}
+                      {r && r.rank >= 0 && !r.is_kage && <span className="w-full px-1"><Treino form={r.form ?? 0} rank={r.rank} small /><span className={`tabular-nums ${(r.form ?? 0) >= 100 ? "text-emerald-300" : "text-amber-200"}`}>{Math.floor(r.form ?? 0)}%</span></span>}
                       <span className="text-stone-500">{r ? (i ? rankName(r.rank) : `Líder · ${rankName(r.rank)}`) : "saiu da equipe"}</span>
                     </div>
                   ))}
                 </div>
                 {lead?.is_kage && <p className="mt-2 text-[11px] text-red-300">{lead.name} agora é o Kage e não pode sair com a equipe. Edite e escolha outro líder.</p>}
                 {lead && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-stone-800 pt-2 text-[11px] text-stone-400"><Quality q={lead.mentor_q} label="Líder" />
-                  <span>treino <b className="text-emerald-300">{s.village.master ? `+${Math.floor(mentorCap(lead.mentor_q))} na hora` : `+${mentorRate(lead.mentor_q).toFixed(1).replace(".", ",")}/dia`}</b> por atributo{s.village.master ? "" : ` (até +${Math.round(mentorCap(lead.mentor_q))})`} · XP de missão +{lead.mentor_q}%</span></div>}
+                  <span>{(() => { const fim = Math.max(0, ...ms.map((r) => (r ? trainOf(s, r)?.days ?? 0 : 0))), g = ms.find((r) => r && r.rank >= 0); return <>{s.village.master ? "treino na hora" : fim > 0 ? <>todos em 100% em <b className="text-emerald-300">{inDays(fim)}</b></> : <b className="text-emerald-300">todos em 100%</b>}{g ? ` · até +${formGain(g.rank, lead.mentor_q)} por atributo` : ""}{(t.gain ?? 0) > 0 ? <> · já ganharam <b className="text-emerald-300">+{t.gain}</b> de poder</> : null}</>; })()} · XP de missão +{lead.mentor_q}%</span></div>}
               </div>
             );
           })}</div>
@@ -149,7 +152,7 @@ export default function Academia() {
 
       <Modal open={picking} onClose={() => setPicking(false)} title={`Nomear jounin (${picks} restante${picks === 1 ? "" : "s"})`}>
         {fj.bar}<div className="max-h-[52vh] space-y-1.5 overflow-y-auto pr-1">{fj.shown.map((r) => (
-          <button key={r.id} onClick={async () => { const ok = await act("kv_pick_jonin", { p_id: r.id }, `${r.name} agora é jounin!`); if (ok !== null && picks <= 1) setPicking(false); }}
+          <button key={r.id} onClick={async () => { const ok = await act("kv_pick_jonin", { p_id: r.id }); if (ok !== null && picks <= 1) setPicking(false); }}
             className="flex w-full items-center gap-3 rounded-lg border border-stone-800 p-2 text-left text-sm hover:bg-stone-800">
             <Avatar r={r} clan={clan(r.clan_id)} size={36} />
             <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1"><b>{r.name}</b><TierTag r={r} /></span><span className="block text-[11px] text-stone-500">{Math.floor(age(r))} anos · {r.role === "ninja" ? rankName(r.rank) : r.job ? "civil com trabalho" : "civil"}{r.kekkei ? ` · ✦ ${r.kekkei}` : ""}</span><span className="mt-0.5 block"><Quality q={r.mentor_q} label="Líder" /></span></span>
@@ -169,6 +172,7 @@ export default function Academia() {
             </button>);
         })}{ft.more}</div>
       </Modal>
+      {rel && <RelatorioEquipe team={rel} onClose={() => setRel(null)} />}
       {autoT && <AutoTeams onClose={() => setAutoT(false)} />}
       {edit && <TeamForm team={edit === "new" ? null : edit} onClose={() => setEdit(null)} genins={genins} jonins={jonins} />}
     </div>
@@ -201,7 +205,7 @@ function TeamForm({ team, onClose, genins, jonins }: { team: Team | null; onClos
   const prova = team && s.exam && s.exam.phase === 0 && !s.exam.live && s.exam.team_ids.includes(team.id) ? new Date(s.exam.starts_at).getTime() : 0;
   const card = (r: Resident, on: boolean, click: () => void, leader = false) => (
     <button key={r.id} onClick={click} className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"}`}>
-      <Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="block text-stone-500">{rankName(r.rank)} · {leader ? `Ensino ${r.teach} · Reputação ${r.rep}` : `INT ${r.intel}`} · poder {r.power}</span>{!leader && prova > 0 && r.busy_until && new Date(r.busy_until).getTime() > prova && <span className="block text-red-300">fora na hora do exame, volta {hora(r.busy_until, Date.now())}</span>}{leader && <Quality q={r.mentor_q} label="Líder" />}</span>
+      <Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="block text-stone-500">{rankName(r.rank)}{!leader ? ` · treino ${Math.floor(r.form ?? 0)}%` : ""} · {leader ? `Ensino ${r.teach} · Reputação ${r.rep}` : `INT ${r.intel}`} · poder {r.power}</span>{!leader && prova > 0 && r.busy_until && new Date(r.busy_until).getTime() > prova && <span className="block text-red-300">fora na hora do exame, volta {hora(r.busy_until, Date.now())}</span>}{leader && <Quality q={r.mentor_q} label="Líder" />}</span>
     </button>
   );
   const chosen = [leads.find((r) => r.id === lead) ?? null, ...[0, 1, 2].map((i) => pool.find((r) => r.id === ms[i]) ?? null)];

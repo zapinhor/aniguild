@@ -10,31 +10,23 @@ import { COUNTRY_NAME, REGION_KIND, type GameState } from "@/lib/kv";
 import { GIFT, expected, oddsOf, p100, score, strengths, teamChance, usePlaces, type Goal, type Hours, type Odds, type Place, type Places } from "@/lib/places";
 import { TIER } from "@/lib/relics";
 
-export const PERIGO = ["", "Baixo", "Médio", "Alto", "Mortal"], PERIGO_COR = ["", "#4ade80", "#facc15", "#fb923c", "#f87171"];
+export const PERIGO = ["", "Fácil", "Médio", "Difícil", "Mortal"], PERIGO_COR = ["", "#4ade80", "#facc15", "#fb923c", "#f87171"];
 const FALHA: Record<string, string> = { ferido_leve: "voltar ferido", atraso: "voltar ferido", ferido_grave: "ferimento grave ou morte", captura: "ferimento ou captura", morte: "ferimento ou morte" };
 export const HorasTabs = ({ h, set }: { h: Hours; set: (h: Hours) => void }) => <div className="flex gap-1">{([2, 8, 24] as const).map((x) => <button key={x} type="button" aria-pressed={h === x} onClick={() => set(x)} className={`flex-1 rounded-lg border px-3 py-1.5 text-sm ${h === x ? "border-red-500 bg-red-950/40" : "border-stone-700 text-stone-400"}`}>{x} horas</button>)}</div>;
 const faixa = (a: number, b: number) => (Math.round(a) === Math.round(b) ? `${Math.round(a)}` : `${Math.round(a).toLocaleString("pt-BR")} a ${Math.round(b).toLocaleString("pt-BR")}`);
 
-// uma chance em barra, para comparar no olho
-function Chance({ icon, l, v, max, c, on }: { icon: string; l: string; v: number; max: number; c: string; on?: boolean }) {
-  return <div className={`flex items-center gap-1.5 text-[11px] ${on ? "font-bold text-stone-50" : "text-stone-400"}`}><span style={{ color: c }}><Icon name={icon} size={12} /></span><span className="w-[74px] shrink-0 truncate">{l}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-800"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, (v / Math.max(max, 0.0001)) * 100)}%`, background: c }} /></span><span className="w-9 text-right tabular-nums">{p100(v)}</span></div>;
-}
 const Dom = ({ g }: { g: string }) => <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ color: GIFT[g].c, background: GIFT[g].c + "1f" }}><Icon name={GIFT[g].icon} size={12} />{GIFT[g].l}</span>;
 
-export function PlaceCard({ s, p, g, h, goal, best, twins, onPick }: { s: GameState; p: Places; g: Place; h: Hours; goal: Goal; best: boolean; twins: number; onPick: () => void }) {
-  const o = oddsOf(p, g, h), d = s.defs.regions[g.kind], all = Object.values(p.odds).map((x) => x[h]), top = strengths(p, g, h).slice(0, 3), achar = 1 + (s.mods?.achar ?? 0);
-  const max = (k: "relic" | "refugee" | "clue" | "scroll" | "fail") => Math.max(...all.map((x) => x[k]));
+// linha compacta: o essencial para comparar; o resto fica na ficha, ao tocar
+export function PlaceRow({ s, p, g, h, best, twins, onPick }: { s: GameState; p: Places; g: Place; h: Hours; best: boolean; twins: number; onPick: () => void }) {
+  const o = oddsOf(p, g, h), achar = 1 + (s.mods?.achar ?? 0), itens = [...Object.entries(o.loot).map(([k, [a, b]]) => [k, a, b] as const), ...(o.loot[g.reg] ? [] : [[g.reg, o.reg[0], o.reg[1]] as const])].slice(0, 3);
+  const num = (icon: string, v: number, c: string, t: string) => <span title={t} aria-label={`${t}: ${p100(v)}`} className="inline-flex items-center gap-1 tabular-nums"><span style={{ color: c }}><Icon name={icon} size={12} /></span>{p100(v)}</span>;
   return (
-    <button type="button" data-lugar={`${g.kind}.${g.gift}`} onClick={onPick} className={`flex flex-col gap-2.5 rounded-xl border p-3 text-left transition hover:border-stone-500 ${best ? "border-orange-600 bg-orange-950/20" : "border-stone-800 bg-stone-900/50"}`}>
-      <div className="flex items-start gap-2"><span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: REGION_KIND[g.kind]?.color }} />
-        <div className="min-w-0 flex-1"><b className="block truncate leading-tight">{g.name}</b><span className="block truncate text-[11px] text-stone-500">{d?.name} · {COUNTRY_NAME[g.country] ?? g.country}{twins > 0 ? ` · mais ${twins} igua${twins > 1 ? "is" : "l"}` : ""}</span></div>
-        <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ color: PERIGO_COR[d.danger], background: PERIGO_COR[d.danger] + "1a" }}>perigo {PERIGO[d.danger].toLowerCase()}</span></div>
-      <div className="flex flex-wrap items-center gap-1.5"><Dom g={g.gift} />{best && <span className="rounded-full bg-orange-600 px-2 py-0.5 text-[11px] font-bold text-white">melhor para o que você busca</span>}</div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">{Object.entries(o.loot).map(([k, [a, b]]) => <span key={k} className="inline-flex items-center gap-1"><Item k={k} bare s={s} /><b className="tabular-nums text-stone-200">{faixa(a, b)}</b></span>)}<span className="inline-flex items-center gap-1"><Item k={g.reg} bare s={s} /><b className="tabular-nums text-stone-200">{faixa(o.reg[0], o.reg[1])}</b></span></div>
-      <div className="space-y-1"><Chance icon="reliquia" l="relíquia" v={Math.min(1, o.relic * achar)} max={max("relic") * achar} c="#e879f9" on={goal === "relic"} /><Chance icon="traveler" l="gente nova" v={o.refugee} max={1} c="#38bdf8" on={goal === "refugee"} /><Chance icon="convocar" l="convocação" v={Math.min(1, o.scroll)} max={1} c="#fb923c" on={goal === "scroll"} /><Chance icon="lendario" l="pista" v={o.clue} max={1} c="#fbbf24" on={goal === "clue"} /><Chance icon="alert" l="ferimento" v={o.hurt} max={max("fail") / 4} c="#f87171" on={goal === "safe"} /></div>
-      <div className="mt-auto border-t border-stone-800 pt-2 text-[11px] leading-snug text-stone-400"><b className="text-emerald-300">Melhor em:</b> {top.length ? top.map((x) => x.t).join(", ") : "equilibrado, sem um ponto forte sobre os parecidos"}</div>
-    </button>
-  );
+    <button type="button" data-lugar={`${g.kind}.${g.gift}`} onClick={onPick} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-left transition hover:border-stone-500 ${best ? "border-orange-600 bg-orange-950/20" : "border-stone-800 bg-stone-950/40"}`}>
+      <span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: REGION_KIND[g.kind]?.color }} /><b className="truncate text-sm">{g.name}</b><span title={GIFT[g.gift].d} className="hidden shrink-0 items-center gap-1 text-[11px] font-semibold sm:inline-flex" style={{ color: GIFT[g.gift].c }}><Icon name={GIFT[g.gift].icon} size={11} />{GIFT[g.gift].l}</span></span>
+      <span className="flex items-center gap-2.5 text-xs text-stone-300">{num("reliquia", Math.min(1, o.relic * achar), "#e879f9", "Chance de relíquia")}{num("traveler", o.refugee, "#38bdf8", "Chance de gente nova")}{num("alert", o.hurt, "#f87171", "Risco de ferimento")}</span>
+      <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-stone-500"><span>{s.defs.regions[g.kind]?.name} · {COUNTRY_NAME[g.country] ?? g.country}{twins > 0 ? ` · mais ${twins} igua${twins > 1 ? "is" : "l"}` : ""}</span><span className="sm:hidden" style={{ color: GIFT[g.gift].c }}>{GIFT[g.gift].l}</span>{itens.map(([k, a, b]) => <span key={k} className="inline-flex items-center gap-1 text-stone-300"><Item k={k} bare s={s} /><b className="tabular-nums">{faixa(a, b)}</b></span>)}{best && <b className="text-orange-300">melhor do nível</b>}</span>
+    </button>);
 }
 
 // cartões do objetivo escolhido; lugares idênticos viram um só
@@ -73,7 +65,7 @@ export function ExpeditionForm({ s, region, h0 = 8, onDone }: { s: GameState; re
   return (
     <div className="space-y-3">
       <HorasTabs h={h} set={setH} />
-      {p && g ? <Ficha s={s} p={p} g={g} h={h} /> : <p className="text-sm text-stone-500">{p ? `${d.name} · perigo ${PERIGO[d.danger].toLowerCase()} · ${d.peril}` : "Lendo o relato dos batedores…"}</p>}
+      {p && g ? <Ficha s={s} p={p} g={g} h={h} /> : <p className="text-sm text-stone-500">{p ? `${d.name} · nível ${PERIGO[d.danger].toLowerCase()} · ${d.peril}` : "Lendo o relato dos batedores…"}</p>}
       <div><div className="mb-1.5 text-sm font-bold">Quem vai</div><NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={14} note={(r) => `INT ${r.intel} · VEL ${r.speed}${r.gear?.expe ? ` · explorador +${Math.round(r.gear.expe * 100)}%` : ""}`} /></div>
       <div className="sticky bottom-0 -mx-1 space-y-2 rounded-t-xl border-t border-stone-800 bg-stone-950/95 px-1 pt-2">
         <div className="flex items-center gap-3 text-sm"><span className="text-stone-400">Chance de sucesso</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full transition-[width]" style={{ width: `${chance * 100}%`, background: chance >= 0.75 ? "#4ade80" : chance >= 0.45 ? "#facc15" : "#f87171" }} /></div><b data-chance className="w-10 text-right tabular-nums">{team.length ? `${Math.round(chance * 100)}%` : "—"}</b></div>

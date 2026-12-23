@@ -17,7 +17,7 @@ type Profile = {
   avatar: { id: number; name: string; image: string } | null;
   village: { name: string; country: Country; created_at: string; kage_level: number; prestige: number; approval: number; titles: string[] | null; alliance: string | null };
   kage: (Record<string, number | string | null> & { name: string; traits: string[]; clan: string | null; kekkei: string | null; image: string | null }) | null;
-  stats: Stats; reputation: number; rank_pos: number;
+  stats: Stats; reputation: number; rank_pos: number | null;
 };
 
 // Faixas de reputação: o título que aparece no perfil
@@ -80,7 +80,7 @@ export default function Perfil() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               {(p.village.titles ?? []).map((t) => <span key={t} className="rounded-full border border-amber-700 bg-amber-950/50 px-2 py-0.5 text-[11px] text-amber-200">{t}</span>)}
               <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">{days} dia(s) no comando</span>
-              <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">#{p.rank_pos} no ranking</span>
+              {p.rank_pos && <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">#{p.rank_pos} no ranking</span>}
             </div>
           </div>
           <div className="w-full rounded-xl border border-orange-800/60 bg-gradient-to-br from-orange-950/60 to-stone-950 p-3 sm:w-60">

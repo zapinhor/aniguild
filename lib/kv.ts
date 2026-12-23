@@ -21,7 +21,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; guard_from?: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
 };
 // logo e cor da vila: a = fundo, b = borda, c = desenho, d = detalhe
@@ -59,10 +59,26 @@ export type MissionDef = { cool?: number; rank: "D" | "C" | "B" | "A" | "S"; nam
 // como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
 export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number; helpw?: number };
 export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
-export const gradeGain = (prep: number, sc: School) => Math.round((5 + Math.floor(prep / 10)) * (1 + sc.q / 100) * sc.power);
+export const gradeGain = (prep: number, sc: School) => Math.round((2 + Math.floor(prep * 0.13)) * (1 + sc.q / 100) * sc.power);
+// treino de cada patente, de 0 a 100% (mesmas contas de kv_teams_train e kv_form_gain)
+const FORM_DAYS = [3, 5, 8, 12, 16], stage = (rank: number) => Math.max(0, Math.min(4, rank));
+export const COMBAT_ORDER = ["atk", "def", "chakra", "speed", "intel"] as const;
+/** % por dia. q = qualidade do líder quando é membro de equipe; leads = lidera uma equipe. */
+export const formRate = (rank: number, q: number | null, leads = false) => (100 / FORM_DAYS[stage(rank)]) * (q !== null ? 0.7 + 0.008 * q : rank === 0 ? 0.3 : rank === 1 ? 0.5 : leads ? 1.2 : 1);
+export const formGain = (rank: number, q: number | null) => Math.round(rank <= 0 ? 10 + 0.2 * (q ?? 0) : rank === 1 ? 12 + 0.1 * (q ?? 0) : 14);
+export const nextRank = (rank: number) => ["Exame Chunin", "Prova Jounin", "Jounin de elite", "Sannin", "auge da carreira"][stage(rank)];
+export const rankXp = (rank: number) => (rank === 2 ? 5000 : rank === 3 ? 12000 : null);
+/** Pontos de treino que uma missão dá, já no ritmo da patente. */
+export const missionForm = (xp: number, rank: number) => (xp / 40) * 3 / FORM_DAYS[stage(rank)];
+/** Situação do treino de um morador: null para quem não treina (civis, estudantes e o Kage). */
+export function trainOf(s: GameState, r: Resident) {
+  if (r.role !== "ninja" || r.rank < 0 || r.is_kage || r.status !== "morador") return null;
+  const t = s.teams.find((x) => x.member_ids.includes(r.id)), lead = t && s.residents.find((x) => x.id === t.leader_id && x.status === "morador"), q = lead ? lead.mentor_q : null, form = r.form ?? 0;
+  const rate = formRate(r.rank, q, s.teams.some((x) => x.leader_id === r.id));
+  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: formGain(r.rank, q), up: r.base ? r.power - r.base.p : 0 };
+}
+export const inDays = (d: number) => (d < 1 ? `${Math.max(1, Math.round(d * 24))} h` : `${d.toFixed(1).replace(".", ",").replace(",0", "")} dia${d >= 1.95 ? "s" : ""}`);
 export const facultyIds = (v: Village) => [v.director_id, ...(v.prof_ids ?? [])].filter((x): x is number => !!x);
-export const mentorRate = (q: number) => 1 + (4 * q) / 100;
-export const mentorCap = (q: number) => 10 + 0.3 * q;
 export const quality = (q: number) => (q >= 80 ? { l: "Lendário", c: "#fde68a" } : q >= 65 ? { l: "Excelente", c: "#34d399" } : q >= 50 ? { l: "Bom", c: "#a3e635" } : q >= 35 ? { l: "Mediano", c: "#fbbf24" } : { l: "Fraco", c: "#fb923c" });
 export const COMBAT = ["atk", "def", "chakra", "speed", "intel"] as const;
 export const bestAttr = (r: Resident) => COMBAT.reduce((a, k) => (r[k] > r[a] ? k : a), "atk" as (typeof COMBAT)[number]);
@@ -72,10 +88,14 @@ export const roomOf = (s: GameState) => (s.buildings.casa?.level ?? 0) * (s.conf
 export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new Date(end).getTime() - now) / 21600000));
 // saída automática da equipe: missão (k "m") ou expedição (k "e")
 export type Auto = { k: "m" | "e"; code?: string; region?: number; name?: string; hours?: number };
-export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number };
+export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number; gain?: number };
+// antes (0) e depois (1) de cada ninja: a = [atk, def, chakra, speed, intel], p = poder, t = ensino, f = treino %, k = patente
+export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number };
+export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente"; title: string; at: string; auto: boolean; who: EvoWho[] };
 export type GameState = {
+  evo?: Evo[];
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
-  now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
+  now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null; queue?: number; each?: number | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; jonin_ext?: { starts_at: string; live: boolean; mine: number[] } | null; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };

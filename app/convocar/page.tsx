@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Avatar, SpecTag, Traits } from "@/components/ui";
+import { Avatar, Modal, SpecTag, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { sfx } from "@/lib/sfx";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, roomOf } from "@/lib/kv";
@@ -16,15 +16,17 @@ export default function Convocar() {
   const { state, act } = useGame();
   const s = state!;
   const [phase, setPhase] = useState<"idle" | "seal" | "reveal">("idle");
-  const [got, setGot] = useState<Got | null>(null);
-  const n = s.village.scrolls ?? 0, full = roomOf(s) <= 0;
+  const [got, setGot] = useState<Got | null>(null), [muitos, setMuitos] = useState<Got[]>([]);
+  const n = s.village.scrolls ?? 0, vagas = roomOf(s), full = vagas <= 0;
 
-  async function summon() {
-    setPhase("seal"); setGot(null); sfx.charge();
+  async function summon(q = 1) {
+    setPhase("seal"); setGot(null); setMuitos([]); sfx.charge();
     const wait = new Promise((r) => setTimeout(r, 1500));
-    const r = await act<Got>("kv_summon");
+    const l = await act<Got[]>("kv_summon_many", { p_n: q });
     await wait;
-    if (!r) { setPhase("idle"); return; }
+    if (!l?.length) { setPhase("idle"); return; }
+    if (l.length > 1) { sfx.poof(); setMuitos(l); setPhase("reveal"); setTimeout(() => sfx.reveal(l.some((x) => x.tier !== "comum")), 350); return; }
+    const r = l[0];
     sfx.poof(); setGot(r); setPhase("reveal");
     setTimeout(() => sfx.reveal(r.tier !== "comum"), 350);
     if (r.level === 5) setTimeout(() => sfx.reveal(true), 1100);
@@ -46,7 +48,8 @@ export default function Convocar() {
                 <span className="font-[family-name:var(--font-ninja)] text-6xl text-orange-500/80">召</span>
               </div>
               <div className="text-lg">Você tem <b className="text-orange-300">{n}</b> pergaminho{n === 1 ? "" : "s"}</div>
-              <button className="btn px-8 py-3 text-lg" onClick={summon} disabled={n < 1 || full}><Icon name="convocar" />Convocar (1 pergaminho)</button>
+              <div className="flex flex-wrap justify-center gap-2" data-convocar>{[1, 5, 10].map((q) => <button key={q} className={q === 1 ? "btn px-4 py-3 sm:px-6 sm:text-lg" : "btn-ghost px-4 py-3 sm:px-6 sm:text-lg"} onClick={() => summon(q)} disabled={n < q || vagas < q} title={n < q ? "Faltam pergaminhos" : vagas < q ? "Faltam vagas nas casas" : ""}>{q === 1 && <Icon name="convocar" />}Convocar {q}</button>)}</div>
+              <p className="text-xs text-stone-500">1 pergaminho por ninja · {vagas > 0 ? `${vagas} vaga${vagas === 1 ? "" : "s"} nas casas` : "nenhuma vaga nas casas"}</p>
               {full && <p className="text-sm text-red-300">A vila está cheia. <Link href="/construcoes/" className="underline">Construa mais casas</Link> antes de convocar.</p>}
               {n < 1 && <p className="text-sm text-stone-400">Sem pergaminhos. Ganhe em <Link href="/missoes/" className="text-orange-300 underline">missões</Link> e <Link href="/expedicoes/" className="text-orange-300 underline">expedições</Link>, ou com <Link href="/codigos/" className="text-orange-300 underline">códigos</Link> e <Link href="/convidar/" className="text-orange-300 underline">convites</Link>.</p>}
             </div>
@@ -58,7 +61,19 @@ export default function Convocar() {
               <span className="kv-pulse font-[family-name:var(--font-ninja)] text-7xl text-orange-400">召</span>
             </div>
           )}
-          {phase === "reveal" && got && (
+          {phase === "reveal" && muitos.length > 0 && <>
+            <div className="kv-smoke pointer-events-none absolute inset-0" />
+            <div className="w-full" data-varios><h2 className="mb-3 text-lg font-bold">{muitos.length} ninjas atenderam ao chamado</h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">{muitos.map((g, i) => { const c = TIERS[g.level]?.color ?? TIER[g.tier].c; return (
+                <button key={g.id} onClick={() => setGot(g)} className="kv-sobe flex flex-col items-center gap-1 rounded-xl border bg-stone-950/60 p-2.5 hover:brightness-125" style={{ animationDelay: `${0.15 + i * 0.12}s`, borderColor: c + "88", boxShadow: g.tier !== "comum" ? `0 0 18px ${c}44` : undefined }}>
+                  <Avatar r={{ ...g, is_kage: false, tier: g.level }} clan={s.clans.find((x) => x.name === g.clan) ?? null} size={56} country={s.village.country} />
+                  <b className="w-full truncate text-sm">{g.name}</b><span className="text-[10px] font-bold uppercase" style={{ color: c }}>{TIERS[g.level]?.label ?? (g.tier === "comum" ? "Habilidoso" : g.tier === "raro" ? "Prodígio" : "Do anime")}</span><span className="text-[11px] text-stone-400">{g.clan ?? "sem clã"} · poder {g.power}</span></button>); })}</div>
+              <p className="mt-2 text-xs text-stone-500">Toque em um ninja para ver os atributos.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2"><Link href="/moradores/" className="btn-ghost">Ver moradores</Link><button className="btn" onClick={() => { setMuitos([]); setPhase("idle"); }}>Continuar</button></div></div></>}
+          {phase === "reveal" && got && muitos.length > 0 && <Modal open onClose={() => setGot(null)} title={got.name}><div className="flex flex-col items-center gap-3 text-center"><Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={96} country={s.village.country} /><div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
+            <div className="grid w-full grid-cols-6 gap-1">{ATTRS.map((a) => <div key={a} className="rounded-lg bg-stone-900 py-1 text-center"><div className="text-[9px] text-stone-500">{ATTR_SHORT[a]}</div><div className="font-bold tabular-nums" style={{ color: ATTR_COLOR[a] }}>{got.attrs[a]}</div></div>)}</div>
+            <div className="flex flex-wrap justify-center gap-1"><SpecTag r={got} /><Traits traits={got.traits} /></div><p className="text-xs text-stone-400">{got.role === "civil" ? "Não é ninja: chega pronto para trabalhar." : got.student ? "Entrou como estudante da academia." : "Já chega pronto para missões."}</p></div></Modal>}
+          {phase === "reveal" && got && muitos.length === 0 && (
             <>
               <div className="kv-smoke pointer-events-none absolute inset-0" />
               <div className="kv-reveal flex w-full max-w-sm flex-col items-center gap-3">
@@ -80,7 +95,7 @@ export default function Convocar() {
                 <p className="text-xs text-stone-400">{got.role === "civil" ? `Não é ninja: chega pronto para trabalhar como ${(JOB_LABEL[got.spec ?? ""] ?? "civil").toLowerCase()} e rende 50% a mais nisso.` : got.student ? "Entrou como estudante da academia. Você decide quando vira genin." : "Já chega pronto para missões."}</p>
                 <div className="mt-2 flex gap-2">
                   <Link href="/moradores/" className="btn-ghost">Ver moradores</Link>
-                  <button className="btn" onClick={() => (n > 0 ? summon() : setPhase("idle"))}>{n > 0 ? `Convocar de novo (${n})` : "Fechar"}</button>
+                  <button className="btn" onClick={() => (n > 0 && !full ? summon() : setPhase("idle"))}>{n > 0 && !full ? `Convocar de novo (${n})` : "Fechar"}</button>{(n >= 5 && vagas >= 5) && <button className="btn-ghost" onClick={() => setPhase("idle")}>Voltar</button>}
                 </div>
               </div>
             </>

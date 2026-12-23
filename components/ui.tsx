@@ -116,7 +116,8 @@ export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: nu
 }
 
 // Seletor de ninjas usado em missões, expedições, ataques, eventos e no Exame
-export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime, top = "power" }: {
+export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime, top = "power", noTeams }: {
+  noTeams?: boolean;
   s: GameState; now: number; value: number[]; onChange: (ids: number[]) => void; max: number; minAge?: number;
   filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null; anytime?: boolean; top?: "power" | "charisma";
 }) {
@@ -127,7 +128,7 @@ export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter,
   const why = (r: Resident) => r.medic ? "de plantão no hospital" : t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
   const ready = ninjas.filter(free), off = ninjas.length - ready.length, f = useFinder(all ? ninjas : ready, s.clans, top === "charisma" ? "Mais carisma primeiro" : "Mais fortes primeiro", true), chosen = ninjas.filter((r) => value.includes(r.id));
   if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Forme estudantes na aba Academia.</p>;
-  const teams = max >= 4 ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
+  const teams = max >= 4 && !noTeams ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
   return (
     <div className="space-y-1.5">
       {teams.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="text-stone-500">Equipe completa (+15%):</span>

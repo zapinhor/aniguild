@@ -9,6 +9,13 @@ export const isMuted = () => typeof localStorage !== "undefined" && localStorage
 export function setMuted(m: boolean) { localStorage.setItem(KEY, m ? "1" : "0"); listeners.forEach((f) => f()); }
 export function onMuteChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 
+// volume só das notificações (0 a 100, salvo neste aparelho): 70 é o volume de sempre
+const VOL = "kv-vol-avisos", VOL_PADRAO = 70;
+export const volumeAvisos = () => { const v = typeof localStorage === "undefined" ? null : localStorage.getItem(VOL); return v === null ? VOL_PADRAO : Math.max(0, Math.min(100, +v || 0)); };
+export function setVolumeAvisos(v: number) { localStorage.setItem(VOL, String(Math.round(v))); listeners.forEach((f) => f()); }
+let ganho = 1;   // vale enquanto um aviso está sendo montado
+export function comVolume(som: () => void) { ganho = (volumeAvisos() / VOL_PADRAO) ** 1.5; try { if (ganho > 0) som(); } finally { ganho = 1; } }
+
 function tone(freq: number, dur: number, type: OscillatorType = "sine", delay = 0, vol = 0.18) {
   if (typeof window === "undefined" || isMuted()) return;
   try {
@@ -17,7 +24,7 @@ function tone(freq: number, dur: number, type: OscillatorType = "sine", delay = 
     const t = ctx.currentTime + delay;
     const o = ctx.createOscillator(); const g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * ganho, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch { /* som nunca quebra o jogo */ }
 }
@@ -31,7 +38,7 @@ function sweep(from: number, to: number, dur: number, type: OscillatorType = "si
     const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
     if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib; lg.gain.value = from * 0.12; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur); }
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * ganho, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch { /* som nunca quebra o jogo */ }
 }
@@ -47,7 +54,7 @@ function noise(dur: number, delay = 0, vol = 0.22, from = 1800, to = 300) {
     const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
     const src = ctx.createBufferSource(); src.buffer = buf;
     const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
-    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol * ganho, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(ctx.destination); src.start(t);
   } catch { /* som nunca quebra o jogo */ }
 }

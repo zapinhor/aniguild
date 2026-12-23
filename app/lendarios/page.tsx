@@ -28,7 +28,7 @@ export default function Lendarios() {
   return (
     <div>
       <h1 className="h1">Lendários</h1>
-      <p className="sub">Personagens famosos do anime aparecem pelo mundo. São 4 por dia, um de cada missão: captura, escolta, resgate e aliança. Cada um fica aberto por 12 horas. A vila que vencer ganha o personagem como morador (+100 prestígio e um bônus permanente enquanto ele viver). Máximo de {s.config.max_legends ?? 3} por vila — sua vila tem {myCount}. Quem manda a melhor equipe tem mais chance, mas não é garantido. Todos os que participam ganham experiência. Eventos exigem Torre 5. Quando um lendário morre, ele volta a vagar pelo mundo.</p>
+      <p className="sub">Personagens famosos do anime aparecem pelo mundo. São 4 por dia, um de cada missão: captura, escolta, resgate e aliança. Cada um fica aberto por 12 horas. A vila que vencer ganha o personagem como morador (+100 prestígio e um bônus permanente enquanto ele viver). Não há limite por vila: a sua tem {myCount}. Quem manda a melhor equipe tem mais chance, mas não é garantido. Todos os que participam ganham experiência. Eventos exigem Torre 5. Quando um lendário morre, ele volta a vagar pelo mundo.</p>
       {!!data.today?.length && <Agenda hoje={data.today} now={now} />}
       <h2 className="mb-2 font-bold" data-tut="lendarios">Avistados agora</h2>
       {data.events.length === 0 && <p className="mb-4 text-sm text-stone-500">Nenhum lendário à vista. Veja a agenda acima.</p>}
