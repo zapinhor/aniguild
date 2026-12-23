@@ -37,7 +37,7 @@ const Check = ({ on, set, children }: { on: boolean; set: (b: boolean) => void; 
 export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: () => Promise<void> }) {
   const { act } = useGame();
   const now = useNow();
-  const { data: mods } = useRpc<Mods>("kv_production");
+  const mods = useGame().state?.mods ?? null;
   const prod = mods ? computeProduction(s, mods, now) : null;
   const perDay = (k: string) => (prod?.rate[k]?.h ?? 0) * 24;
   const name = (k: string) => s.defs.items[k]?.name ?? k;

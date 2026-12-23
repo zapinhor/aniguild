@@ -11,6 +11,8 @@ import { Apostas } from "@/components/Apostas";
 import { ExameRisco } from "@/components/ExameRisco";
 import { hora, riscoDaEquipe } from "@/lib/exame";
 import { until, rankName } from "@/lib/kv";
+import { naHora, situacao } from "@/lib/transmissao";
+import { useServerClock } from "@/lib/useServerClock";
 
 type N = ExamNinja;
 type Data = { now: string; torre: number; me: string; current: Exam; last?: Exam | null; last_id: number | null; mine: number[] };
@@ -31,17 +33,19 @@ export default function Exame() {
   // na transmissão ao vivo só vem o exame atual; o anterior fica guardado aqui
   const { data, reload } = useRpc<Data>("kv_exam", every ? { p_light: true } : undefined, every, (p, n) => ("last" in n ? n : { ...n, last: p?.last?.id === n.last_id ? p?.last : p?.current.id === n.last_id ? p?.current : p?.last ?? null }));
   // relógio do servidor: a transmissão tem hora marcada para cada golpe
-  const skew = useMemo(() => (data ? new Date(data.now).getTime() - Date.now() : 0), [data]);
-  const clock = now + skew;
+  const clock = useServerClock(data?.now, now);
   const [who, setWho] = useState<{ x: Exam; n: N } | null>(null);
   const [duel, setDuel] = useState<{ x: Exam; d: Duel } | null>(null);
   const [wood, setWood] = useState<{ x: Exam; k: number } | null>(null);
   const cur = data?.current, near = cur ? cur.live !== null || cur.times.some((t, i) => i === cur.phase && new Date(t).getTime() - clock < 15000) : false;
-  useEffect(() => setEvery(near ? 5000 : 0), [near]);
+  useEffect(() => setEvery(near ? 7000 : 0), [near]);
+  // muda só quando alguma luta começa, termina ou é anunciada
+  const fase = cur?.live ? cur.duels.map((d) => situacao(d, cur.duels, clock)).join("") : "";
+  const vivo = useMemo(() => (cur ? naHora(cur, clock) : null), [cur, fase]); // eslint-disable-line
   const [sel, setSel] = useState<number[] | null>(null);
   const [tab, setTab] = useState<"atual" | "ultimo">("atual");
   if (!data) return <div><h1 className="h1">Exame Chunin</h1><p className="text-stone-500">Carregando…</p></div>;
-  const e = data.current, open = e.phase === 0 && !e.live && new Date(e.times[0]).getTime() > clock;
+  const e = vivo!, open = e.phase === 0 && !e.live && new Date(e.times[0]).getTime() > clock;
   const next = Math.min(3, e.live ? e.live - 1 : e.phase);
   const picked = sel ?? data.mine;
   const alive = (id: number) => s.residents.find((r) => r.id === id && r.status === "morador");

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useNow, useGame } from "./Game";
+import { useServerClock } from "@/lib/useServerClock";
 import { useRpc } from "./useRpc";
 import { Avatar } from "./ui";
 import { Icon } from "./Icon";
@@ -21,7 +22,7 @@ export type Beasts = { now: string; me: string; beasts: BeastInfo[]; event: Beas
 export function useBeasts() {
   const now = useNow(), [every, setEvery] = useState(0);
   const { data, reload } = useRpc<Beasts>("kv_beasts", undefined, every);
-  const skew = useMemo(() => (data ? new Date(data.now).getTime() - Date.now() : 0), [data]), clock = now + skew, e = data?.event;
+  const clock = useServerClock(data?.now, now), e = data?.event;
   const want = e && (e.status === 1 || new Date(e.starts_at).getTime() - clock < 20000) ? 5000 : 0;
   if (want !== every) setEvery(want);
   return { data, reload, clock };

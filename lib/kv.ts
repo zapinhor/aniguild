@@ -30,7 +30,7 @@ export type Village = {
   spill_mat?: number;
   id: string; name: string; country: Country; status: string; tax: number;
   food: number; wood: number; stone: number; ryo: number; approval: number;
-  low_since: string | null; starving_since: string | null; last_tick: string; next_traveler_at: string; tutorial: number; scrolls: number;
+  low_since: string | null; starving_since: string | null; last_tick: string; folk_at?: string; next_traveler_at: string; tutorial: number; scrolls: number;
   record: { births?: number }; created_at: string;
   master?: boolean; items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; chunin_exam?: { starts_at: string; ends_at: string } | null; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
@@ -66,7 +66,7 @@ export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new
 export type Team = { id: number; name: string; leader_id: number; member_ids: number[] };
 export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
-  now: string; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
+  now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };

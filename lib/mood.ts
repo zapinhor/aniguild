@@ -32,7 +32,8 @@ export type Live = { happy: Map<number, number>; target: Map<number, number>; av
 // felicidade de cada um e aprovação neste instante; trend = pontos de aprovação por hora
 export function liveMood(s: GameState, now: number): Live {
   const base = 45 + happinessFactors(s).reduce((a, f) => a + f.value, 0);
-  const res = living(s), days = Math.max(0, Math.min(1, (now - at(s.now)) / 86400000));
+  const res = living(s), // desde a última gravação de felicidade no banco
+    days = Math.max(0, Math.min(1, (now - at(s.village.folk_at ?? s.now)) / 86400000));
   const happy = new Map<number, number>(), target = new Map<number, number>();
   const leaders = new Set<number>(), seen = new Set<number>();
   for (const r of [...res].sort((a, b) => at(a.born_at) - at(b.born_at))) if (r.clan_id && age(r) >= 16 && !seen.has(r.clan_id)) { seen.add(r.clan_id); leaders.add(r.id); }

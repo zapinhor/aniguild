@@ -50,7 +50,7 @@ export default function Recursos() {
   const { state, act } = useGame();
   const now = useNow();
   const s = state!;
-  const { data: m } = useRpc<Mods>("kv_production");
+  const m = useGame().state?.mods ?? null;
   const [sel, setSel] = useState<string>("food");
   const [assign, setAssign] = useState(false);
   const [onlyIdle, setOnlyIdle] = useState(true);

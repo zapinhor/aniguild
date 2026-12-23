@@ -2,6 +2,7 @@
 // Casa de leilões: lances ao vivo, lotes da casa e dos jogadores, e o direito de caçar uma besta com cauda.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BeastArt } from "@/components/Beast";
+import { useServerClock } from "@/lib/useServerClock";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
@@ -18,14 +19,13 @@ const DIA = new Intl.DateTimeFormat("pt-BR", { weekday: "short", hour: "2-digit"
 
 export default function Leilao() {
   const { state, act } = useGame(), s = state!, now = useNow();
-  const { data, reload } = useRpc<House>("kv_auction_house", undefined, 4000);
+  const { data, reload } = useRpc<House>("kv_auction_house", undefined, 4000), relogio = useServerClock(data?.now, now);
   const [hunt, setHunt] = useState<House["rights"][number] | null>(null), [sell, setSell] = useState(false);
   // som quando alguém cobre o seu lance com a tela aberta
   const win = useRef<Set<number>>(new Set());
   useEffect(() => { if (!data) return; const cur = new Set(data.lots.filter((l) => l.winning).map((l) => l.id)); if ([...win.current].some((id) => !cur.has(id) && data.lots.some((l) => l.id === id))) sfx.avMercado(); win.current = cur; }, [data]);
-  const skew = useMemo(() => (data ? new Date(data.now).getTime() - Date.now() : 0), [data]);
   if (!data) return <p className="text-stone-500">Abrindo a casa de leilões…</p>;
-  const t = now + skew, master = !!s.village.master;
+  const t = relogio, master = !!s.village.master;
   return (
     <div className="space-y-5">
       <div><h1 className="h1">Casa de leilões</h1>

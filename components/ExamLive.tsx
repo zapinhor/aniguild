@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type Fighter, type Hit } from "./Fight";
 import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
 import { JutsuList } from "./Jutsus";
+import { sai } from "@/lib/transmissao";
 import { useCues, type Cue } from "@/lib/useCues";
 import { sfx, sfxMove } from "@/lib/sfx";
 import { Icon } from "./Icon";
@@ -15,7 +16,7 @@ export type ExamNinja = { id: number; resident_id: number | null; village_id: st
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number; power: number | null; kekkei: string | null; traits: string[] | null; age: number | null;
   p1: number; p2: number; p3: number; p4: number; total: number; place: number | null; out_phase: number | null; fate: "morto" | "ferido" | null; note: string | null; promoted: boolean; late?: boolean; moves?: string[] | null };
 export type ExamLog = { p: number; t: string; at?: string; v?: string; r?: string; k?: string | null; n?: number; d?: number };
-export type Duel = { i: number; p: number; r: string; a: number; b: number; s: string; e: string; w?: number; f?: string | null; h: [number, 1 | 2, number, number, number, string][] };
+export type Duel = { i: number; p: number; r: string; a: number; b: number; s: string; e: string; known?: string; w?: number; f?: string | null; h: [number, 1 | 2, number, number, number, string][] };
 export type ForestTeam = { k: number; x: number; y: number; s: string; e: string; vs: number | null; won?: boolean; tower?: string | null };
 export type Exam = { id: number; phase: number; live: number | null; resolved: boolean; extra: boolean; ends_at: string; times: string[]; mins: number[]; teams: number; villages: number; ninjas: ExamNinja[]; entrants: ExamNinja[]; log: ExamLog[]; duels: Duel[]; forest: ForestTeam[];
   players: Record<string, { village: string; country: string; player: string; torre: number; kage: string | null; avatar: string | null }>;
@@ -263,7 +264,7 @@ function Forest({ x, clan, clock, open }: LiveProps) {
 
 // ───────── 3ª e 4ª fases: arena ─────────
 function Arena({ x, clan, clock, open, watch }: LiveProps & { watch: (d: Duel) => void }) {
-  const list = x.duels.filter((d) => d.p === x.live), run = list.filter((d) => ms(d.s) <= clock && clock < ms(d.e) + 6000), next = list.filter((d) => ms(d.s) > clock), past = list.filter((d) => clock >= ms(d.e) + 6000).reverse();
+  const list = x.duels.filter((d) => d.p === x.live), run = list.filter((d) => ms(d.s) <= clock && clock < sai(d, list)), next = list.filter((d) => ms(d.s) > clock), past = list.filter((d) => clock >= sai(d, list)).reverse();
   return (
     <div className="space-y-3">
       {run.length > 0 ? <div className={run.length > 1 ? "grid gap-3 lg:grid-cols-2" : "mx-auto max-w-4xl"}>{run.map((d) => <DuelArena key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div> : next[0] ? <div className="mx-auto max-w-4xl"><DuelArena d={next[0]} x={x} clan={clan} clock={clock} open={open} /></div> : <p className="py-6 text-center text-sm text-stone-400">As lutas desta fase terminaram. Aguardando o anúncio dos juízes…</p>}

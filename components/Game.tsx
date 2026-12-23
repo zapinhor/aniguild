@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from "@supabase/supabase-js";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Fallen, GameState } from "@/lib/kv";
+import { remonta, type Leve, type Memoria } from "@/lib/estado";
 import { sfx } from "@/lib/sfx";
 import { AVISOS, avisoDe, tocarAvisos } from "@/lib/avisos";
 import { Icon } from "./Icon";
@@ -12,7 +13,8 @@ type Ctx = {
   session: Session | null; ready: boolean;
   state: GameState | null; fallen: Fallen | null; loaded: boolean;
   offline: boolean;
-  refresh: () => Promise<void>;
+  pulse: number;   // muda quando uma ação ou prazo pede que as telas releiam tudo
+  refresh: (quieto?: boolean) => Promise<void>;
   act: <T = unknown>(fn: string, args?: Record<string, unknown>, okText?: string) => Promise<T | null>;
   toast: (text: string, tone?: Toast["tone"], opt?: { icon?: string; go?: () => void }) => void;
 };
@@ -37,6 +39,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [offline, setOffline] = useState(false);
   const flight = useRef<Promise<void> | null>(null), again = useRef(false), fails = useRef(0), retry = useRef<ReturnType<typeof setTimeout> | null>(null), who = useRef<string | null>(null);
+  const memoria = useRef<Memoria | null>(null), ruido = useRef(false), [pulse, setPulse] = useState(0);
   const lastLog = useRef<number | null>(null), examLive = useRef<boolean | null>(null);
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "info", opt: { icon?: string; go?: () => void } = {}) => {
@@ -48,10 +51,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const load = useCallback(async () => {
     const me = who.current;
     try {
-      const s = await rpc<{ village: unknown; fallen?: Fallen } & GameState>("kv_state");
+      let r = await rpc<{ village: unknown; fallen?: Fallen } & Leve>("kv_state", { p_have: memoria.current?.have ?? {} });
       if (who.current !== me) return;
-      if (!s.village) { setState(null); setFallen(s.fallen ?? null); }
+      if (!r.village) { memoria.current = null; setState(null); setFallen(r.fallen ?? null); }
       else {
+        let tudo = remonta(memoria.current, r);
+        if (!tudo) { r = await rpc<{ village: unknown; fallen?: Fallen } & Leve>("kv_state", { p_have: {} }); if (who.current !== me) return; tudo = remonta(null, r); }
+        if (!tudo) throw new Error("Leitura incompleta da vila.");
+        memoria.current = tudo.memoria; const s = tudo.state;
         // avisa eventos novos do registro desde a última leitura
         const top = s.log[0]?.id ?? 0;
         if (lastLog.current !== null && top > lastLog.current) {
@@ -67,10 +74,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const live = !!s.exam?.live;
         if (live && examLive.current === false) { tocarAvisos(["exame"]); toast("O Exame Chunin começou! Assista ao vivo na aba Exame Chunin.", "info", { icon: "scroll" }); }
         examLive.current = live;
-        setState(s as GameState); setFallen(null);
+        setState(s); setFallen(null);
       }
       // só aqui o servidor respondeu de verdade: sem isso nunca mostramos a tela de fundar vila
       fails.current = 0; setOffline(false); setLoaded(true);
+      if (ruido.current) { ruido.current = false; setPulse((p) => p + 1); }
     } catch {
       // falha passageira: mantém o que já estava na tela e tenta de novo sozinho
       if (who.current !== me) return;
@@ -82,7 +90,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [toast]);
 
   // uma leitura por vez: pedidos que chegam no meio viram uma única leitura depois
-  const refresh = useCallback(async () => {
+  // quieto = leitura de rotina: não manda as outras telas recarregarem tudo junto
+  const refresh = useCallback(async (quieto?: boolean) => {
+    if (quieto !== true) ruido.current = true;
     if (flight.current) { again.current = true; return flight.current; }
     const run = async () => { do { again.current = false; await load(); } while (again.current); };
     flight.current = run().finally(() => { flight.current = null; });
@@ -107,12 +117,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // a sessão é renovada de tempos em tempos (objeto novo, mesma conta): só recarrega do zero se trocar de conta
   const uid = session?.user.id ?? null;
   useEffect(() => {
-    who.current = uid; fails.current = 0;
+    who.current = uid; fails.current = 0; memoria.current = null;
     setState(null); setFallen(null); setLoaded(false); setOffline(false); lastLog.current = null; examLive.current = null;
     if (!uid) return;
     refresh();
-    const t = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 30000);
-    const back = () => { if (document.visibilityState === "visible") refresh(); };
+    const t = setInterval(() => { if (document.visibilityState === "visible") refresh(true); }, 30000);
+    const back = () => { if (document.visibilityState === "visible") refresh(true); };
     document.addEventListener("visibilitychange", back);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", back); if (retry.current) clearTimeout(retry.current); };
   }, [uid, refresh]);
@@ -146,7 +156,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [state, refresh]);
 
-  const ctx = useMemo(() => ({ session, ready, state, fallen, loaded, offline, refresh, act, toast }), [session, ready, state, fallen, loaded, offline, refresh, act, toast]);
+  const ctx = useMemo(() => ({ session, ready, state, fallen, loaded, offline, pulse, refresh, act, toast }), [session, ready, state, fallen, loaded, offline, pulse, refresh, act, toast]);
   return (
     <C.Provider value={ctx}>
       <ClockProvider>{children}</ClockProvider>

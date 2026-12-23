@@ -27,7 +27,7 @@ export function InternalExam({ kind }: { kind: "jonin" | "chunin" }) {
   const { state, act, refresh } = useGame(), now = useNow(), s = state!, K = KIND[kind], mark = kind === "jonin" ? s.village.jonin_exam : s.village.chunin_exam;
   const running = !!mark && ms(mark.ends_at) > now - 8000;
   const { data, reload } = useRpc<Data>("kv_jonin", { p_kind: kind }, running ? (kind === "chunin" ? 5000 : 3000) : 0);
-  const off = useRef(0); useMemo(() => { if (data) off.current = ms(data.now) - Date.now(); }, [data]);
+  const off = useRef(0); useMemo(() => { if (data) off.current = off.current ? Math.max(off.current, ms(data.now) - Date.now()) : ms(data.now) - Date.now(); }, [data]);
   const [clock, setClock] = useState(Date.now()); useEffect(() => { const t = setInterval(() => setClock(Date.now() + off.current), 500); return () => clearInterval(t); }, []);
   const [sel, setSel] = useState<number[] | null>(null), [play, setPlay] = useState<{ d: D; at: number } | null>(null);
   const clan = (id: number | null): Clan | null => s.clans.find((c) => c.id === id) ?? null;

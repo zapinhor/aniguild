@@ -21,7 +21,7 @@ export default function Vila() {
   const s = state!;
   const v = s.village;
   const fx = useMemo(() => happinessFactors(s), [s]);
-  const { data: mods } = useRpc<Mods>("kv_production");
+  const mods = useGame().state?.mods ?? null;
   const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);
   const travelers = s.residents.filter((r) => r.status === "viajante");
   const living = s.residents.filter((r) => r.status === "morador");

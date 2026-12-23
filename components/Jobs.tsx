@@ -12,7 +12,7 @@ import { JOB_LABEL, age, facultyIds, rankName, type Resident } from "@/lib/kv";
 
 export function AutoJobs({ onClose }: { onClose: () => void }) {
   const { state, act } = useGame(), s = state!, [busy, setBusy] = useState(false);
-  const { data: mods } = useRpc<Mods>("kv_production");
+  const mods = useGame().state?.mods ?? null;
   const plan = useMemo(() => (mods ? planJobs(s, mods, Date.now()) : null), [s, mods]);
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const fm = useSearch(plan?.moves ?? [], s.clans, (m) => m.r);

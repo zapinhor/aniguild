@@ -1,6 +1,6 @@
 "use client";
 // Apostas no Exame Chunin, em ryō do jogo: o bolo é dividido entre quem acertar a melhor equipe de vila.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fmt, until, type Resident } from "@/lib/kv";
 import { useSearch } from "./Finder";
 import { useGame } from "./Game";
@@ -11,7 +11,8 @@ type B = { open: boolean; closes_at: string; limit: number; used: number; own: b
   teams: { id: number; team: string; village: string; mine_team: boolean; ninjas: Resident[] | null; power: number; total: number; mine: number }[] };
 
 export function Apostas({ clock }: { clock: number }) {
-  const { state, act } = useGame(), s = state!, { data: b, reload } = useRpc<B>("kv_bets_view", undefined, 20000);
+  const { state, act } = useGame(), s = state!, [aberta, setAberta] = useState(true), { data: b, reload } = useRpc<B>("kv_bets_view", undefined, aberta ? 20000 : 0);
+  useEffect(() => { if (b) setAberta(b.open); }, [b]);   // com as apostas fechadas nada muda: não fica perguntando
   const [sel, setSel] = useState<number | null>(null), [ryo, setRyo] = useState(100), [busy, setBusy] = useState(false);
   const f = useSearch(b?.teams ?? [], [], (t) => ({ name: `${t.team} ${t.village} ${(t.ninjas ?? []).map((n) => n.name).join(" ")}` }), { hint: "Pesquisar equipe, vila ou ninja…" });
   if (!b || (!b.open && b.used === 0 && !b.last.length)) return null;

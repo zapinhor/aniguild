@@ -200,7 +200,7 @@ function TopResources() {
   const { state } = useGame();
   const now = useNow();
   const s = state!;
-  const { data: mods } = useRpc<Mods>("kv_production");
+  const mods = useGame().state?.mods ?? null;
   const P = useMemo(() => (mods ? computeProduction(s, mods, now) : null), [mods, s, now]);
   const v = s.village;
   // ganhos desde a última leitura: número sobe flutuando e o recurso pisca
@@ -219,7 +219,8 @@ function TopResources() {
     const t = Date.now();
     const shown: Record<string, number> = {};
     for (const k of Object.keys(cur)) shown[k] = k === "scrolls" ? prev.current?.[k] ?? cur[k] : Math.floor(liveOf(k, t));
-    base.current = { at: t, vals: cur };
+    // os valores são do último cálculo do servidor, que pode ter até 1 minuto
+    base.current = { at: t - Math.max(0, new Date(s.now).getTime() - new Date(v.last_tick).getTime()), vals: cur };
     if (prev.current) {
       // só anima o que não veio da produção contínua (missões, mercado, obras...)
       const fresh = Object.keys(cur).map((k) => ({ id: Math.random(), k, d: Math.floor(cur[k]) - shown[k] }))
