@@ -87,13 +87,16 @@ function Ofertas({ d, reload }: { d: Data; reload: () => void }) {
 // a mesma tela serve para a oferta (gente de outra vila) e para o anúncio (gente da sua)
 function Propor({ d, own, alvo, setAlvo, done }: { d: Data; own?: boolean; alvo: string; setAlvo: (x: string) => void; done: () => void }) {
   const { act, toast, state } = useGame(), s = state!;
-  const [kind, setKind] = useState<Kind>("contratar"), [sel, setSel] = useState<number | null>(null), [mine, setMine] = useState<number | null>(null), [ryo, setRyo] = useState<number | null>(null), [side, setSide] = useState(1), [days, setDays] = useState(3), [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<Kind>("contratar"), [sel, setSel] = useState<number | null>(null), [mine, setMine] = useState<number | null>(null), [ryo, setRyo] = useState<number | null>(null), [side, setSide] = useState(1), [days, setDays] = useState(3), [busy, setBusy] = useState(false), [ver, setVer] = useState<"todos" | "anime" | "livres">("todos");
   const { data: theirs } = useRpc<People>("kv_people", { p_village: alvo || null }), { data: ours } = useRpc<People>("kv_people", { p_village: null });
   const src = own ? ours : alvo && theirs?.id === alvo ? theirs : null;
   const rows = useMemo(() => { const l = src?.list ?? [];
     if (kind === "casal") return l.filter((r) => r.sex === "M" && r.pure && r.spouse_id).flatMap((r) => { const w = l.find((x) => x.id === r.spouse_id); return w && w.pure && w.clan_id === r.clan_id ? [[r, w]] : []; });
-    return l.filter((r) => kind === "emprestar" ? r.role === "ninja" && r.rank >= 0 : !r.married).map((r) => [r]); }, [src, kind]);
-  const f = useSearch(rows, s.clans, (x) => x), fm = useSearch((ours?.list ?? []).filter((r) => !r.married && !r.why), s.clans);
+    if (kind === "emprestar") return l.filter((r) => r.role === "ninja" && r.rank >= 0).map((r) => [r]);
+    return l.map((r) => [r.married && !r.why ? { ...r, why: `${r.sex === "F" ? "casada" : "casado"} com ${l.find((x) => x.id === r.spouse_id)?.name ?? "alguém da vila"}${r.role === "ninja" && r.rank >= 0 ? ": só por empréstimo" : ""}` } : r]); }, [src, kind]);
+  const vis = useMemo(() => rows.filter((x) => ver === "anime" ? x.some((r) => r.char_id) : ver === "livres" ? !x.some((r) => r.why) : true), [rows, ver]);
+  const conta = { todos: rows.length, anime: rows.filter((x) => x.some((r) => r.char_id)).length, livres: rows.filter((x) => !x.some((r) => r.why)).length };
+  const f = useSearch(vis, s.clans, (x) => x), fm = useSearch((ours?.list ?? []).filter((r) => !r.married && !r.why), s.clans);
   const pick = rows.find((x) => x[0].id === sel) ?? null, sw = ours?.list.find((r) => r.id === mine), hint = pick ? suggest(kind, pick, sw, days) : 0;
   const val = ryo ?? Math.abs(hint), sd = ryo === null && kind === "trocar" ? (hint < 0 ? -1 : 1) : side, total = kind === "trocar" ? val * sd : val;
   const box = useRef<HTMLDivElement>(null);
@@ -112,12 +115,14 @@ function Propor({ d, own, alvo, setAlvo, done }: { d: Data; own?: boolean; alvo:
       <p className="text-sm text-stone-400">{KIND[kind].d}</p>
       {!own && <select aria-label="Vila" value={alvo} onChange={(e) => { setAlvo(e.target.value); reset(); }} className="input text-sm"><option value="">Escolha a vila…</option>{d.villages.map((v) => <option key={v.id} value={v.id} disabled={!!v.embargo}>{v.name}{v.embargo ? ` (embargo da aliança [${v.embargo.tag}])` : ""}</option>)}</select>}
       {(own || alvo) && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="panel">{!src ? <p className="text-sm text-stone-500">Carregando moradores…</p> : <>{f.box}
+        <div className="panel">{!src ? <p className="text-sm text-stone-500">Carregando moradores…</p> : <>
+          {rows.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos"], ["anime", "Do anime"], ["livres", "Disponíveis"]] as const).map(([k, l]) => <button key={k} data-ver={k} aria-pressed={ver === k} className={`chip ${ver === k ? "chip-on" : ""}`} onClick={() => setVer(k)}>{l} ({conta[k]})</button>)}</div>}{f.box}
           <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">{f.shown.slice(0, 80).map((x) => { const no = x.find((r) => r.why); return (
-            <button key={x[0].id} data-pessoa disabled={!!no} onClick={() => { setSel(x[0].id); setRyo(null); if (window.innerWidth < 1024) setTimeout(() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className={`flex w-full flex-wrap items-center gap-2 rounded-lg border p-2 ${sel === x[0].id ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
+            <button key={x[0].id} data-pessoa disabled={!!no} onClick={() => { setSel(x[0].id); setRyo(null); if (window.innerWidth < 1024) setTimeout(() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className={`flex w-full flex-wrap items-center gap-2 rounded-lg border p-2 ${sel === x[0].id ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-60`}>
               {x.map((r, i) => <span key={r.id} className="contents">{i > 0 && <span className="text-pink-400">♥</span>}<Pessoa p={r} country={src.country} sub={r.why ?? undefined} /></span>)}<span className="ml-auto text-right text-[11px] text-stone-500">vale<b className="block text-sm text-amber-200">{fmt(x.reduce((a, r) => a + r.worth, 0))}</b></span></button>); })}
             {f.shown.length > 80 && <p className="py-2 text-center text-xs text-stone-500">Pesquise para ver os outros {f.shown.length - 80}.</p>}
-            {!rows.length && <p className="py-3 text-center text-sm text-stone-500">{kind === "casal" ? "Nenhum casal de puro sangue aqui. Os dois precisam ser do mesmo clã e sem mistura." : "Ninguém disponível para esse negócio."}</p>}</div></>}</div>
+            {!rows.length && <p className="py-3 text-center text-sm text-stone-500">{kind === "casal" ? "Nenhum casal de puro sangue aqui. Os dois precisam ser do mesmo clã e sem mistura." : "Ninguém disponível para esse negócio."}</p>}
+            {rows.length > 0 && !vis.length && <p className="py-3 text-center text-sm text-stone-500">{ver === "anime" ? "Nenhum personagem do anime aqui." : "Ninguém disponível agora."}</p>}</div></>}</div>
         <div ref={box} className="panel scroll-mt-32 space-y-3 lg:sticky lg:top-24">
           {!pick ? <p className="text-sm text-stone-500">Escolha {kind === "casal" ? "um casal" : "alguém"} na lista.</p> : <>
             <div className="space-y-2">{pick.map((r) => <Pessoa key={r.id} p={r} country={src?.country} />)}</div>
