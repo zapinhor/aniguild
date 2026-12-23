@@ -15,17 +15,22 @@ import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, worksAs, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtNow, thoughtsOf } from "@/lib/mood";
-import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
+import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, RANKS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
 
 const FILTERS = [
   { k: "todos", label: "Todos" }, { k: "desocupados", label: "Desocupados" }, { k: "ninjas", label: "Ninjas" }, { k: "anime", label: "Do anime" },
   { k: "civis", label: "Civis" }, { k: "criancas", label: "Crianças" }, { k: "solteiros", label: "Solteiros" },
 ] as const;
+// patente dos ninjas; quem é ANBU também aparece na patente dele. O Kage fica de fora, porque o cargo dele é outro
+const PATENTS: { k: string; label: string; is: (r: Resident) => boolean }[] = [
+  { k: "estudante", label: "Estudante", is: (r) => r.rank < 0 }, ...RANKS.map((label, i) => ({ k: "p" + i, label, is: (r: Resident) => r.rank === i })), { k: "anbu", label: "ANBU", is: (r) => !!r.anbu },
+];
+const hasPatent = (r: Resident, k: string) => r.status === "morador" && r.role === "ninja" && !r.is_kage && !!PATENTS.find((p) => p.k === k)?.is(r);
 
 export default function Moradores() {
   const { state } = useGame();
   const now = useNow();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["k"]>("todos");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["k"]>("todos"), [pat, setPat] = useState("");
   const [sort, setSort] = useState<"idade" | "poder" | "felicidade" | "nome">("idade");
   const [open, setOpen] = useState<number | null>(null);
   const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false), [cand, setCand] = useState(false);
@@ -36,7 +41,8 @@ export default function Moradores() {
   const list = useMemo(() => {
     let l = s.residents.filter((r) => r.status === "morador");
     if (filter === "desocupados") l = l.filter((r) => age(r) >= 16 && r.role === "civil" && !r.job);
-    if (filter === "ninjas") l = l.filter((r) => age(r) >= 16 && r.role === "ninja");
+    if (filter === "ninjas") l = l.filter((r) => (pat || age(r) >= 16) && r.role === "ninja");
+    if (pat) l = l.filter((r) => hasPatent(r, pat));
     if (filter === "anime") l = l.filter((r) => r.char_id);
     if (filter === "civis") l = l.filter((r) => age(r) >= 16 && r.role === "civil");
     if (filter === "criancas") l = l.filter((r) => age(r) < 16);
@@ -45,10 +51,11 @@ export default function Moradores() {
     if (fn) return l.filter((r) => worksAs(r, fn, s) || (cand && canDo(r, fn))).sort((a, b) => fitness(b, fn, s) - fitness(a, fn, s) || b.power - a.power);
     const k = { idade: (r: Resident) => -r.age, poder: (r: Resident) => -r.power, felicidade: (r: Resident) => r.happiness, nome: () => 0 }[sort];
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name) : k(a) - k(b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
-  }, [s, filter, sort, fn, place, cand]);
+  }, [s, filter, pat, sort, fn, place, cand]);
 
   const se = useSearch(list, s.clans, undefined, { min: 0, hint: "Pesquisar morador por nome, clã ou linhagem…" }), [lim, setLim] = useState(40);
-  useEffect(() => setLim(40), [se.q, filter, fn, sort, place]);
+  useEffect(() => setLim(40), [se.q, filter, pat, fn, sort, place]);
+  const pats = useMemo(() => PATENTS.map((p) => ({ ...p, n: s.residents.filter((r) => hasPatent(r, p.k)).length })).filter((p) => p.n > 0 || p.k === pat), [s, pat]);
   const weak = useMemo(() => weakest(s.residents, now), [s, now]);
 
   return (
@@ -57,11 +64,15 @@ export default function Moradores() {
       <p className="sub">Cada morador é único. Veja o que cada um está sentindo e pensando, dê trabalho aos civis e cuide da felicidade de todos.</p>
       {se.box}
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {FILTERS.map((f) => <button key={f.k} onClick={() => { setFilter(f.k); setSel(new Set()); }} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
+        {FILTERS.map((f) => <button key={f.k} onClick={() => { setFilter(f.k); if (f.k === "civis" || f.k === "desocupados") setPat(""); setSel(new Set()); }} className={`chip ${filter === f.k ? "chip-on" : ""}`}>{f.label}</button>)}
         <select value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as typeof sort)} className="ml-auto disabled:opacity-40 rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs">
           <option value="idade">Mais velhos</option><option value="poder">Mais fortes</option><option value="felicidade">Menos felizes</option><option value="nome">Nome</option>
         </select>
       </div>
+      {pats.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5" data-patentes>
+        <span className="text-xs text-stone-500">Patente:</span>
+        {pats.map((p) => <button key={p.k} aria-pressed={pat === p.k} onClick={() => { setPat(pat === p.k ? "" : p.k); if (filter === "civis" || filter === "desocupados") setFilter("todos"); setSel(new Set()); }} className={`chip ${pat === p.k ? "chip-on" : ""}`}>{p.label} <b>{p.n}</b></button>)}
+      </div>}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button className="btn btn-sm" onClick={() => setAuto(true)}>Atribuir funções automáticas</button>
         {filter === "ninjas" ? <><button className="btn-ghost btn-sm" disabled={weak.length === 0} onClick={() => setOut(weak.map((r) => r.id))}>Tirar os 10 mais fracos</button>
@@ -83,7 +94,7 @@ export default function Moradores() {
             extra={top.length > 0 ? <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"><span className="text-stone-500">{fn ? "Nota:" : "Melhor em:"}</span>{top.map((b) => <span key={b.fns.join()} className="rounded-full border px-2 py-px" style={{ borderColor: fitColor(b.score) + "88" }}>{b.fns.map((f) => FN_LABEL[f]).join(" / ")} <b style={{ color: fitColor(b.score) }}>{b.score}</b></span>)}{!fn && d && top[0].fns.includes(d) && <span className="text-emerald-400">✓ no lugar certo</span>}</div> : undefined} /></div></div>;
         })}
         {se.shown.length > lim && <button className="btn-ghost btn-sm w-full" onClick={() => setLim(lim + 40)}>Mostrar mais ({se.shown.length - lim})</button>}
-        {list.length === 0 && <p className="text-sm text-stone-500">{fn && !cand ? `Ninguém está como ${FN_LABEL[fn]} agora${filter !== "todos" || place ? " com esses filtros" : ""}.` : "Ninguém aqui."}</p>}
+        {list.length === 0 && <p className="text-sm text-stone-500">{fn && !cand ? `Ninguém está como ${FN_LABEL[fn]} agora${filter !== "todos" || pat || place ? " com esses filtros" : ""}.` : pat ? "Ninguém com essa patente nesses filtros." : "Ninguém aqui."}</p>}
       </div>
       {auto && <AutoJobs onClose={() => setAuto(false)} />}
       {out && <DismissNinjas ids={out} onClose={() => setOut(null)} onDone={() => { setOut(null); setSel(new Set()); }} />}
