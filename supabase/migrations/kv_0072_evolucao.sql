@@ -328,8 +328,7 @@ $b$),
     ('kv_process', $a$crew jsonb; got_scroll boolean;$a$, $b$crew jsonb; antes jsonb; got_scroll boolean;$b$),
     ('kv_process', $a$crew := kv_crew_xp(m.ninja_ids);$a$, $b$crew := kv_crew_xp(m.ninja_ids); antes := kv_snap(m.ninja_ids);$b$),
     ('kv_process', $a$        if random() < (md->>'risk')::numeric *$a$, $b$        if md->>'rank' not in ('D', 'C') and random() < (md->>'risk')::numeric *$b$),
-    ('kv_process', $a$    -- Chunin só pelo Exame; Jounin com 1500 XP; ANBU com 5000 XP
-    update kv_residents set rank = case when rank >= 2 and xp >= 5000 then greatest(rank, 3) else rank end
+    ('kv_process', $a$    update kv_residents set rank = case when rank >= 2 and xp >= 5000 then greatest(rank, 3) else rank end
       where id = any(m.ninja_ids) and status = 'morador';
 $a$, $b$    perform kv_evo_add(v.id, 'missao', md->>'name', antes, m.auto);
 $b$),
