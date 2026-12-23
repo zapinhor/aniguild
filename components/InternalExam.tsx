@@ -1,5 +1,5 @@
 "use client";
-// Prova interna da vila: Prova Jounin (1 por semana, até 4 vagas) e, só na vila mestre, o Exame Chunin interno (sem limite e sem equipes).
+// Prova interna da vila: Prova Jounin (1 por semana; as vagas crescem com a vila) e, só na vila mestre, o Exame Chunin interno (sem limite e sem equipes).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Fighter, type Hit } from "./Fight";
 import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
@@ -19,7 +19,7 @@ type Data = { now: string; next_at: string | null; exam: Exam | null };
 const ms = (x: string) => new Date(x).getTime(), mmss = (x: number) => `${Math.floor(Math.max(0, x) / 60)}:${String(Math.floor(Math.max(0, x) % 60)).padStart(2, "0")}`;
 const h3 = "mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-500";
 const KIND = {
-  jonin: { rank: 1, max: 24, one: "chunin", many: "chunins", tag: "JOUNIN", start: "A Prova Jounin começou!", empty: "Sua vila ainda não tem chunins. Eles saem do Exame Chunin.", about: "Passa metade dos inscritos, no máximo 4: com 8 ou mais chunins, são as 4 vagas. Os aprovados ganham +5 nos atributos de combate e inteligência." },
+  jonin: { rank: 1, max: 24, one: "chunin", many: "chunins", tag: "JOUNIN", start: "A Prova Jounin começou!", empty: "Sua vila ainda não tem chunins. Eles saem do Exame Chunin.", about: "Passa metade dos inscritos, até o limite de vagas da vila. Os aprovados ganham +5 nos atributos de combate e inteligência." },
   chunin: { rank: 0, max: Infinity, one: "genin", many: "genins", tag: "CHUNIN", start: "O Exame Chunin interno começou!", empty: "Nenhum genin na vila agora. Forme estudantes na Academia.", about: "Sem limite de participantes, sem equipes e sem espera entre um exame e outro. Metade dos inscritos vira chunin e ganha +5 nos atributos de combate e inteligência. Ninguém morre." },
 };
 
@@ -34,7 +34,7 @@ export function InternalExam({ kind }: { kind: "jonin" | "chunin" }) {
   const able = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank === K.rank && !r.is_kage).sort((a, b) => b.power - a.power);
   const away = (r: Resident) => (r.busy_until && ms(r.busy_until) > now ? "fora da vila" : r.injured_until && ms(r.injured_until) > now ? "ferido" : null);
   const free = able.filter((r) => !away(r)), ok = new Set(free.map((r) => r.id)), chosen = (sel ?? free.slice(0, K.max).map((r) => r.id)).filter((id) => ok.has(id)), on = new Set(chosen);
-  const half = Math.floor(chosen.length / 2), slots = kind === "chunin" ? half : Math.min(4, half), f = useFinder(able, s.clans, "Mais fortes primeiro");
+  const half = Math.floor(chosen.length / 2), slots = kind === "chunin" ? half : Math.min(s.jonin_slots ?? 4, half), f = useFinder(able, s.clans, "Mais fortes primeiro");
   const wait = data?.next_at && ms(data.next_at) > clock ? data.next_at : null, e = data?.exam ?? null, live = e && !e.over;
   const over = useRef(false); useEffect(() => { if (e && over.current === false && e.over && running) refresh(); over.current = !!e?.over; }, [e?.over]); // eslint-disable-line
   // abriu a página logo depois do fim: busca a vila de novo para soltar quem estava na prova

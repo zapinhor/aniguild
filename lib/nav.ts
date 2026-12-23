@@ -1,0 +1,50 @@
+// Menu do jogo: poucas entradas, cada uma com as suas telas em abas no topo da página.
+import type { GameState } from "./kv";
+import { equipesEmRisco } from "./exame";
+
+export type Tela = { href: string; label: string; torre?: number; master?: boolean };
+export type Area = { label: string; icon: string; telas: Tela[] };
+export const AREAS: Area[] = [
+  { label: "Vila", icon: "vila", telas: [{ href: "/", label: "Vila" }, { href: "/recursos/", label: "Recursos" }, { href: "/reliquias/", label: "Relíquias" }] },
+  { label: "Moradores", icon: "moradores", telas: [{ href: "/moradores/", label: "Moradores" }, { href: "/casamentos/", label: "Casamentos" }, { href: "/clas/", label: "Clãs e linhagens" }, { href: "/hospital/", label: "Hospital" }] },
+  { label: "Construções", icon: "construcoes", telas: [{ href: "/construcoes/", label: "Construções" }] },
+  { label: "Missões", icon: "missoes", telas: [{ href: "/missoes/", label: "Missões" }, { href: "/expedicoes/", label: "Expedições", torre: 3 }, { href: "/ao-vivo/", label: "Ao vivo" }] },
+  { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno", master: true }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }] },
+  { label: "Convocar", icon: "convocar", telas: [{ href: "/convocar/", label: "Convocar" }] },
+  { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
+  { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },
+  { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
+  { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra", torre: 4 }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }] },
+  { label: "Lendários", icon: "lendario", telas: [{ href: "/lendarios/", label: "Lendários", torre: 5 }] },
+  { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }, { href: "/ranking/", label: "Ranking" }] },
+  { label: "Convites e códigos", icon: "convidar", telas: [{ href: "/convidar/", label: "Convidar amigos" }, { href: "/codigos/", label: "Códigos" }] },
+];
+// na barra de baixo do celular
+export const NA_BARRA = ["Vila", "Moradores", "Missões", "Mapa"];
+
+export const naTela = (href: string, path: string | null) => (href === "/" ? path === "/" : path === href.replace(/\/$/, "") || !!path?.startsWith(href));
+export const areaDe = (path: string | null) => AREAS.find((a) => a.telas.some((t) => naTela(t.href, path))) ?? null;
+
+export type Selo = { n?: number; text?: string; tone: "red" | "amber" | "green"; title: string; pulse?: boolean };
+/** O que espera o jogador em cada tela. */
+export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
+  const o: Record<string, Selo> = {}, v = s.village, risco = equipesEmRisco(s).length;
+  const grads = s.residents.filter((r) => r.status === "morador" && (r.prep ?? 0) >= 100 && r.age >= 12).length + (v.jonin_picks ?? 0);
+  if (s.council.length) o["/"] = { n: s.council.length, tone: "amber", title: "Pedidos do povo" };
+  if (grads) o["/academia/"] = { n: grads, tone: "green", title: "Estudantes prontos para a formatura" };
+  if (s.exam?.live) o["/exame/"] = { text: "AO VIVO", tone: "red", title: "O exame está acontecendo", pulse: true };
+  else if (risco) o["/exame/"] = { n: risco, tone: "red", title: "Equipes que podem ser desclassificadas" };
+  if (semCla) o["/kage/"] = { text: "clã", tone: "amber", title: "Sorteie o clã do seu Kage", pulse: true };
+  if (s.offers) o["/negocios/"] = { n: s.offers, tone: "amber", title: "Ofertas e resgates esperando você" };
+  if (s.reserva) o["/reserva/"] = { n: s.reserva, tone: "amber", title: "Propostas de aluguel e escolta esperando você" };
+  if (s.work?.todo) o["/obra/"] = { text: "doar", tone: "amber", title: "Você já pode pagar o mínimo que dá direito ao bônus da obra" };
+  if (s.incoming.length) o["/guerra/"] = { n: s.incoming.length, tone: "red", title: "Ataques chegando", pulse: true };
+  return o;
+}
+/** Um selo só para a área: o mais urgente, somando os números quando dá. */
+export function seloDaArea(a: Area, m: Record<string, Selo>): Selo | null {
+  const l = a.telas.map((t) => m[t.href]).filter(Boolean) as Selo[];
+  if (!l.length) return null;
+  const top = l.find((x) => x.tone === "red") ?? l.find((x) => x.text) ?? l[0];
+  return top.text || l.some((x) => x.text) ? top : { ...top, n: l.reduce((t, x) => t + (x.n ?? 0), 0), title: l.map((x) => x.title).join(" · ") };
+}

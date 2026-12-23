@@ -58,7 +58,7 @@ export function Tutorial() {
   }, [state, i]);
 
   // acende o alvo (na tela certa) ou o item do menu que leva até ela
-  const sel = useMemo(() => !step ? null : here ? `[data-tut="${step.target}"]` : `[data-tut="nav-${step.page}"]`, [step, here]);
+  const sel = useMemo(() => !step ? null : here ? `[data-tut="${step.target}"]` : `[data-tut~="nav-${step.page}"]`, [step, here]);
   useEffect(() => {
     if (!sel || min) return;
     let els: Element[] = [];

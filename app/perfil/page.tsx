@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Modal } from "@/components/ui";
 import { VillageCrestEditor } from "@/components/VillageCrestEditor";
+import { AvisosCelular } from "@/components/AvisosCelular";
 import { SonsAvisos } from "@/components/SonsAvisos";
 import { ATTRS, ATTR_COLOR, ATTR_LABEL, COUNTRIES, KAGE_TITLES, rankName, fmt, type Country } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
@@ -160,6 +161,7 @@ export default function Perfil() {
       <Modal open={pick} onClose={() => setPick(false)} title="Escolha sua foto de perfil">
         {pick && <CharPicker current={p.avatar?.id} onPick={choose} />}
       </Modal>
+      <AvisosCelular />
       <SonsAvisos />
     </div>
   );

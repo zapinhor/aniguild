@@ -1,5 +1,5 @@
 "use client";
-// Prova Jounin interna (1 por semana, até 4 aprovados) e os 3 caçadores ANBU escolhidos pelo Kage.
+// Prova Jounin interna (1 por semana; vila grande aprova mais) e os 3 caçadores ANBU escolhidos pelo Kage.
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { InternalExam } from "@/components/InternalExam";
@@ -17,7 +17,7 @@ export default function Jounin() {
 
   return (
     <div className="space-y-4">
-      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">A prova é interna, uma vez por semana. Todo chunin da vila pode disputar: primeiro a prova tática, depois 3 rodadas de lutas, em que o mais forte leva vantagem, mas pode perder. Ninguém morre, e só os melhores viram jounin.</p></div>
+      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">A prova é interna, uma vez por semana. Todo chunin da vila pode disputar: primeiro a prova tática, depois 3 rodadas de lutas, em que o mais forte leva vantagem, mas pode perder. Ninguém morre, e só os melhores viram jounin. Hoje a sua vila tem até <b>{s.jonin_slots ?? 4} vagas</b>: são 4, mais 1 a cada 15 ninjas formados acima de 40.</p></div>
 
       <InternalExam kind="jonin" />
 

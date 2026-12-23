@@ -2,16 +2,17 @@
 import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { Chave } from "@/components/Chave";
 import { useRpc } from "@/components/useRpc";
 import { Item, NinjaPicker, Tabs } from "@/components/ui";
 import type { MapRegion } from "@/components/World";
-import { OBJECTIVE, ago, fmt, until } from "@/lib/kv";
+import { OBJECTIVE, ago, fmt, novaVila, until } from "@/lib/kv";
 
 type Fate = { name: string; fate: string };
 type Report = { win: boolean; attack: number; defense: number; rounds: number; attackers: Fate[]; defenders: Fate[]; loot: Record<string, number>; captured: string | null;
   highlight: string; powder: boolean; wall: number; allies: number; attacker_name: string; defender_name: string };
 type War = {
-  defense: { total: number; ninjas: number; wall: number; allies: number; ids: number[] } & Record<string, unknown>; gear: number; powder: number; torre: number; protected_until: string;
+  defense: { auto?: number[]; patrol?: number; total: number; ninjas: number; wall: number; allies: number; ids: number[] } & Record<string, unknown>; gear: number; powder: number; torre: number; protected_until: string;
   outgoing: { id: number; target: string; objective: string; arrives_at: string; n: number }[];
   incoming: { id: number; from: string; objective: string; arrives_at: string; n: number }[];
   reports: { id: number; mine: boolean; objective: string; at: string; report: Report }[];
@@ -53,16 +54,18 @@ export default function Guerra() {
           <div className="panel space-y-2">
             <h2 className="font-bold">Poder de defesa: {fmt(Number(w.defense.total ?? 0))}</h2>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-stone-950 p-2">Defensores escalados<br /><b className="text-base">{defenders.length}</b></div>
+              <div className="rounded-lg bg-stone-950 p-2">Defensores em casa<br /><b className="text-base">{w.defense.ids.length}</b>{!!w.defense.auto?.length && <span className="text-sky-300"> {w.defense.auto.length} automático{w.defense.auto.length > 1 ? "s" : ""}</span>}</div>
               <div className="rounded-lg bg-stone-950 p-2">Muralha<br /><b className="text-base">nível {s.buildings.muralha?.level ?? 0}</b></div>
               <div className="rounded-lg bg-stone-950 p-2">Armas (kunais)<br /><b className="text-base">{fmt(s.village.items?.armas ?? 0)}</b> <span className="text-emerald-400">+{Math.round((w.gear - 1) * 100)}% poder</span></div>
               <div className="rounded-lg bg-stone-950 p-2">Pólvora (armadilhas)<br /><b className="text-base">{fmt(w.powder)}</b></div>
             </div>
-            <p className="text-[11px] text-stone-500">Defensores somam poder total; os outros ninjas em casa ajudam com metade. Muralha +15%/nível, cada arma +0,5% (até 30%), pólvora gasta 5 para +10%. Aliados da sua aliança mandam 20% do poder deles.</p>
+            <p className="text-[11px] text-stone-500">Defensores somam o poder todo e a patrulha soma 10% do dela. Muralha +15%/nível, cada arma +0,5% (até 30%), pólvora gasta 5 para +10%. Aliados da sua aliança mandam 25% da defesa escalada deles.</p>
             {new Date(w.protected_until).getTime() > now && <p className="text-xs text-sky-300"><Icon name="shield" size={13} /> Protegida por mais {until(w.protected_until, now)}.</p>}
           </div>
           <div className="panel space-y-2">
             <h2 className="font-bold">Escalar defensores</h2>
+            <Chave on={!!s.village.auto_def} label="Defesa automática" hint={`se faltarem defensores, os mais fortes em casa completam ${s.config.auto_def ?? 6}`} onChange={(on) => act("kv_auto_set", { p_what: "defesa", p_on: on }, on ? "Defesa automática ligada." : "Defesa automática desligada.").then(reload)} />
+            {!!w.defense.auto?.length && <p className="text-xs text-sky-200">De guarda agora, sem você escolher: {s.residents.filter((r) => w.defense.auto!.includes(r.id)).map((r) => r.name).join(", ")}.</p>}
             <p className="text-[11px] text-stone-500">Marque quem fica de guarda. Também dá para marcar na ficha do morador.</p>
             <NinjaPicker s={s} now={now} value={defenders.map((r) => r.id)} max={99} minAge={14}
               onChange={(ids) => {
@@ -96,7 +99,9 @@ export default function Guerra() {
             <h2 className="font-bold">{tgt ? `Atacar ${tgt.name}` : "Escolha um alvo"}</h2>
             <div className="flex gap-1">{(["saque", "sequestro"] as const).map((o) => <button key={o} onClick={() => setObj(o)} className={`flex-1 rounded-lg border py-1.5 text-sm ${obj === o ? "border-red-500 bg-red-950/40" : "border-stone-700"}`}>{OBJECTIVE[o]}</button>)}</div>
             <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={8} minAge={16} />
+            {novaVila(s, now) && myTorre >= 4 && <p className="rounded-lg border border-amber-800 bg-amber-950/30 p-2 text-xs text-amber-200">Sua vila ainda tem a proteção de vila nova por {until(w.protected_until, now)}. <b>Atacar acaba com ela na hora.</b></p>}
             <button className="btn w-full" disabled={!tgt || !team.length || myTorre < 4} onClick={async () => {
+              if (novaVila(s, now) && !confirm("Atacar acaba com a proteção de vila nova da sua vila. Marchar mesmo assim?")) return;
               const r = await act("kv_attack", { p_target: target, p_objective: obj, p_ninjas: team }, `Tropas a caminho de ${tgt?.name}!`);
               if (r !== null) { setTeam([]); reload(); }
             }}><Icon name="guerra" size={16} />Marchar ({team.length}/8)</button>

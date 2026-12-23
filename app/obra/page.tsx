@@ -2,6 +2,7 @@
 // Obra do país: as vilas do mesmo país juntam ryō; pronta a obra, quem ajudou ganha uns dias de bônus nas missões.
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
+import { Ameaca } from "@/components/Ameaca";
 import { ObraCena } from "@/components/ObraCena";
 import { useRpc } from "@/components/useRpc";
 import { Icon } from "@/components/Icon";
@@ -16,13 +17,16 @@ export default function Obra() {
   const { state } = useGame(), now = useNow(), { data: d, reload } = useRpc<Data>("kv_obra", undefined, 20000);
   if (!d || !state) return <p className="text-stone-500">Carregando…</p>;
   const c = state.config, cap = Math.round((c.mission_cap ?? 0.85) * 100), top = Math.round(((c.mission_cap ?? 0.85) + (c.work_bonus ?? 0.05)) * 100), dias = c.work_days ?? 3;
-  if (state.village.master) return <div><h1 className="h1">Obra do país</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora da obra: com ryō infinito, ela terminaria todas sozinha.</p></div>;
+  if (state.village.master) return <div><h1 className="h1">Meu país</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora da ameaça e da obra: com ryō infinito, ela terminaria todas sozinha.</p></div>;
   const w = d.work, pct = w ? Math.min(100, (100 * w.got) / Math.max(1, w.goal)) : 100, mine = d.shares.find((x) => x.id === d.me), cor = COUNTRIES[d.country as Country]?.color, on = !!d.bonus_until && new Date(d.bonus_until).getTime() > now;
   const p0 = (n?: number, f = 0) => `+${Math.round((n ?? f) * 100)}%`, ganhos = [["ryo", p0(c.work_ryo, 0.25), "de ryō por hora"], ["wood", p0(c.work_prod, 0.25), "de comida, madeira, pedra e do resto que a vila produz"], ["bag", p0(c.work_reg, 0.5), `de ${itemName(state, REGIONAL[d.country] ?? "sal")}, o recurso típico do país`], ["missoes", `${top}%`, `de chance máxima nas missões, em vez de ${cap}%`]];
   return (
     <div>
-      <h1 className="h1">Obra do país</h1>
-      <p className="sub">As vilas do {COUNTRY_NAME[d.country]} juntam ryō para erguer uma obra. Quando ela fica pronta, quem ajudou ganha {dias} dias com tudo isto junto:</p>
+      <h1 className="h1">Meu país</h1>
+      <p className="sub">O que as vilas do {COUNTRY_NAME[d.country]} fazem juntas: vencer a ameaça da vez e erguer a obra do país.</p>
+      <Ameaca />
+      <h2 className="mb-1 mt-6 text-lg font-bold">Obra do país</h2>
+      <p className="mb-3 text-sm text-stone-400">As vilas do {COUNTRY_NAME[d.country]} juntam ryō para erguer uma obra. Quando ela fica pronta, quem ajudou ganha {dias} dias com tudo isto junto:</p>
       <div data-beneficios className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">{ganhos.map(([ic, a, b]) => <div key={b} className={`flex items-center gap-2.5 rounded-xl border p-2.5 ${on ? "border-emerald-800 bg-emerald-950/20" : "border-stone-800 bg-stone-900/50"}`}><span style={{ color: cor }}><Icon name={ic} size={20} /></span><span className="min-w-0"><b className="block text-lg leading-none text-emerald-300">{a}</b><span className="mt-1 block text-[11px] leading-tight text-stone-400">{b}</span></span></div>)}</div>
       {on && <p data-bonus className="panel mb-4 border-emerald-800 text-sm text-emerald-200"><b>Bônus ativo</b> por mais {until(d.bonus_until!, now)}: produção, ryō e recurso típico já estão maiores, e as equipes que saírem nesse tempo vão até {top}% de chance.</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">

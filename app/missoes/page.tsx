@@ -3,8 +3,32 @@ import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { Patrulha } from "@/components/Patrulha";
 import { Avatar, Item, RushButton } from "@/components/ui";
 import { COUNTRY_NAME, RANKS, age, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
+
+// Manda de uma vez toda equipe que está livre, cada uma na melhor missão que ela aguenta
+function EnviarTodas({ prontas }: { prontas: number }) {
+  const { act, toast } = useGame(), now = useNow(), [longa, setLonga] = useState(false), [min, setMin] = useState(70), [busy, setBusy] = useState(false), [foi, setFoi] = useState<{ team: string; mission: string; chance: number; ends_at: string }[]>([]);
+  async function enviar() {
+    setBusy(true); const r = await act<{ sent: typeof foi; left: number }>("kv_send_all", { p_long: longa, p_min: min }); setBusy(false);
+    if (!r) return;
+    setFoi(r.sent);
+    if (r.sent.length) toast(`${r.sent.length} equipe${r.sent.length > 1 ? "s partiram" : " partiu"}.${r.left ? ` ${r.left} ficou na vila: nenhuma missão livre com ${min}% de chance.`.replace(" ficou", r.left > 1 ? " ficaram" : " ficou") : ""}`, "ok");
+    else toast(`Nenhuma missão livre com pelo menos ${min}% de chance para as equipes prontas.`, "info");
+  }
+  return (
+    <section className="panel mb-4" data-enviar-todas>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-56"><h2 className="font-bold">Enviar todas as equipes</h2><p className="text-xs text-stone-400">Cada equipe vai para a melhor missão livre que ela aguenta. Quem está inscrito no exame só vai se voltar a tempo.</p></div>
+        <div className="flex gap-1 rounded-lg border border-stone-800 p-1 text-xs">{([[false, "Rápidas"], [true, "Longas"]] as const).map(([v, l]) => <button key={l} aria-pressed={longa === v} title={v ? "Mais ryō por viagem: boas para a noite" : "Mais ryō por minuto: boas para quem está jogando"} onClick={() => setLonga(v)} className={`rounded-md px-2.5 py-1 ${longa === v ? "bg-red-900/70 text-red-50" : "text-stone-400"}`}>{l}</button>)}</div>
+        <label className="flex items-center gap-2 text-xs text-stone-400">Chance mínima<select value={min} onChange={(e) => setMin(+e.target.value)} className="rounded-lg border border-stone-700 bg-stone-900 p-1.5 text-stone-200">{[50, 60, 70, 80].map((x) => <option key={x} value={x}>{x}%</option>)}</select></label>
+        <button className="btn" disabled={!prontas || busy} onClick={enviar}><Icon name="missoes" size={16} />{busy ? "Enviando…" : prontas ? `Enviar ${prontas} equipe${prontas > 1 ? "s" : ""}` : "Nenhuma equipe pronta"}</button>
+      </div>
+      {foi.length > 0 && <div className="mt-3 grid gap-1 border-t border-stone-800 pt-2 text-xs sm:grid-cols-2">{foi.map((x) => <div key={x.team} className="flex justify-between gap-2"><span className="min-w-0 truncate"><b className="text-orange-300">{x.team}</b> {x.mission}</span><span className="shrink-0 text-stone-400">{x.chance}% · {until(x.ends_at, now)}</span></div>)}</div>}
+    </section>
+  );
+}
 
 export default function Missoes() {
   const { state, act, toast } = useGame();
@@ -60,6 +84,9 @@ export default function Missoes() {
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> equipe(s) em missão</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-sky-300">{resting.length}</b> descansando</span>
       </div>
+
+      {s.teams.length > 0 && <EnviarTodas prontas={s.teams.filter((x) => !open.some((m) => m.team_id === x.id) && by(x.leader_id) && !why(by(x.leader_id)) && x.member_ids.some((id) => by(id) && !why(by(id)))).length} />}
+      <Patrulha />
 
       {open.length > 0 && (
         <div className="mb-4 space-y-2">
@@ -159,6 +186,8 @@ export default function Missoes() {
             {done.map((m) => (
               <div key={m.id} className={`rounded-lg border px-3 py-2 ${m.result?.ok ? "border-emerald-900 bg-emerald-950/20" : "border-red-900 bg-red-950/20"}`}>
                 <b>{m.result?.ok ? "Sucesso" : m.result?.ambush ? `Emboscada por ${m.result.ambush}` : "Falha"}</b> · {m.team_name ? `${m.team_name} · ` : ""}{s.defs.missions[m.code]?.name} <span className="text-xs text-stone-500">({m.result?.chance}% de chance · {m.ninja_ids.map(name).join(", ")})</span>
+                {m.team_id && s.teams.some((x) => x.id === m.team_id) && s.defs.missions[m.code] && <button className="btn-ghost btn-sm ml-2 align-middle" data-repetir disabled={active.has(m.code) || open.some((x) => x.team_id === m.team_id) || !!wait(m.code)} title={active.has(m.code) ? "Já tem uma equipe nessa missão" : open.some((x) => x.team_id === m.team_id) ? "Essa equipe está em missão" : "Manda a mesma equipe na mesma missão"}
+                  onClick={() => act("kv_send_mission", { p_code: m.code, p_team: m.team_id }, `${m.team_name} partiu de novo: ${s.defs.missions[m.code].name}.`)}>Repetir</button>}
                 {m.result?.casualty && <div className="text-xs text-red-300">{m.result.casualty}</div>}
               </div>
             ))}

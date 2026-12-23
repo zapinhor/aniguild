@@ -17,44 +17,11 @@ import { useRpc } from "./useRpc";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
 import { isMuted, onMuteChange, setMuted, sfx } from "@/lib/sfx";
 import { equipesEmRisco, hora, lista } from "@/lib/exame";
-import { COUNTRIES, KAGE_TITLES, fmt, happyColor, until } from "@/lib/kv";
+import { AREAS, NA_BARRA, areaDe, seloDaArea, selos, type Area } from "@/lib/nav";
+import { AreaTabs, Etiqueta } from "./AreaTabs";
+import { Fora } from "./Fora";
+import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
 
-const NAV_ALL: { href: string; label: string; icon: string; group: string; master?: boolean }[] = [
-  { href: "/", label: "Vila", icon: "vila", group: "Vila" },
-  { href: "/recursos/", label: "Recursos", icon: "bag", group: "Vila" },
-  { href: "/moradores/", label: "Moradores", icon: "moradores", group: "Vila" },
-  { href: "/casamentos/", label: "Casamentos", icon: "casamentos", group: "Vila" },
-  { href: "/clas/", label: "Clãs e linhagens", icon: "moradores", group: "Vila" },
-  { href: "/construcoes/", label: "Construções", icon: "construcoes", group: "Vila" },
-  { href: "/kage/", label: "Meu Kage", icon: "crown", group: "Vila" },
-  { href: "/academia/", label: "Academia e equipes", icon: "academia", group: "Vila" },
-  { href: "/hospital/", label: "Hospital", icon: "hospital", group: "Vila" },
-  { href: "/missoes/", label: "Missões", icon: "missoes", group: "Vila" },
-  { href: "/convocar/", label: "Convocar", icon: "convocar", group: "Vila" },
-  { href: "/reliquias/", label: "Relíquias", icon: "reliquia", group: "Vila" },
-  { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },
-  { href: "/expedicoes/", label: "Expedições", icon: "expedicao", group: "Mundo" },
-  { href: "/sabios/", label: "Treino sábio", icon: "sabio", group: "Mundo" },
-  { href: "/ao-vivo/", label: "Ao vivo", icon: "aovivo", group: "Mundo" },
-  { href: "/mercado/", label: "Mercado", icon: "mercado", group: "Mundo" },
-  { href: "/negocios/", label: "Negócios", icon: "diplomacia", group: "Mundo" },
-  { href: "/reserva/", label: "Reserva natural", icon: "reserva", group: "Mundo" },
-  { href: "/obra/", label: "Obra do país", icon: "obrapais", group: "Mundo" },
-  { href: "/leilao/", label: "Leilões", icon: "martelo", group: "Mundo" },
-  { href: "/diplomacia/", label: "Diplomacia", icon: "diplomacia", group: "Conflito" },
-  { href: "/guerra/", label: "Guerra", icon: "guerra", group: "Conflito" },
-  { href: "/bestas/", label: "Bestas com cauda", icon: "besta", group: "Conflito" },
-  { href: "/jounin/", label: "Prova Jounin e ANBU", icon: "sword", group: "Conflito" },
-  { href: "/exame/", label: "Exame Chunin", icon: "scroll", group: "Conflito" },
-  { href: "/exame-interno/", label: "Exame Chunin interno", icon: "scroll", group: "Conflito", master: true },
-  { href: "/lendarios/", label: "Lendários", icon: "lendario", group: "Lendas" },
-  { href: "/ranking/", label: "Ranking", icon: "ranking", group: "Lendas" },
-  { href: "/mundo/", label: "Notícias", icon: "feed", group: "Lendas" },
-  { href: "/perfil/", label: "Perfil", icon: "perfil", group: "Recompensas" },
-  { href: "/convidar/", label: "Convidar amigos", icon: "convidar", group: "Recompensas" },
-  { href: "/codigos/", label: "Códigos", icon: "codigo", group: "Recompensas" },
-];
-const MOBILE = ["/", "/moradores/", "/missoes/", "/mapa/"];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { session, ready, state, fallen, loaded, offline } = useGame();
@@ -73,36 +40,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!ready || !session || !loaded) return <div className="grid min-h-screen place-items-center px-6 text-center text-stone-500">{offline ? "O servidor está demorando para responder. Sua vila está salva; tentando de novo…" : "Carregando a vila…"}</div>;
   if (!state) return <Found fallen={fallen} />;
 
-  const v = state.village, NAV = NAV_ALL.filter((n) => !n.master || v.master);
+  const v = state.village;
   const live = liveMood(state, now), risco = equipesEmRisco(state);
-  const grads = state.residents.filter((r) => r.status === "morador" && (r.prep ?? 0) >= 100 && r.age >= 12).length + (v.jonin_picks ?? 0);
   const torre = state.buildings.torre?.level ?? 1;
   const pop = state.residents.filter((r) => r.status === "morador").length;
   const cap = (state.buildings.casa?.level ?? 0) * (state.config.house_capacity ?? 12);
-  const active = (href: string) => (href === "/" ? path === "/" : (path === href.replace(/\/$/, "") || path?.startsWith(href)));
+  const active = (href: string) => (path ?? "").startsWith(href.replace(/\/$/, ""));
+  const aqui = areaDe(path), marcas = selos(state, semCla(state));
+  // a área toda ainda fechada pela Torre aparece apagada, com o nível que libera
+  const trava = (a: Area) => { const n = Math.min(...a.telas.map((t) => t.torre ?? 0)); return n > torre ? n : 0; };
+  const tut = (a: Area) => a.telas.map((t) => `nav-${t.href}`).join(" ");
 
   return (
     <div className="min-h-screen pb-20 md:pb-0 md:pl-56">
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-1 border-r border-stone-800 bg-stone-950 p-3 md:flex">
         <Link href="/" className="mb-3 px-2 pt-2"><Logo /></Link>
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
-          {NAV.map((n, i) => (
-            <div key={n.href}>
-              {(i === 0 || NAV[i - 1].group !== n.group) && <div className="mt-3 mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-stone-600">{n.group}</div>}
-              <Link href={n.href} data-tut={`nav-${n.href}`} className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${active(n.href) ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
-                <Icon name={n.icon} />{n.label}
-                {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
-                {n.href === "/exame/" && risco.length > 0 && <span title="Equipes que podem ser desclassificadas" className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{risco.length}</span>}
-                {n.href === "/kage/" && semCla(state) && <span title="Sorteie o clã do seu Kage" className="kv-pulse ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">clã</span>}
-                {n.href === "/negocios/" && !!state.offers && <span title="Ofertas e resgates esperando você" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.offers}</span>}
-                {n.href === "/obra/" && state.work?.todo && <span title="Você já pode pagar o mínimo que dá direito ao bônus da obra" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">doar</span>}
-                {n.href === "/reserva/" && !!state.reserva && <span title="Propostas de aluguel e escolta esperando você" className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.reserva}</span>}
-                {n.href === "/guerra/" && state.incoming.length > 0 && <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{state.incoming.length}</span>}
-                {n.href === "/academia/" && grads > 0 && <span title="Estudantes prontos para a formatura" className="ml-auto rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{grads}</span>}
-                {n.href === "/" && state.council.length > 0 && <span className="ml-auto rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white">{state.council.length}</span>}
-              </Link>
-            </div>
-          ))}
+          {AREAS.map((a) => { const on = a === aqui, selo = seloDaArea(a, marcas), fechada = trava(a); return (
+            <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : fechada ? "text-stone-600 hover:bg-stone-900" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
+              <Icon name={a.icon} />{a.label}
+              {fechada ? <span className="ml-auto rounded bg-stone-800 px-1.5 text-[10px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="ml-auto" />}
+            </Link>); })}
         </div>
         <div className="space-y-1 border-t border-stone-800 pt-2">
           <button onClick={restartTutorial} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="scroll" className="mr-2" />Rever tutorial</button>
@@ -147,6 +105,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {state.exam.live ? "Exame Chunin ao vivo agora. Toque para assistir!" : `O Exame Chunin começa em ${until(state.exam.starts_at, now)}. ${state.exam.team_ids.length ? `${state.exam.team_ids.length} equipe(s) sua(s) inscrita(s).` : "Inscreva suas equipes!"}`}
           </Link>
         )}
+        {novaVila(state, now) && new Date(state.shield!).getTime() - now < 86400000 && path !== "/" && (
+          <Link href="/#protecao" data-aviso-protecao className="mt-2 flex items-center gap-2 rounded-lg border border-sky-700 bg-sky-950/60 px-3 py-1.5 text-sm text-sky-100">
+            <Icon name="shield" size={16} />A proteção da sua vila acaba em {until(state.shield!, now)}. Veja se a defesa está pronta.
+          </Link>
+        )}
         {state.incoming.length > 0 && (
           <Link href="/guerra/" className="kv-pulse mt-2 flex items-center gap-2 rounded-lg border border-red-700 bg-red-950/70 px-3 py-1.5 text-sm text-red-100">
             <Icon name="alert" size={16} />
@@ -155,25 +118,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-6xl p-3 md:p-6">{children}</main>
+      <main className="mx-auto max-w-6xl p-3 md:p-6"><AreaTabs />{children}</main>
       <Tutorial />
       <KageClanStart />
       <ChatDock />
+      <Fora />
 
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>
           <div className="kv-pop absolute inset-x-0 bottom-14 grid grid-cols-3 gap-2 rounded-t-2xl border-t border-stone-800 bg-stone-950 p-3" onClick={(e) => e.stopPropagation()}>
-            {NAV.filter((n) => !MOBILE.includes(n.href)).map((n) => (
-              <Link key={n.href} href={n.href} data-tut={`nav-${n.href}`} className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] ${active(n.href) ? "text-red-400" : "text-stone-300"}`}>
-                <Icon name={n.icon} size={22} />{n.label}
-                {n.href === "/exame/" && state.exam?.live && <span className="kv-pulse ml-auto shrink-0 whitespace-nowrap rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">AO VIVO</span>}
-                {n.href === "/exame/" && risco.length > 0 && <span className="absolute right-2 top-1 rounded-full bg-red-600 px-1.5 text-[9px] font-bold text-white">{risco.length}</span>}
-                {n.href === "/negocios/" && !!state.offers && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
-                {n.href === "/obra/" && state.work?.todo && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
-                {n.href === "/reserva/" && !!state.reserva && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-amber-500" />}
-                {n.href === "/guerra/" && state.incoming.length > 0 && <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-red-500" />}
-              </Link>
-            ))}
+            {AREAS.filter((a) => !NA_BARRA.includes(a.label)).map((a) => { const selo = seloDaArea(a, marcas), fechada = trava(a); return (
+              <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 px-1 py-3 text-center text-[11px] ${a === aqui ? "text-red-400" : fechada ? "text-stone-600" : "text-stone-300"}`}>
+                <Icon name={a.icon} size={22} />{a.label}
+                {fechada ? <span className="absolute right-1.5 top-1 rounded bg-stone-800 px-1 text-[9px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="absolute right-1.5 top-1" />}
+              </Link>); })}
             <button onClick={restartTutorial} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="scroll" size={22} />Tutorial</button>
             <button onClick={() => setMuted(!muted)} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name={muted ? "mute" : "sound"} size={22} />{muted ? "Som off" : "Som on"}</button>
             <button onClick={() => supabase().auth.signOut()} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="logout" size={22} />Sair</button>
@@ -181,16 +139,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-stone-800 bg-stone-950/95 backdrop-blur md:hidden">
-        {NAV.filter((n) => MOBILE.includes(n.href)).map((n) => (
-          <Link key={n.href} href={n.href} data-tut={`nav-${n.href}`} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${active(n.href) ? "text-red-400" : "text-stone-500"}`}>
-            <Icon name={n.icon} size={20} />{n.label}
-            {n.href === "/" && state.council.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-amber-500" />}
-          </Link>
-        ))}
-        <button data-tut="nav-mais" onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || NAV.some((n) => !MOBILE.includes(n.href) && active(n.href)) ? "text-red-400" : "text-stone-500"}`}>
+        {AREAS.filter((a) => NA_BARRA.includes(a.label)).map((a) => { const selo = seloDaArea(a, marcas); return (
+          <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${a === aqui ? "text-red-400" : "text-stone-500"}`}>
+            <Icon name={a.icon} size={20} />{a.label}
+            {selo && <span className={`absolute right-[30%] top-1 h-2 w-2 rounded-full ${selo.tone === "red" ? "bg-red-500" : "bg-amber-500"}`} />}
+          </Link>); })}
+        <button data-tut="nav-mais" onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || (aqui && !NA_BARRA.includes(aqui.label)) ? "text-red-400" : "text-stone-500"}`}>
           <Icon name="mais" size={20} />Mais
-          {state.incoming.length > 0 && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-red-500" />}
-          {!state.incoming.length && !!(state.offers || state.reserva) && <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-amber-500" />}
+          {(() => { const l = AREAS.filter((a) => !NA_BARRA.includes(a.label)).map((a) => seloDaArea(a, marcas)).filter(Boolean); return l.length > 0 && <span className={`absolute right-[30%] top-1 h-2 w-2 rounded-full ${l.some((x) => x!.tone === "red") ? "bg-red-500" : "bg-amber-500"}`} />; })()}
         </button>
       </nav>
     </div>
@@ -241,7 +197,7 @@ function TopResources() {
   return (
     <>
       {(["ryo", "food", "wood", "stone"] as const).map((k) => {
-        const n = v.master ? undefined : P?.net(k);
+        const n = v.master ? undefined : P?.shown(k);
         const hit = gains.some((g) => g.k === k && g.d > 0);
         return (
           <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>

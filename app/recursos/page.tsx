@@ -74,7 +74,7 @@ export default function Recursos() {
             <button key={x.k} onClick={() => setSel(x.k)} className={`rounded-2xl border p-3 text-left transition ${sel === x.k ? "border-red-500 bg-red-950/30" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"}`}>
               <div className="flex items-center justify-between gap-2"><Item k={x.k} bare s={s} /><span className="text-xs tabular-nums text-stone-400">{fmt(stock(v, x.k))}</span></div>
               <div className={`mt-1 text-xl font-black tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{fmtRate(n)}<span className="text-xs font-normal text-stone-500">/h</span></div>
-              <div className="text-[11px] text-stone-500">{x.k === "ryo" ? `impostos ${fmt(P.tax * 24)}/dia${P.wage ? ` · salários −${fmt(P.wage * 24)}/dia` : ""}` : `${who} produzindo${x.k === "food" ? ` · consumo ${eat.toFixed(2)}/h` : ""}`}</div>
+              <div className="text-[11px] text-stone-500">{x.k === "ryo" ? `impostos ${fmt(P.tax * 24)}/dia${P.patrol ? ` · patrulha +${fmt(P.patrol * 24)}/dia` : ""}${P.wage ? ` · salários −${fmt(P.wage * 24)}/dia` : ""}` : `${who} produzindo${x.k === "food" ? ` · consumo ${eat.toFixed(2)}/h` : ""}`}</div>
             </button>
           );
         })}

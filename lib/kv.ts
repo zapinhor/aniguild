@@ -33,6 +33,7 @@ export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
   custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
 export type Village = {
+  patrol?: boolean; auto_def?: boolean; auto_grad?: boolean; shield_off?: boolean;
   spill_mat?: number; crest?: VCrest | null; color?: string | null; art_at?: string | null;
   id: string; name: string; country: Country; status: string; tax: number;
   food: number; wood: number; stone: number; ryo: number; approval: number;
@@ -73,10 +74,12 @@ export type Team = { id: number; name: string; leader_id: number; member_ids: nu
 export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
-  residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
+  residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[];
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
+/** Ainda na proteção de vila nova (que acaba no prazo ou quando a própria vila ataca). */
+export const novaVila = (s: GameState, now: number) => !s.village.shield_off && !s.village.master && !!s.shield && new Date(s.village.created_at).getTime() + (s.config.beginner_days ?? 7) * 86400000 > now;
 export type Fallen = {
   id: string; name: string; ended_at: string; created_at: string; record: { births?: number };
   generations: number; population: number; kage_level?: number; prestige?: number; legends?: string[];

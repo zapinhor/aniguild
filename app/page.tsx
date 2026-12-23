@@ -6,6 +6,8 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Bar, ClanTag, Attrs, Item, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { Pedidos } from "@/components/Pedidos";
+import { Metas } from "@/components/Metas";
+import { Protecao } from "@/components/Protecao";
 import { BeastBanner } from "@/components/Beast";
 import { ClanDistricts } from "@/components/Clans";
 import { VillageScene } from "@/components/VillageScene";
@@ -37,12 +39,11 @@ export default function Vila() {
   return (
     <div className="space-y-4">
       <VillageScene />
+      <Metas />
       <ClanDistricts />
       <BeastBanner />
       <Pedidos />
-      {v.protected_until && new Date(v.protected_until).getTime() > now && (
-        <p className="flex items-center gap-2 text-xs text-sky-300"><Icon name="shield" size={14} />Vila protegida contra ataques por mais {until(v.protected_until, now)}.</p>
-      )}
+      <Protecao />
       {!kage && (
         <Link href="/moradores/" className="panel block border-red-800 bg-red-950/40 text-sm">Seu Kage se foi e a vila está sem comando. Abra um morador adulto e nomeie o sucessor: ele passa a ser você, e a escolha é definitiva.</Link>
       )}
@@ -109,12 +110,12 @@ export default function Vila() {
           {!P ? <p className="text-sm text-stone-500">Calculando…</p> : (
             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
               {P.keys.map((k) => {
-                const n = P.net(k);
+                const n = P.shown(k);
                 return (
                   <Link key={k} href="/recursos/" className="rounded-lg bg-stone-950 p-2 hover:bg-stone-800">
                     <div className="flex items-center justify-between gap-1"><Item k={k} bare s={s} /><span className="text-[10px] tabular-nums text-stone-500">{fmt(stock(v, k))}</span></div>
                     <div className={`font-bold tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{fmtRate(n)}<span className="text-[10px] font-normal text-stone-500">/h</span></div>
-                    <div className="text-[10px] text-stone-500">{k === "ryo" ? P.full ? "cofre cheio" : `impostos ${v.tax}%${P.wage ? " − salários" : ""}` : `${P.rate[k]?.who.length ?? 0} trabalhando`}</div>
+                    <div className="text-[10px] text-stone-500">{k === "ryo" ? P.full ? "cofre cheio" : `impostos ${v.tax}%${P.patrol ? " + patrulha" : ""}${P.wage ? " − salários" : ""}` : `${P.rate[k]?.who.length ?? 0} trabalhando`}</div>
                   </Link>
                 );
               })}

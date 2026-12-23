@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Fallen, GameState } from "@/lib/kv";
 import { remonta, type Leve, type Memoria } from "@/lib/estado";
+import { FORA_MIN, foto, gravarFoto, lerFoto, marcarSaida, type Volta } from "@/lib/fora";
 import { sfx } from "@/lib/sfx";
 import { AVISOS, avisoDe, tocarAvisos } from "@/lib/avisos";
 import { Icon } from "./Icon";
@@ -13,6 +14,7 @@ type Ctx = {
   session: Session | null; ready: boolean;
   state: GameState | null; fallen: Fallen | null; loaded: boolean;
   offline: boolean;
+  volta: Volta | null; fecharVolta: () => void;   // resumo de quem ficou fora
   pulse: number;   // muda quando uma ação ou prazo pede que as telas releiam tudo
   refresh: (quieto?: boolean) => Promise<void>;
   act: <T = unknown>(fn: string, args?: Record<string, unknown>, okText?: string) => Promise<T | null>;
@@ -40,6 +42,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [offline, setOffline] = useState(false);
   const flight = useRef<Promise<void> | null>(null), again = useRef(false), fails = useRef(0), retry = useRef<ReturnType<typeof setTimeout> | null>(null), who = useRef<string | null>(null);
   const memoria = useRef<Memoria | null>(null), ruido = useRef(false), [pulse, setPulse] = useState(0);
+  const [volta, setVolta] = useState<Volta | null>(null), fecharVolta = useCallback(() => setVolta(null), []), vila = useRef<string | null>(null);
   const lastLog = useRef<number | null>(null), examLive = useRef<boolean | null>(null);
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "info", opt: { icon?: string; go?: () => void } = {}) => {
@@ -59,13 +62,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (!tudo) { r = await rpc<{ village: unknown; fallen?: Fallen } & Leve>("kv_state", { p_have: {} }); if (who.current !== me) return; tudo = remonta(null, r); }
         if (!tudo) throw new Error("Leitura incompleta da vila.");
         memoria.current = tudo.memoria; const s = tudo.state;
+        // voltou depois de um tempo fora (fechou o jogo ou só deixou a aba em segundo plano): mostra o resumo no lugar dos avisos soltos
+        let voltou = false;
+        if (document.visibilityState === "visible") {
+          const antes = lerFoto(s.village.id);
+          voltou = !!antes && Date.now() - antes.at >= FORA_MIN;
+          if (voltou) setVolta((v) => ({ antes: v?.antes ?? antes!, at: Date.now() }));
+          vila.current = s.village.id; gravarFoto(s.village.id, foto(s));
+        }
         // avisa eventos novos do registro desde a última leitura
         const top = s.log[0]?.id ?? 0;
         if (lastLog.current !== null && top > lastLog.current) {
           const fresh = s.log.filter((l) => l.id > lastLog.current!).reverse();
           const show = fresh.filter((l) => l.kind !== "convocacao" && l.kind !== "codigo");
           tocarAvisos(show.slice(-8).reverse().map((l) => avisoDe(l.kind)));
-          show.slice(-3).forEach((l) => {
+          if (!voltou) show.slice(-3).forEach((l) => {
             toast(l.text, l.kind === "morte" || l.kind === "desercao" || (l.kind === "guerra" && l.text.startsWith("ALERTA")) ? "err" : "info", { icon: AVISOS[avisoDe(l.kind)].icon });
           });
         }
@@ -119,13 +130,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const uid = session?.user.id ?? null;
   useEffect(() => {
     who.current = uid; fails.current = 0; memoria.current = null;
-    setState(null); setFallen(null); setLoaded(false); setOffline(false); lastLog.current = null; examLive.current = null;
+    setState(null); setFallen(null); setLoaded(false); setOffline(false); lastLog.current = null; examLive.current = null; setVolta(null); vila.current = null;
     if (!uid) return;
     refresh();
     const t = setInterval(() => { if (document.visibilityState === "visible") refresh(true); }, 30000);
-    const back = () => { if (document.visibilityState === "visible") refresh(true); };
-    document.addEventListener("visibilitychange", back);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", back); if (retry.current) clearTimeout(retry.current); };
+    const back = () => { if (document.visibilityState === "visible") refresh(true); else sair(); };
+    const sair = () => { if (vila.current) marcarSaida(vila.current); };
+    document.addEventListener("visibilitychange", back); window.addEventListener("pagehide", sair);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", back); window.removeEventListener("pagehide", sair); if (retry.current) clearTimeout(retry.current); };
   }, [uid, refresh]);
   // ?convite=CODIGO em qualquer link guarda o código para a fundação da vila
   useEffect(() => {
@@ -157,7 +169,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [state, refresh]);
 
-  const ctx = useMemo(() => ({ session, ready, state, fallen, loaded, offline, pulse, refresh, act, toast }), [session, ready, state, fallen, loaded, offline, pulse, refresh, act, toast]);
+  const ctx = useMemo(() => ({ session, ready, state, fallen, loaded, offline, pulse, volta, fecharVolta, refresh, act, toast }), [session, ready, state, fallen, loaded, offline, pulse, volta, fecharVolta, refresh, act, toast]);
   return (
     <C.Provider value={ctx}>
       <ClockProvider>{children}</ClockProvider>

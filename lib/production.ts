@@ -25,6 +25,14 @@ export const working = (r: Resident, now: number) => !r.injured_until || new Dat
 // Recursos que a vila consegue produzir sozinha (armas só com Ferraria)
 export const producible = (m: Mods) => ["food", "wood", "stone", "ryo", m.regional, ...(m.ferraria > 0 ? ["armas"] : [])];
 
+// ninjas em casa sem nada para fazer: o ryō da patrulha entra de hora em hora (mesma regra de kv_patrol_ids)
+export function patrulhaPorHora(s: GameState, now: number) {
+  const v = s.village, c = s.config, t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
+  if (!v.patrol || v.master) return 0;
+  return s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && !r.is_kage && !r.medic && !r.station_id && r.id !== v.director_id && !(v.prof_ids ?? []).includes(r.id) && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now)
+    .reduce((a, r) => a + (r.rank === 0 ? c.patrol_genin ?? 1.5 : r.rank === 1 ? c.patrol_chunin ?? 3 : c.patrol_jounin ?? 5), 0);
+}
+
 export function computeProduction(s: GameState, m: Mods, now: number) {
   const living = s.residents.filter((r) => r.status === "morador");
   const adults = living.filter((r) => r.age >= (m.adult_age ?? 16));
@@ -45,7 +53,10 @@ export function computeProduction(s: GameState, m: Mods, now: number) {
   const ryo = s.village.ryo, floor = s.config.wage_floor ?? 3000, full = s.vault != null && ryo >= s.vault;
   const ryoNet = ryo < floor ? tax : full && tax > wage ? 0 : ryo <= floor + 1 ? Math.max(0, tax - wage) : tax - wage;
   const net = (k: string) => (k === "ryo" ? ryoNet : (rate[k]?.h ?? 0) - (k === "food" ? eat : 0));
-  return { keys, rate, eat, net, adults, living, tax, wage, full };
+  const patrol = full ? 0 : patrulhaPorHora(s, now);
+  // o que aparece como "por hora"; net() fica sem a patrulha porque ela não pinga aos poucos
+  const shown = (k: string) => net(k) + (k === "ryo" ? patrol : 0);
+  return { keys, rate, eat, net, shown, patrol, adults, living, tax, wage, full };
 }
 
 export function fmtRate(n: number) { return `${n >= 0 ? "+" : ""}${n.toFixed(n !== 0 && Math.abs(n) < 10 ? 2 : 0)}`; }
