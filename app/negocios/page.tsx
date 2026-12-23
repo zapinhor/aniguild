@@ -1,22 +1,22 @@
 "use client";
-// Negócios entre vilas: contratar, trocar, emprestar ninja, casal de puro sangue e resgate de prisioneiros.
+// Negócios entre vilas: pedir por clã, contratar, trocar, emprestar ninja, casal de puro sangue e resgate de prisioneiros.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PurityTag } from "@/components/Clans";
 import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { Pessoa, Separa, casado, chance, type P } from "@/components/Morador";
+import { PedidosCla, type Ask } from "@/components/PedidosCla";
 import { useRpc } from "@/components/useRpc";
-import { Avatar, ClanTag, SpecTag, Tabs } from "@/components/ui";
-import { JOB_LABEL, fmt, rankName, until, type Resident } from "@/lib/kv";
+import { Tabs } from "@/components/ui";
+import { fmt, until } from "@/lib/kv";
 
-type P = Resident & { worth: number; will: number; pure: boolean; why?: string | null; mate?: string | null };
 type Kind = "contratar" | "trocar" | "emprestar" | "casal";
-type Pact = { id: number; kind: Kind; ryo: number; days: number | null; status: string; expires_at: string; seller: string; buyer: string | null; by: string; seller_name: string; seller_country: string; buyer_name: string | null; buyer_country: string | null; res: P[]; swap: P[]; kids: number };
+type Pact = { id: number; kind: Kind | "par"; ask?: number | null; ryo: number; days: number | null; status: string; expires_at: string; seller: string; buyer: string | null; by: string; seller_name: string; seller_country: string; buyer_name: string | null; buyer_country: string | null; res: P[]; swap: P[]; kids: number };
 type Away = P & { until: string; village: string; price: number };
-type Data = { me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
+type Data = { asks?: Ask[]; my_asks?: Ask[]; me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
   districts: { clan_id: number; founders: string; from: string; at: string; n: number }[] };
 type People = { id: string; name: string; country: string; list: P[] };
-type Tab = "ofertas" | "propor" | "anunciar" | "fora";
+type Tab = "ofertas" | "cla" | "propor" | "anunciar" | "fora";
 
 const KIND: Record<Kind, { l: string; d: string }> = {
   contratar: { l: "Contratar", d: "A pessoa se muda de vez. O outro Kage precisa aceitar e a própria pessoa também decide: quem está feliz e tem família perto pede mais." },
@@ -24,18 +24,9 @@ const KIND: Record<Kind, { l: string; d: string }> = {
   emprestar: { l: "Ninja emprestado", d: "O ninja vem por 1 a 7 dias para missões, exames ou aulas e volta sozinho no fim. Se morrer com você, o valor dele é cobrado como indenização." },
   casal: { l: "Casal de puro sangue", d: "Marido e mulher do mesmo clã, sem mistura. Eles se mudam com os filhos pequenos e começam um bairro do clã na vila nova, já esperando um bebê." },
 };
+const NOME = (p: Pact) => p.kind === "par" ? "Casal por clã" : p.ask ? "Pedido por clã" : KIND[p.kind].l;
 const FEITO: Record<string, string> = { aceita: "fechado", recusada: "recusado", negada: "a pessoa não quis", vencida: "venceu" };
-const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
-const chance = (p: P, ryo: number) => clamp(p.will + clamp((ryo / Math.max(1, p.worth) - 1) * 0.4, -0.5, 0.35), 0.05, 0.95);
-const role = (p: P) => p.role === "ninja" ? `${rankName(p.rank)}${p.medic ? " médico" : ""}${p.anbu ? " ANBU" : ""}` : p.job ? JOB_LABEL[p.job] : "sem trabalho";
 const suggest = (k: Kind, a: P[], b?: P, days = 1) => { const w = a.reduce((x, r) => x + r.worth, 0), r10 = (n: number) => Math.round(n / 10) * 10; return k === "casal" ? r10(w * 2) : k === "emprestar" ? Math.max(100, r10(w * 0.08 * days)) : k === "trocar" ? r10(w - (b?.worth ?? 0)) : r10(w); };
-
-const casado = (p: P) => `${p.sex === "F" ? "casada" : "casado"} com ${p.mate}`;
-/** Aviso de que o casamento acaba quando a pessoa muda de vila. */
-function Separa({ l }: { l: P[] }) {
-  const c = l.filter((p) => p.mate);
-  return c.length ? <p data-separa className="rounded-lg border border-amber-700/50 bg-amber-950/30 p-2 text-xs text-amber-200">{c.map((p) => `${p.name} é ${casado(p)}.`).join(" ")} {c.length > 1 ? "Os casamentos acabam" : "O casamento acaba"} se o negócio for fechado.</p> : null;
-}
 
 export default function Negocios() {
   const { state } = useGame(), s = state!;
@@ -44,26 +35,21 @@ export default function Negocios() {
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("vila"); if (q) { setAlvo(q); setTab("propor"); } }, []);
   if (!data) return <p className="text-stone-500">Carregando…</p>;
   if (s.village.master) return <div className="space-y-3"><h1 className="h1">Negócios</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora dos negócios: com ryō infinito, ninguém conseguiria disputar os moradores com ela. Só o resgate de prisioneiros de guerra continua.</p><Fora d={data} reload={reload} /></div>;
+  const ajuda = (data.asks ?? []).filter((a) => a.fit).length;
   const n = data.incoming.length, f = data.lent.length + data.borrowed.length + data.taken.length + data.held.length;
   return (
     <div>
       <h1 className="h1">Negócios</h1>
       <p className="sub">Contrate, troque ou empreste moradores com outras vilas. Quem vende recebe o ryō na hora, com 5% de taxa. Quem propõe deixa o dinheiro guardado e recebe tudo de volta se não der certo.</p>
-      <Tabs value={tab} onChange={setTab} items={[["ofertas", `Ofertas${n ? ` (${n})` : ""}`], ["propor", "Fazer oferta"], ["anunciar", "Anunciar"], ["fora", `Empréstimos e resgates${f ? ` (${f})` : ""}`]]} />
+      <Tabs value={tab} onChange={setTab} items={[["ofertas", `Ofertas${n ? ` (${n})` : ""}`], ["cla", `Pedidos por clã${ajuda ? ` (${ajuda})` : ""}`], ["propor", "Fazer oferta"], ["anunciar", "Anunciar"], ["fora", `Empréstimos e resgates${f ? ` (${f})` : ""}`]]} />
       {data.torre < 2 && <p className="panel mb-3 text-sm text-amber-300">Para negociar, sua vila precisa da Torre do Kage nível 2.</p>}
       {tab === "ofertas" && <Ofertas d={data} reload={reload} />}
+      {tab === "cla" && <PedidosCla asks={data.asks ?? []} mine={data.my_asks ?? []} ryo={data.ryo} room={data.room} torre={data.torre} presos={data.mine.filter((p) => p.seller === data.me).flatMap((p) => p.res.map((r) => r.id))} reload={reload} ofertas={() => setTab("ofertas")} />}
       {tab === "propor" && <Propor key="p" d={data} alvo={alvo} setAlvo={setAlvo} done={() => { reload(); setTab("ofertas"); }} />}
       {tab === "anunciar" && <Propor key="a" d={data} own alvo={s.village.id} setAlvo={() => {}} done={() => { reload(); setTab("ofertas"); }} />}
       {tab === "fora" && <Fora d={data} reload={reload} />}
     </div>
   );
-}
-
-function Pessoa({ p, country, right, sub }: { p: P; country?: string; right?: React.ReactNode; sub?: string }) {
-  const s = useGame().state!, clan = s.clans.find((c) => c.id === p.clan_id) ?? null;
-  return <span className="flex min-w-0 flex-1 items-center gap-2.5 text-left"><Avatar r={p} clan={clan} size={40} country={country} />
-    <span className="min-w-0 flex-1 text-sm"><b className="block truncate">{p.name}</b><span className="block text-[11px] text-stone-400">{p.age}a · {role(p)} · poder {p.power}{sub ? ` · ${sub}` : ""}</span>
-      <span className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={p.kekkei} kekkei2={p.kekkei2} /><PurityTag r={p} /><SpecTag r={p} /></span></span>{right}</span>;
 }
 
 function Ofertas({ d, reload }: { d: Data; reload: () => void }) {
@@ -73,10 +59,10 @@ function Ofertas({ d, reload }: { d: Data; reload: () => void }) {
   const { toast } = useGame(), toastFor = (r: string | undefined, ok: string) => r === "negada" ? toast("A pessoa ouviu a oferta e preferiu ficar onde está. O ryō voltou.", "err") : toast(ok, "ok");
   const line = (p: Pact, foot: React.ReactNode) => { const sell = p.seller === d.me; return (
     <div key={p.id} className="space-y-2 rounded-xl border border-stone-800 bg-stone-900/50 p-3">
-      <div className="flex flex-wrap items-center gap-x-2 text-xs"><span className="chip chip-on !py-0.5">{KIND[p.kind].l}</span><b>{p.seller_name}</b>{p.buyer_name && <><span className="text-stone-500">→</span><b>{p.buyer_name}</b></>}<span className="ml-auto text-stone-500">acaba em {until(p.expires_at, now)}</span></div>
+      <div className="flex flex-wrap items-center gap-x-2 text-xs"><span className="chip chip-on !py-0.5">{NOME(p)}</span><b>{p.seller_name}</b>{p.buyer_name && <><span className="text-stone-500">→</span><b>{p.buyer_name}</b></>}<span className="ml-auto text-stone-500">acaba em {until(p.expires_at, now)}</span></div>
       <div className="grid gap-2 sm:grid-cols-2">{p.res.map((r) => <Pessoa key={r.id} p={r} country={p.seller_country} />)}{p.kind === "trocar" && p.swap.map((r) => <div key={r.id} className="flex items-center gap-2"><span className="text-stone-500">por</span><Pessoa p={r} country={p.buyer_country ?? undefined} /></div>)}</div>
       {p.kids > 0 && <p className="text-xs text-stone-400">{p.kids} {p.kids === 1 ? "filho pequeno vai" : "filhos pequenos vão"} junto.</p>}
-      {(p.kind === "contratar" || p.kind === "trocar") && <Separa l={[...p.res, ...p.swap]} />}
+      {(p.kind === "contratar" || p.kind === "trocar") && p.status === "aberta" && <Separa l={[...p.res, ...p.swap]} />}
       <div className="flex flex-wrap items-center gap-2"><b className="text-amber-200">{p.ryo === 0 ? "sem ryō" : `${fmt(Math.abs(p.ryo))} ryō`}</b><span className="text-xs text-stone-400">{p.days ? `por ${p.days} dia(s)` : ""}{p.kind === "trocar" && p.ryo !== 0 ? (p.ryo > 0) === sell ? "para você" : "pagos por você" : ""}</span><span className="ml-auto flex gap-2">{foot}</span></div>
     </div>); };
   return (
@@ -85,9 +71,9 @@ function Ofertas({ d, reload }: { d: Data; reload: () => void }) {
       <section><h2 className="mb-2 font-bold">Anúncios de outras vilas</h2>
         <div className="mb-2 flex flex-wrap gap-1.5"><button className={`chip ${!k ? "chip-on" : ""}`} onClick={() => setK("")}>Todos</button>{(["contratar", "emprestar", "casal"] as Kind[]).map((x) => <button key={x} className={`chip ${k === x ? "chip-on" : ""}`} onClick={() => setK(x)}>{KIND[x].l}</button>)}</div>
         {f.box}<div className="grid max-h-[65vh] gap-2 overflow-y-auto pr-1 lg:grid-cols-2">{f.shown.map((p) => line(p, <button className="btn btn-sm" disabled={busy || d.ryo < p.ryo} title={d.ryo < p.ryo ? "Falta ryō" : ""} onClick={() => { if (confirm(`Fechar por ${fmt(p.ryo)} ryō?`)) go("kv_pact_buy", { p_id: p.id }, "Negócio fechado!"); }}>{p.kind === "emprestar" ? "Pegar emprestado" : "Fechar"}</button>))}</div>
-        {!f.shown.length && !f.q && <p className="text-sm text-stone-500">Nenhum anúncio agora. Use “Fazer oferta” para chamar alguém de outra vila.</p>}</section>
-      {d.mine.length > 0 && <section className="space-y-2"><h2 className="font-bold">Abertos por você</h2><div className="grid gap-2 lg:grid-cols-2">{d.mine.map((p) => line(p, <><span className="self-center text-xs text-stone-500">{p.buyer ? `esperando ${p.seller_name}` : "anunciado"}</span><button className="btn-ghost btn-sm" disabled={busy} onClick={() => go("kv_pact_cancel", { p_id: p.id }, "Cancelado. O ryō guardado voltou.")}>Cancelar</button></>))}</div></section>}
-      {d.done.length > 0 && <section className="panel space-y-1 text-xs"><h2 className="mb-1 text-sm font-bold">Últimos negócios</h2>{d.done.map((p) => <div key={p.id} className="flex flex-wrap gap-x-2"><b className={p.status === "aceita" ? "text-emerald-300" : "text-stone-500"}>{FEITO[p.status] ?? p.status}</b><span>{KIND[p.kind].l}: {[...p.res, ...p.swap].map((r) => r.name).join(p.kind === "trocar" ? " por " : " e ")} · {p.seller_name}{p.buyer_name ? ` → ${p.buyer_name}` : ""}{p.ryo ? ` · ${fmt(Math.abs(p.ryo))} ryō` : ""}</span></div>)}</section>}
+        {!f.shown.length && !f.q && <p className="text-sm text-stone-500">Nenhum anúncio agora. Use “Pedidos por clã” para dizer quem você procura, ou “Fazer oferta” para chamar alguém de outra vila.</p>}</section>
+      {d.mine.length > 0 && <section className="space-y-2"><h2 className="font-bold">Abertos por você</h2><div className="grid gap-2 lg:grid-cols-2">{d.mine.map((p) => line(p, <><span className="self-center text-xs text-stone-500">{p.ask ? `esperando ${p.buyer_name}` : p.buyer ? `esperando ${p.seller_name}` : "anunciado"}</span><button className="btn-ghost btn-sm" disabled={busy} onClick={() => go("kv_pact_cancel", { p_id: p.id }, p.ask ? "Oferta retirada." : "Cancelado. O ryō guardado voltou.")}>Cancelar</button></>))}</div></section>}
+      {d.done.length > 0 && <section className="panel space-y-1 text-xs"><h2 className="mb-1 text-sm font-bold">Últimos negócios</h2>{d.done.map((p) => <div key={p.id} className="flex flex-wrap gap-x-2"><b className={p.status === "aceita" ? "text-emerald-300" : "text-stone-500"}>{FEITO[p.status] ?? p.status}</b><span>{NOME(p)}: {[...p.res, ...p.swap].map((r) => r.name).join(p.kind === "trocar" ? " por " : " e ")} · {p.seller_name}{p.buyer_name ? ` → ${p.buyer_name}` : ""}{p.ryo ? ` · ${fmt(Math.abs(p.ryo))} ryō` : ""}</span></div>)}</section>}
     </div>
   );
 }
