@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { workLevel } from "@/lib/work";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Extrato } from "@/components/Extrato";
 import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -52,6 +53,7 @@ export default function Recursos() {
   const s = state!;
   const m = useGame().state?.mods ?? null;
   const [sel, setSel] = useState<string>("food");
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get("item"); if (q) setSel(q); }, []);
   const [assign, setAssign] = useState(false);
   const [onlyIdle, setOnlyIdle] = useState(true);
   const fa = useSearch(s.residents, s.clans, undefined, { hint: "Pesquisar morador por nome ou clã…" });
@@ -92,6 +94,7 @@ export default function Recursos() {
             {cur.k === "ryo" && <Cofre s={s} tax={P.tax * 24} wage={P.wage * 24} />}
             {cur.k === "ryo" && <Link href="/" className="btn-ghost btn-sm">Ajustar imposto na Vila</Link>}
           </div>
+          {cur.k === "ryo" && <div className="panel"><h2 className="mb-3 font-bold">Entradas e saídas</h2><Extrato /></div>}
           {cur.jobs.length > 0 && (
             <div className="panel space-y-2">
               <div className="flex items-center justify-between"><h2 className="font-bold">Quem produz ({rate[cur.k]?.who.length ?? 0})</h2>

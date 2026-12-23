@@ -112,7 +112,7 @@ export default function Vila() {
               {P.keys.map((k) => {
                 const n = P.shown(k);
                 return (
-                  <Link key={k} href="/recursos/" className="rounded-lg bg-stone-950 p-2 hover:bg-stone-800">
+                  <Link key={k} href={k === "ryo" ? "/recursos/?item=ryo" : "/recursos/"} className="rounded-lg bg-stone-950 p-2 hover:bg-stone-800">
                     <div className="flex items-center justify-between gap-1"><Item k={k} bare s={s} /><span className="text-[10px] tabular-nums text-stone-500">{fmt(stock(v, k))}</span></div>
                     <div className={`font-bold tabular-nums ${n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-500"}`}>{fmtRate(n)}<span className="text-[10px] font-normal text-stone-500">/h</span></div>
                     <div className="text-[10px] text-stone-500">{k === "ryo" ? P.full ? "cofre cheio" : `impostos ${v.tax}%${P.patrol ? " + patrulha" : ""}${P.wage ? " − salários" : ""}` : `${P.rate[k]?.who.length ?? 0} trabalhando`}</div>

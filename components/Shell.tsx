@@ -3,11 +3,13 @@ import { liveMood } from "@/lib/mood";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
 import { useGame, useNow } from "./Game";
 import { Found } from "./Found";
 import { KageClanStart, semCla } from "./KageClan";
-import { Res } from "./ui";
+import { Extrato } from "./Extrato";
+import { Modal, Res } from "./ui";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { VillageCrest } from "./VillageCrest";
@@ -195,6 +197,7 @@ function TopResources() {
     }
     prev.current = cur;
   }, [v.ryo, v.food, v.wood, v.stone, v.scrolls]);
+  const [caixa, setCaixa] = useState(false);
   const float = (k: string) => gains.filter((g) => g.k === k).map((g) => (
     <span key={g.id} className={`kv-float pointer-events-none absolute -top-1 left-4 text-xs font-bold tabular-nums ${g.d > 0 ? "text-emerald-300" : "text-red-300"}`}>{g.d > 0 ? "+" : ""}{fmt(g.d)}</span>
   ));
@@ -203,17 +206,21 @@ function TopResources() {
       {(["ryo", "food", "wood", "stone"] as const).map((k) => {
         const n = v.master ? undefined : P?.shown(k);
         const hit = gains.some((g) => g.k === k && g.d > 0);
-        return (
-          <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>
+        const corpo = (<>
             <Res k={k} v={Math.floor(k === "ryo" && s.vault != null ? Math.min(liveOf(k, now), Math.max(s.vault, v.ryo)) : liveOf(k, now))} />
             <span className={`pl-5 text-[10px] tabular-nums ${n === undefined ? "text-transparent" : n < 0 ? "text-red-400" : n > 0 ? "text-emerald-400" : "text-stone-600"}`}>{n === undefined ? "·" : k === "ryo" && P?.full ? <b className="text-amber-300">cofre cheio</b> : `${fmtRate(n)}/h`}</span>
             {float(k)}
-          </Link>
+          </>);
+        return (
+          k === "ryo" ? <button key={k} data-ryo title="Ver entradas e saídas" onClick={() => setCaixa(true)} className={`relative flex flex-col items-start text-left leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>{corpo}</button>
+            : <Link key={k} href="/recursos/" className={`relative flex flex-col items-start leading-tight hover:opacity-80 ${hit ? "kv-bump" : ""}`}>{corpo}</Link>
         );
       })}
       <Link href="/convocar/" title="Pergaminhos de convocação" className={`relative flex items-center gap-1 rounded-lg border border-orange-800/60 bg-orange-950/40 px-2 py-0.5 tabular-nums text-orange-200 hover:bg-orange-900/50 ${gains.some((g) => g.k === "scrolls" && g.d > 0) ? "kv-bump" : ""}`}>
         <Icon name="convocar" size={15} />{v.master ? "∞" : v.scrolls ?? 0}{float("scrolls")}
       </Link>
+      {caixa && createPortal(<Modal open onClose={() => setCaixa(false)} title="Entradas e saídas de ryō"><Extrato />
+        <Link href="/recursos/?item=ryo" onClick={() => setCaixa(false)} className="btn-ghost btn-sm mt-4 inline-block">Ver cofre, impostos e salários</Link></Modal>, document.body)}
     </>
   );
 }

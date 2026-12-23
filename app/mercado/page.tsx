@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { Extrato } from "@/components/Extrato";
 import { useRpc } from "@/components/useRpc";
 import { AutoTrade, PriceRules, type Trade } from "@/components/AutoTrade";
 import { MarketFeed, useMarketLive } from "@/components/MarketLive";
@@ -9,7 +10,7 @@ import { Tabs } from "@/components/ui";
 import { ago, fmt, stock } from "@/lib/kv";
 
 type Order = { id: number; qty: number; price: number; base?: number; auto?: boolean; village: string; mine: boolean };
-type Tab = "livro" | "auto" | "precos";
+type Tab = "livro" | "auto" | "precos" | "extrato";
 type Npc = { id: number; name: string; land: string; stock: number; max: number; sells: boolean; buys: boolean; purse: number; price: number | null };
 type Oferta = { key: string; id: number; village: string; qty: number; price: number; base?: number; mine: boolean; npc?: Npc };
 type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: number | null; npc_sell: number; npc_limit: number; npcs?: Npc[];
@@ -30,9 +31,9 @@ export default function Mercado() {
   const now = useNow();
   const s = state!;
   const [tab, setTab] = useState<Tab>("livro");
-  const { data: trade, reload: reloadTrade } = useRpc<Trade>("kv_trade", undefined, tab === "livro" ? 0 : 8000);
+  const { data: trade, reload: reloadTrade } = useRpc<Trade>("kv_trade", undefined, tab === "livro" || tab === "extrato" ? 0 : 8000);
   const [item, setItem] = useState("ferro");
-  useEffect(() => { const t = new URLSearchParams(window.location.search).get("aba"); if (t === "auto" || t === "precos") setTab(t); }, []);
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get("aba"); if (t === "auto" || t === "precos" || t === "extrato") setTab(t); }, []);
   // ?item=... vindo da aba Recursos (lido depois da navegação, quando a URL já mudou)
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("item"); if (q && s.defs.items[q]) setItem(q); }, [s.defs.items]);
   // negócio fechado com a sua vila: atualiza os recursos do topo; os automáticos não têm aviso próprio
@@ -76,7 +77,8 @@ export default function Mercado() {
       <h1 className="h1">Mercado</h1>
       <p className="sub">Compre e venda com outras vilas. Escolha de qual vila comprar, ou diga até quanto paga e o jogo compra sozinho de quem vender por esse valor ou menos. Taxa de {b ? Math.round(b.fee * 100) : 5}% (comerciantes e alianças baixam). As vilas NPC produzem e negociam sempre, mas cobram caro e pagam pouco — negociar com outros jogadores rende bem mais.</p>
       {torre < 2 && <p className="panel mb-3 border-amber-800 bg-amber-950/30 text-sm">O mercado abre com a Torre do Kage nível 2.</p>}
-      <Tabs value={tab} onChange={setTab} items={[["livro", "Comprar e vender"], ["auto", "Comércio automático"], ["precos", "Meus preços"]]} />
+      <Tabs value={tab} onChange={setTab} items={[["livro", "Comprar e vender"], ["auto", "Comércio automático"], ["precos", "Meus preços"], ["extrato", "Entradas e saídas"]]} />
+      {tab === "extrato" && <section className="panel"><Extrato market /></section>}
       {tab === "auto" && (trade ? <AutoTrade s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
       {tab === "precos" && (trade ? <PriceRules s={s} t={trade} reload={reloadTrade} /> : <p className="text-stone-500">Carregando…</p>)}
       {tab === "livro" && <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_270px]" data-tut="mercado">
