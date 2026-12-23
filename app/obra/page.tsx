@@ -57,8 +57,12 @@ export default function Obra() {
 }
 
 function Doar({ d, mine, reload }: { d: Data; mine?: Share; reload: () => void }) {
-  const { act } = useGame(), [txt, setTxt] = useState(""), [busy, setBusy] = useState(false), w = d.work!;
-  if (!mine) return <section className="panel text-sm text-stone-400">{d.vault === null ? "Sua vila entra na obra quando completar 1 dia. Até lá, cresça à vontade." : "Sua vila entra nesta obra em instantes."}</section>;
+  const { act, state } = useGame(), now = useNow(), [txt, setTxt] = useState(""), [busy, setBusy] = useState(false), w = d.work!;
+  // a vila só conta depois de 24 horas cheias da fundação, não na virada do dia
+  const entra = new Date(state!.village.created_at).getTime() + 86400000;
+  if (!mine) return <section className="panel text-sm text-stone-400" data-espera>{d.vault === null && entra > now
+    ? <><h2 className="font-bold text-stone-100">Sua vila ainda não pode doar</h2><p className="mt-1">Ela entra na obra ao completar 24 horas. Faltam <b className="tabular-nums text-amber-200">{until(new Date(entra).toISOString(), now)}</b> ({new Date(entra).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}).</p><p className="mt-1">Se a obra terminar antes disso, a sua vila participa da próxima.</p></>
+    : "Sua vila entra nesta obra em instantes."}</section>;
   const falta = Math.ceil(w.goal - w.got), max = Math.max(0, Math.min(Math.floor(d.ryo), falta)), min = Math.min(500, falta), q = Math.min(max, Math.floor(Number(txt.replace(/\D/g, "")) || 0)), need = Math.max(0, Math.ceil(mine.need - mine.gave)), sobra = Math.floor(d.ryo - (d.vault ?? 0) / 2);
   const atalhos: [string, number][] = [["Mínimo do bônus", Math.max(min, need)], ["O que passa de meio cofre", sobra], ["Tudo que falta", falta]];
   return (
