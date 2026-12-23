@@ -28,7 +28,14 @@ export function ChatButton() {
     </button>);
 }
 
-// Fica sempre montado: escuta as mensagens novas (aviso do servidor na hora e, por garantia, uma leitura leve de tempos em tempos) e mostra a janela
+// Toque na outra vila: quem manda avisa pelo canal ao vivo, sem passar pelo banco. O toque não leva texto nenhum, só faz o outro lado reler.
+const canal = (id: string) => `kv-chat-${id}`;
+async function tocar(id: string) {
+  const c = supabase().channel(canal(id));
+  try { await c.httpSend("novo", {}); } catch { /* a leitura de tempos em tempos pega */ } finally { supabase().removeChannel(c); }
+}
+
+// Fica sempre montado: escuta as mensagens novas (toque na hora e, por garantia, uma leitura leve de tempos em tempos) e mostra a janela
 export function ChatDock() {
   const { state, toast } = useGame();
   const me = state?.village.id, { open, who, unread } = useChat();
@@ -60,14 +67,16 @@ export function ChatDock() {
   useEffect(() => {
     if (!me) return;
     last.current = null; setChat({ unread: 0, open: false, who: null }); check();
-    const ch = supabase().channel(`chat-${me}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "kv_chat", filter: `to_id=eq.${me}` }, () => { check(); }).subscribe();
-    const t = setInterval(check, 20000);
+    // vários toques seguidos viram no máximo uma leitura a cada 2 s
+    let espera: ReturnType<typeof setTimeout> | null = null, ult = 0;
+    const ch = supabase().channel(canal(me)).on("broadcast", { event: "novo" }, () => { if (!espera) espera = setTimeout(() => { espera = null; ult = Date.now(); check(); }, Math.max(0, ult + 2000 - Date.now())); }).subscribe();
+    const t = setInterval(check, 60000);
     const back = () => { if (document.visibilityState === "visible") check(); };
     document.addEventListener("visibilitychange", back);
-    return () => { supabase().removeChannel(ch); clearInterval(t); document.removeEventListener("visibilitychange", back); };
+    return () => { supabase().removeChannel(ch); clearInterval(t); if (espera) clearTimeout(espera); document.removeEventListener("visibilitychange", back); };
   }, [me, check]);
   // conversa aberta: leitura mais frequente
-  useEffect(() => { if (!open || !who) return; const t = setInterval(() => { if (document.visibilityState === "visible") check(); }, 4000); return () => clearInterval(t); }, [open, who, check]);
+  useEffect(() => { if (!open || !who) return; const t = setInterval(() => { if (document.visibilityState === "visible") check(); }, 10000); return () => clearInterval(t); }, [open, who, check]);
   // o título da aba do navegador mostra as não lidas
   useEffect(() => { const base = document.title.replace(/^\(\d+\+?\) /, ""); document.title = unread ? `(${unread}) ${base}` : base; }, [unread]);
   useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => { if (e.key === "Escape") setChat({ open: false }); }; document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f); }, [open]);
@@ -111,9 +120,9 @@ function Conversa({ id, tick, onRead }: { id: string; tick: number; onRead: () =
     try { const r = await rpc<Thread>("kv_chat_open", { p_with: id }); setT((p) => { if (p && r.messages[0] && p.messages[0] && r.messages[0].id > p.messages[0].id) setOld((o) => { const has = new Set([...o, ...r.messages].map((m) => m.id)); return [...o, ...p.messages.filter((m) => !has.has(m.id))]; }); return r; }); if (r.messages.length < 40) setFim(true); onRead(); }
     catch (e) { toast((e as Error).message, "err"); }
   }, [id, onRead, toast]);
-  // "visto" da outra vila também aparece: relê a cada 12 s com a conversa aberta
+  // "visto" da outra vila também aparece: relê a cada 20 s com a conversa aberta
   useEffect(() => { load(); }, [load, tick]);
-  useEffect(() => { const i = setInterval(() => { if (document.visibilityState === "visible") load(); }, 12000); return () => clearInterval(i); }, [load]);
+  useEffect(() => { const i = setInterval(() => { if (document.visibilityState === "visible") load(); }, 20000); return () => clearInterval(i); }, [load]);
   useEffect(() => { if (window.matchMedia("(min-width: 768px)").matches) campo.current?.focus(); }, [t?.id]);
   const all = t ? [...old, ...t.messages.filter((m) => !old.some((o) => o.id === m.id))] : [];
   useLayoutEffect(() => { const b = box.current; if (!b) return; if (alto.current) { b.scrollTop = b.scrollHeight - alto.current; alto.current = 0; } else if (perto.current) b.scrollTop = b.scrollHeight; }, [all.length]);
@@ -125,7 +134,7 @@ function Conversa({ id, tick, onRead }: { id: string; tick: number; onRead: () =
   const mandar = async () => {
     const b = txt.trim(); if (!b || envia) return;
     setEnvia(true);
-    try { const m = await rpc<Msg>("kv_chat_send", { p_to: id, p_body: b }); perto.current = true; setTxt(""); sfx.click(); setT((p) => p && { ...p, messages: [...p.messages.filter((x) => x.id !== m.id), m] }); }
+    try { const m = await rpc<Msg>("kv_chat_send", { p_to: id, p_body: b }); tocar(id); perto.current = true; setTxt(""); sfx.click(); setT((p) => p && { ...p, messages: [...p.messages.filter((x) => x.id !== m.id), m] }); }
     catch (e) { sfx.error(); toast((e as Error).message, "err"); } finally { setEnvia(false); campo.current?.focus(); }
   };
   const bloquear = async (on: boolean) => { setSure(false); try { await rpc("kv_chat_block", { p_with: id, p_on: on }); toast(on ? "Vila bloqueada: ela não consegue mais te mandar mensagens." : "Vila desbloqueada.", "ok"); load(); } catch (e) { toast((e as Error).message, "err"); } };

@@ -85,7 +85,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       fails.current += 1;
       if (fails.current > 1) setOffline(true);
       if (retry.current) clearTimeout(retry.current);
-      retry.current = setTimeout(() => { refreshRef.current(); }, Math.min(15000, 1200 * 2 ** (fails.current - 1)));
+      // cada um espera um tempo um pouco diferente e cada vez maior, para não voltarem todos juntos num servidor cheio
+      retry.current = setTimeout(() => { refreshRef.current(true); }, Math.min(30000, 2000 * 2 ** (fails.current - 1)) * (0.75 + Math.random() / 2));
     }
   }, [toast]);
 
