@@ -65,7 +65,7 @@ export default function Casamentos() {
       </div>
 
       <div className="space-y-2" data-tut="casais">
-        {suggestions.length === 0 && <p className="panel text-sm text-stone-500">Nenhum par possível agora. Aceite viajantes do sexo que falta ou espere as crianças crescerem (16 anos = 16 dias reais).</p>}
+        {suggestions.length === 0 && <p className="panel text-sm text-stone-500">Nenhum par possível agora. Aceite viajantes do sexo que falta ou espere as crianças crescerem (chegam aos 16 anos em 5 dias reais).</p>}
         {suggestions.map(({ a, b, p }) => (
           <div key={`${a.id}-${b.id}`} className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
             <div className="flex flex-1 items-center gap-2">

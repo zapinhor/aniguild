@@ -3,7 +3,8 @@ import type { GameState, Resident } from "./kv";
 import { workBonus } from "./work";
 
 export type Mods = { region_mult: number; approval_mult: number; country_food: number; country_fish: number; country_wood: number; country_mine: number;
-  farm: number; ferraria: number; serraria?: number; pedreira?: number; celeiro?: number; regional: string; adult_age: number; food_per_resident: number; income_per_adult: number };
+  farm: number; ferraria: number; serraria?: number; pedreira?: number; celeiro?: number; regional: string; adult_age: number; food_per_resident: number; income_per_adult: number;
+  country_reg?: number; miss?: number; alegria?: number; expe?: number; achar?: number };
 
 export function perDay(r: Resident, job: string, s: GameState, m: Mods) {
   const j = s.defs.jobs[job];
@@ -15,6 +16,7 @@ export function perDay(r: Resident, job: string, s: GameState, m: Mods) {
   if (job === "pescador") x *= m.country_fish * (1 + 0.15 * (m.celeiro ?? 0));
   if (job === "lenhador") x *= m.country_wood * (1 + 0.2 * (m.serraria ?? 0));
   if (job === "mineiro") x *= m.country_mine * (1 + 0.2 * (m.pedreira ?? 0));
+  if (job === "coletor") x *= m.country_reg ?? 1;
   if (job === "ferreiro") x *= 1 + 0.25 * (m.ferraria - 1);
   return x;
 }

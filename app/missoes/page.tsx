@@ -33,7 +33,7 @@ export default function Missoes() {
       : lead.rank < md.min_rank ? `exige líder ${RANKS[md.min_rank]}+` : mem.some((r) => r.rank < Math.min(md.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(md.min_rank - 1, 1))}+` : !"DC".includes(md.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
       : !has(md.chunin, (r) => r.rank >= 1, mem) ? `exige ${md.chunin} chunin(s) entre os membros` : !has(md.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(md.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null;
     const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
-    return { all, go, full, block, power, chance: Math.round(Math.min(code === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / md.diff) * 0.75 * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
+    return { all, go, full, block, power, chance: Math.round(Math.min(code === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / md.diff) * 0.75 * (1 + (s.mods?.miss ?? 0)) * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) };
   };
   const picked = s.teams.find((x) => x.id === teamId) ?? null, pi = picked ? info(picked) : null;
   const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0);

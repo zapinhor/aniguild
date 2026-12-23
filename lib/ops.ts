@@ -1,7 +1,7 @@
 // Operações ao vivo: transforma missões, expedições e ataques em viagens pelo mapa do mundo.
 // O progresso real (início → fim) decide onde a equipe está; encontros e rota são fixos pela semente da operação.
 import { LANDS, villageSpot } from "./geo";
-import { COUNTRY_NAME, type GameState, type Resident } from "./kv";
+import { COUNTRY_NAME, type Flag, type GameState, type Resident } from "./kv";
 
 export type Foe = "gato" | "bandido" | "ninja" | "fera" | "sombra" | "bijuu" | "lobo";
 export const FOE: Record<Foe, { name: string; kanji: string; color: string }> = {
@@ -63,10 +63,10 @@ export function regionSpot(country: string, id: number): Pt {
   return [l.label[0] + Math.cos(a) * r * (l.key === "agua" ? 0.6 : 1), l.label[1] + Math.sin(a) * r * 0.75];
 }
 
-export type VillageDot = { id: string; name: string; pos: Pt; country: string; kage: string; mine: boolean; ally: boolean; friend: boolean; enemy?: boolean; npc?: boolean };
-export function villageDots(regions: { id: number; country: string; village: { id: string; name: string; kage: string; status: string; ally: boolean; friend: boolean } | null }[], me: string): VillageDot[] {
+export type VillageDot = { id: string; name: string; pos: Pt; country: string; kage: string; mine: boolean; ally: boolean; friend: boolean; enemy?: boolean; npc?: boolean; flag?: Flag };
+export function villageDots(regions: { id: number; country: string; village: { id: string; name: string; kage: string; status: string; ally: boolean; friend: boolean; flag?: Flag } | null }[], me: string): VillageDot[] {
   return LANDS.filter((l) => l.playable).flatMap((l) => regions.filter((g) => g.country === l.key && g.village?.status === "ativa").map((g, n) => ({
-    id: g.village!.id, name: g.village!.name, kage: g.village!.kage, pos: villageSpot(l, n) as Pt, country: l.key, mine: g.village!.id === me, ally: g.village!.ally, friend: g.village!.friend })));
+    id: g.village!.id, name: g.village!.name, kage: g.village!.kage, pos: villageSpot(l, n) as Pt, country: l.key, mine: g.village!.id === me, ally: g.village!.ally, friend: g.village!.friend, flag: g.village!.flag })));
 }
 
 const landPt = (key: string, seed: number, dx = 0): Pt => { const l = LANDS.find((x) => x.key === key) ?? LANDS[0], r = rng(seed); return [l.label[0] + (r() - 0.5) * 34 + dx, l.label[1] + (r() - 0.5) * 26]; };

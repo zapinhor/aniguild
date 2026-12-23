@@ -26,7 +26,7 @@ export const AVISOS: Record<string, Aviso> = {
   lendario: { nome: "Lendários", icon: "lendario", quando: "Um lendário apareceu ou chegou", som: sfx.avLendario },
   pergaminho: { nome: "Pergaminhos", icon: "convocar", quando: "Pergaminhos e convites", som: sfx.scroll },
 };
-const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
+const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", reliquia: "expedicao", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
   morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", obrapais: "obra", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
   hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho" };
 export const avisoDe = (kind: string) => DO_REGISTRO[kind] ?? "povo";

@@ -1,35 +1,33 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ExpeditionForm, HorasTabs, PlaceCard, bestPlaces } from "@/components/Expedicao";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { useRpc } from "@/components/useRpc";
-import { Item } from "@/components/ui";
-import { ExpeditionForm, type MapRegion } from "@/components/World";
+import { RelicIcon } from "@/components/RelicIcon";
+import { Item, Modal } from "@/components/ui";
 import { COUNTRY_NAME, REGION_KIND, until } from "@/lib/kv";
+import { GOALS, usePlaces, type Goal, type Hours, type Place } from "@/lib/places";
+import { TIER, relicDef } from "@/lib/relics";
 
 const FATE: Record<string, string> = { morto: "morreu", capturado: "foi capturado", ferido: "voltou ferido", ileso: "voltou bem", atraso: "se atrasou" };
 
 export default function Expedicoes() {
-  const { state } = useGame();
-  const now = useNow();
-  const s = state!;
-  const { data } = useRpc<{ me: string; regions: MapRegion[] }>("kv_map");
-  const [kind, setKind] = useState("floresta");
-  const [regionId, setRegionId] = useState<number | null>(null);
-  const home = s.village.region;
-  const options = useMemo(() => (data?.regions ?? []).filter((g) => !g.village && g.kind === kind)
-    .map((g) => ({ ...g, dist: home ? Math.abs(g.x - home.x) + Math.abs(g.y - home.y) : 0 })).sort((a, b) => a.dist - b.dist), [data, kind, home]);
-  const region = options.find((g) => g.id === regionId) ?? options[0];
-  const open = s.expeditions.filter((e) => !e.done);
-  const done = s.expeditions.filter((e) => e.done);
+  const { state } = useGame(), now = useNow(), s = state!, p = usePlaces();
+  const [goal, setGoal] = useState<Goal>("relic"), [h, setH] = useState<Hours>(8), [kind, setKind] = useState(""), [country, setCountry] = useState(""), [lim, setLim] = useState(9), [go, setGo] = useState<Place | null>(null);
+  useEffect(() => setLim(9), [goal, kind, country]);
+  const open = s.expeditions.filter((e) => !e.done), done = s.expeditions.filter((e) => e.done), torre = s.buildings.torre?.level ?? 1;
+  const busy = useMemo(() => new Set(s.expeditions.filter((e) => !e.done).map((e) => e.region_id)), [s.expeditions]);
+  const list = useMemo(() => (p ? bestPlaces(p, goal, h, kind, country, busy) : []), [p, goal, h, kind, country, busy]);
+  const paises = useMemo(() => [...new Set((p?.places ?? []).map((g) => g.country))].sort((a, b) => (COUNTRY_NAME[a] ?? a).localeCompare(COUNTRY_NAME[b] ?? b, "pt-BR")), [p]);
 
   return (
     <div>
       <h1 className="h1">Expedições</h1>
-      <p className="sub">Mande até 4 ninjas (14+ anos) explorar florestas, montanhas, ruínas e covis atrás de recursos raros, refugiados e pistas de lendários.</p>
+      <p className="sub">Diga o que você procura e compare os lugares. Cada um mostra o que pode trazer, o risco e no que é melhor que os outros. As <Link href="/reliquias/" className="text-fuchsia-300 underline">relíquias</Link> só saem daqui e dos leilões.</p>
+      {torre < 3 && <p className="panel mb-4 text-sm text-amber-300">Para mandar expedições, sua vila precisa da Torre do Kage nível 3. Você já pode ver os lugares.</p>}
       {open.length > 0 && (
-        <div className="mb-4 space-y-2">
+        <div className="mb-5 grid gap-2 md:grid-cols-2">
           {open.map((e) => {
             const pct = Math.min(100, ((now - new Date(e.started_at).getTime()) / (new Date(e.ends_at).getTime() - new Date(e.started_at).getTime())) * 100);
             return (
@@ -43,40 +41,35 @@ export default function Expedicoes() {
           })}
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="panel space-y-3">
-          <h2 className="font-bold">Destino</h2>
-          <div className="flex flex-wrap gap-1">
-            {Object.keys(s.defs.regions).map((k) => (
-              <button key={k} onClick={() => { setKind(k); setRegionId(null); }} className={`rounded-lg border px-2 py-1 text-xs ${kind === k ? "border-red-500 bg-red-950/40" : "border-stone-700"}`}>
-                <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: REGION_KIND[k]?.color }} />{s.defs.regions[k].name}
-              </button>
-            ))}
-          </div>
-          {options.length === 0 ? <p className="text-sm text-stone-500">Nenhuma região desse tipo livre no mapa.</p> : (
-            <select value={region?.id} onChange={(e) => setRegionId(+e.target.value)} className="w-full rounded-lg border border-stone-700 bg-stone-900 p-2 text-sm">
-              {options.map((g) => <option key={g.id} value={g.id}>{g.name} · {COUNTRY_NAME[g.country] ?? g.country} · {g.dist} de distância</option>)}
-            </select>
-          )}
+      <div className="panel mb-4 space-y-3">
+        <div><div className="mb-1.5 text-sm font-bold">O que você procura?</div>
+          <div className="flex flex-wrap gap-1.5">{GOALS.map((g) => <button key={g.k} type="button" aria-pressed={goal === g.k} onClick={() => setGoal(g.k)} className={`chip inline-flex items-center gap-1.5 ${goal === g.k ? "chip-on" : ""}`}><Icon name={g.icon} size={13} />{g.l}</button>)}</div></div>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1.3fr)_1fr_1fr]">
+          <div><div className="mb-1 text-xs text-stone-400">Tempo fora: mais horas trazem mais</div><HorasTabs h={h} set={setH} /></div>
+          <label className="text-xs text-stone-400">Tipo de lugar<select value={kind} onChange={(e) => setKind(e.target.value)} className="input mt-1 !py-1.5 text-sm"><option value="">Todos</option>{Object.keys(s.defs.regions).map((k) => <option key={k} value={k}>{s.defs.regions[k].name}</option>)}</select></label>
+          <label className="text-xs text-stone-400">País<select value={country} onChange={(e) => setCountry(e.target.value)} className="input mt-1 !py-1.5 text-sm"><option value="">Todos</option>{paises.map((c) => <option key={c} value={c}>{COUNTRY_NAME[c] ?? c}</option>)}</select></label>
         </div>
-        <div className="panel">{region ? <ExpeditionForm key={region.id} s={s} region={region} /> : <p className="text-sm text-stone-500">Escolha um destino.</p>}</div>
       </div>
+      {!p ? <p className="text-stone-500">Lendo o relato dos batedores…</p> : !list.length ? <p className="panel text-sm text-stone-500">Nenhum lugar com esses filtros traz o que você procura.</p> : <>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.slice(0, lim).map(({ g, twins, v }) => <PlaceCard key={g.id} s={s} p={p} g={g} h={h} goal={goal} best={v >= list[0].v - 1e-9} twins={twins} onPick={() => setGo(g)} />)}</div>
+        {list.length > lim && <button className="btn-ghost mt-3 w-full" onClick={() => setLim(lim + 12)}>Mostrar mais lugares ({list.length - lim})</button>}</>}
       {done.length > 0 && (
         <div className="mt-6">
           <h2 className="mb-2 font-bold">Relatórios</h2>
           <div className="space-y-2 text-sm">
-            {done.map((e) => (
+            {done.map((e) => { const rd = relicDef(s, e.result?.relic?.code); return (
               <div key={e.id} className={`rounded-lg border px-3 py-2 ${e.result?.ok ? "border-emerald-900 bg-emerald-950/20" : "border-red-900 bg-red-950/20"}`}>
-                <div><b>{e.result?.ok ? "Sucesso" : "Fracasso"}</b> · {e.region} · {e.hours}h <span className="text-xs text-stone-500">({e.result?.chance}% de chance · perigo: {e.result?.peril})</span></div>
+                <div className="flex flex-wrap items-baseline gap-x-1"><span className="inline-block h-2 w-2 rounded-full" style={{ background: REGION_KIND[e.kind ?? "campo"]?.color }} /><b>{e.result?.ok ? "Sucesso" : "Fracasso"}</b> · {e.region} · {e.hours}h <span className="text-xs text-stone-500">({e.result?.chance}% de chance · perigo: {e.result?.peril})</span></div>
+                {rd && <Link href="/reliquias/" className="mt-1.5 flex items-center gap-2 rounded-lg border p-1.5 text-xs" style={{ borderColor: TIER[rd.tier].c + "66" }}><RelicIcon code={e.result!.relic!.code} d={rd} size={34} /><span><b style={{ color: TIER[rd.tier].c }}>{rd.name}</b><span className="block text-stone-400">{e.result!.relic!.who} achou essa relíquia {TIER[rd.tier].l.toLowerCase()}.</span></span></Link>}
                 {e.result && Object.keys(e.result.loot ?? {}).length > 0 && <div className="mt-1 flex flex-wrap gap-3">{Object.entries(e.result.loot).map(([k, q]) => <Item key={k} k={k} q={q} s={s} />)}</div>}
-                {e.result?.refugee && <div className="text-xs text-sky-300">Encontraram {e.result.refugee} — está na entrada da vila.</div>}
+                {e.result?.refugee && <div className="text-xs text-sky-300">Encontraram {e.result.refugee}, que espera na entrada da vila.</div>}
                 {e.result?.clue && <div className="text-xs text-amber-300">{e.result.clue}</div>}
                 {e.result?.fates?.some((f) => f.fate !== "ileso") && <div className="text-xs text-red-300">{e.result.fates.filter((f) => f.fate !== "ileso").map((f) => `${f.name} ${FATE[f.fate] ?? f.fate}`).join(" · ")}</div>}
-              </div>
-            ))}
+              </div>); })}
           </div>
         </div>
       )}
+      <Modal open={!!go} onClose={() => setGo(null)} title={go?.name}>{go && <ExpeditionForm s={s} region={go} h0={h} onDone={() => { setGo(null); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}</Modal>
     </div>
   );
 }

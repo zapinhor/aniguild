@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Tabs, Avatar } from "@/components/ui";
 import { DuelLine, DuelReplay, ForestInside, ExamNinjaCard, ExamStage, Face, type ClanOf, type Duel, type Exam, type ExamNinja } from "@/components/ExamLive";
+import { De, FlagsProvider, Marcado } from "@/components/VillageCrest";
 import { Apostas } from "@/components/Apostas";
 import { ExameRisco } from "@/components/ExameRisco";
 import { hora, riscoDaEquipe } from "@/lib/exame";
@@ -42,6 +43,7 @@ export default function Exame() {
   // muda só quando alguma luta começa, termina ou é anunciada
   const fase = cur?.live ? cur.duels.map((d) => situacao(d, cur.duels, clock)).join("") : "";
   const vivo = useMemo(() => (cur ? naHora(cur, clock) : null), [cur, fase]); // eslint-disable-line
+  const flags = useMemo(() => ({ ...data?.last?.players, ...cur?.players }), [data?.last, cur]);
   const [sel, setSel] = useState<number[] | null>(null);
   const [tab, setTab] = useState<"atual" | "ultimo">("atual");
   if (!data) return <div><h1 className="h1">Exame Chunin</h1><p className="text-stone-500">Carregando…</p></div>;
@@ -57,7 +59,7 @@ export default function Exame() {
   const card = who && { x: fresh(who.x), n: fresh(who.x).ninjas.find((n) => n.id === who.n.id && n.name === who.n.name) ?? who.n };
 
   return (
-    <div>
+    <FlagsProvider value={flags}>
       <h1 className="h1">Exame Chunin</h1>
       <p className="sub">Toque em qualquer ninja para ver de quem ele é. <b>Todos os dias às 22h</b> (horário de Brasília), até 4 equipes de genins por vila enfrentam as quatro fases, uma atrás da outra, em cerca de 1h25. A nota é individual: a média das 4 fases define o ranking e os <b>10 melhores vivos</b> viram Chunin. Nas lutas, o poder dá vantagem, mas não garante: com o dobro da força, a chance de vencer é de uns 76%. As mortes são de verdade.</p>
 
@@ -105,7 +107,7 @@ export default function Exame() {
         {open && e.entrants.length > 0 && <div className="border-t border-stone-800 pt-3"><h3 className="mb-2 text-sm font-bold">Quem já se inscreveu</h3>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{Object.values(e.entrants.reduce<Record<string, N[]>>((a, n) => { (a[n.team_key] ??= []).push(n); return a; }, {})).map((t) => (
             <div key={t[0].team_key} className="flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2 text-xs"><div className="flex -space-x-1.5">{t.map((n) => <Face key={n.id} n={n} clan={clan} size={34} onClick={() => setWho({ x: e, n })} country={e.players[n.village_id!]?.country} />)}</div>
-              <div className="min-w-0"><b>{t[0].team}</b><div className="truncate text-stone-400">{t[0].vname}</div><div className="truncate text-[10px] text-stone-500">{e.players[t[0].village_id!]?.player} · poder {t.reduce((a, n) => a + (n.power ?? 0), 0)}</div>{t.some((n) => n.late) && <div className="text-[10px] text-amber-300">em missão até depois da prova</div>}</div></div>))}</div></div>}
+              <div className="min-w-0"><b>{t[0].team}</b><div><De n={t[0]} size={15} /></div><div className="truncate text-[10px] text-stone-500">{e.players[t[0].village_id!]?.player} · poder {t.reduce((a, n) => a + (n.power ?? 0), 0)}</div>{t.some((n) => n.late) && <div className="text-[10px] text-amber-300">em missão até depois da prova</div>}</div></div>))}</div></div>}
       </div>}
 
       {(e.phase > 0 || e.live || data.last) && <>
@@ -116,13 +118,13 @@ export default function Exame() {
       {duel && <DuelReplay d={duel.d} x={fresh(duel.x)} clan={clan} now={now} onClose={() => setDuel(null)} open={(n) => { setDuel(null); setWho({ x: duel.x, n }); }} />}
       {card && <ExamNinjaCard x={card.x} n={card.n} clan={clan} onClose={() => setWho(null)} onDuel={(d) => { setWho(null); if (d.w !== undefined) setDuel({ x: card.x, d }); }} />}
       {e.phase === 0 && !e.live && !data.last && <p className="panel text-sm text-stone-500">Nenhum exame encerrado ainda. O ranking completo aparece aqui depois da prova escrita.</p>}
-    </div>
+    </FlagsProvider>
   );
 }
 
 function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => void; x: Exam; me: string; clan: ClanOf; open: (n: N) => void; watch: (d: Duel) => void }) {
   const [sort, setSort] = useState<"total" | "p1" | "p2" | "p3" | "p4">("total");
-  const [mine, setMine] = useState(false);
+  const [mine, setMine] = useState(false), ficha = (r: { name: string; vname: string }) => x.ninjas.find((n) => n.name === r.name && n.vname === r.vname) ?? r;
   const [ph, setPh] = useState(Math.min(4, Math.max(1, x.live ?? x.phase)));
   const rows = useMemo(() => [...x.ninjas].sort((a, b) => (sort === "total" && x.resolved ? (a.place ?? 99) - (b.place ?? 99) : b[sort] - a[sort] || b.total - a.total)).filter((n) => !mine || n.village_id === me), [x, sort, mine, me]);
   const fr = useSearch(rows, [], (n) => [{ name: `${n.name} ${n.vname} ${n.team}` }], { hint: "Pesquisar ninja, vila ou equipe…" });
@@ -137,8 +139,8 @@ function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => vo
     <div className="space-y-4">
       {x.resolved && x.results?.champion && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-xl border border-amber-600 bg-amber-950/30 p-3"><div className="text-[11px] uppercase text-amber-400">Campeão do torneio</div><b>{x.results.champion.name}</b><div className="text-xs text-stone-400">{x.results.champion.vname}</div></div>
-          {x.results.best?.map((b) => <div key={b.phase} className="rounded-xl border border-stone-800 bg-stone-900/60 p-3"><div className="text-[11px] uppercase text-stone-500">Melhor: {PH[b.phase - 1].n}</div><b>{b.name}</b> <span className="text-amber-300">{Math.round(b.pts)}</span><div className="text-xs text-stone-400">{b.vname}</div></div>)}
+          <div className="rounded-xl border border-amber-600 bg-amber-950/30 p-3"><div className="text-[11px] uppercase text-amber-400">Campeão do torneio</div><b>{x.results.champion.name}</b><div className="text-xs text-stone-400"><De n={ficha(x.results.champion)} size={16} /></div></div>
+          {x.results.best?.map((b) => <div key={b.phase} className="rounded-xl border border-stone-800 bg-stone-900/60 p-3"><div className="text-[11px] uppercase text-stone-500">Melhor: {PH[b.phase - 1].n}</div><b>{b.name}</b> <span className="text-amber-300">{Math.round(b.pts)}</span><div className="text-xs text-stone-400"><De n={ficha(b)} size={16} /></div></div>)}
         </div>)}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="panel overflow-x-auto p-0">
@@ -151,8 +153,8 @@ function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => vo
             <tbody>{fr.shown.map((n) => { const i = rows.indexOf(n); return (
               <tr key={n.id} className={`border-b border-stone-900 ${n.village_id === me ? "bg-orange-950/25" : ""} ${n.fate === "morto" ? "opacity-60" : ""}`}>
                 <td className="p-2 tabular-nums text-stone-500">{x.resolved && sort === "total" ? n.place : i + 1}</td>
-                <td className="py-1.5"><button onClick={() => open(n)} className="flex items-center gap-2 text-left hover:brightness-125"><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={28} country={n.village_id ? x.players[n.village_id]?.country : undefined} />
-                  <div className="min-w-0"><div className="font-semibold">{n.name}</div><div className="text-[10px] text-stone-500">{n.vname} · {n.team}{n.note ? ` · ${n.note}` : ""}</div></div></button></td>
+                <td className="py-1.5"><button onClick={() => open(n)} className="flex items-center gap-2 text-left hover:brightness-125"><Marcado n={n} size={28}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={28} country={n.village_id ? x.players[n.village_id]?.country : undefined} /></Marcado>
+                  <div className="min-w-0"><div className="font-semibold">{n.name}</div><div className="text-[10px] text-stone-500"><De n={n} className="align-bottom" /> · {n.team}{n.note ? ` · ${n.note}` : ""}</div></div></button></td>
                 {([1, 2, 3, 4] as const).map((k) => <td key={k} className="px-1 text-center tabular-nums">{cell(n, k)}</td>)}
                 <td className="px-1 text-center font-bold tabular-nums text-orange-200">{Number(n.total).toFixed(1).replace(".", ",")}</td>
                 <td className="whitespace-nowrap pr-3 text-right text-xs">{status(n)}</td>

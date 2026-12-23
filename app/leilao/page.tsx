@@ -6,15 +6,19 @@ import { useServerClock } from "@/lib/useServerClock";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
-import { Modal, NinjaPicker } from "@/components/ui";
-import { ago, fmt, itemName, until } from "@/lib/kv";
+import { Attrs, Avatar, ClanTag, Modal, NinjaPicker, SpecTag, TierTag, Traits } from "@/components/ui";
+import { RelicIcon, TierBadge } from "@/components/RelicIcon";
+import { Vender } from "@/components/Vender";
+import { KIND, TIER, fxText, relicDef } from "@/lib/relics";
+import { ago, fmt, rankName, until, type Resident } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
 
-type Lot = { id: number; kind: "item" | "convocacao" | "besta"; item: string | null; qty: number; tails: number | null; title: string; min: number; bid: number | null; bids: number; ends_at: string; seller: string | null; own: boolean | null; leader: string | null; winning: boolean | null; joined: boolean; last: { v: string; a: number; at: string }[] };
+type Card = Resident & { mate: string | null };
+type Lot = { id: number; kind: "item" | "convocacao" | "besta" | "reliquia" | "personagem"; who?: Card | null; item: string | null; qty: number; tails: number | null; title: string; min: number; bid: number | null; bids: number; ends_at: string; seller: string | null; own: boolean | null; leader: string | null; winning: boolean | null; joined: boolean; last: { v: string; a: number; at: string }[] };
 type House = { now: string; me: string; torre: number; ryo: number; beast: boolean; lots: Lot[]; rights: { id: number; tails: number; beast: string; until: string; power: number }[]; next: { at: string; k: string }[];
   done: { title: string; bid: number; winner: string | null; mine: boolean; at: string; result: { win?: boolean; refund?: boolean; expired?: boolean } | null }[] };
 type Hunt = { win?: boolean; refund?: boolean; beast?: string; chance?: number };
-const TIPO: Record<string, string> = { raro: "Item raro", pergaminhos: "Pergaminhos", besta: "Direito de caçar uma besta com cauda" };
+const TIPO: Record<string, string> = { raro: "Item raro ou relíquia", pergaminhos: "Pergaminhos", besta: "Direito de caçar uma besta com cauda" };
 const DIA = new Intl.DateTimeFormat("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Leilao() {
@@ -47,36 +51,26 @@ export default function Leilao() {
 }
 
 function Lote({ l, d, now, master, reload }: { l: Lot; d: House; now: number; master: boolean; reload: () => void }) {
-  const { act } = useGame(), [v, setV] = useState<number | null>(null), [busy, setBusy] = useState(false);
+  const { act, state } = useGame(), s = state!, rd = l.kind === "reliquia" ? relicDef(s, l.item) : undefined, w = l.who, clan = w ? s.clans.find((c) => c.id === w.clan_id) ?? null : null, [see, setSee] = useState(false), [v, setV] = useState<number | null>(null), [busy, setBusy] = useState(false);
   const left = new Date(l.ends_at).getTime() - now, val = Math.max(v ?? l.min, 0), hot = left < 600000, need = l.winning ? val - (l.bid ?? 0) : val;
   return (
     <div className={`flex flex-col gap-2 rounded-xl border p-3 ${l.kind === "besta" ? "border-amber-600 bg-gradient-to-br from-amber-950/60 to-stone-950" : l.winning ? "border-emerald-700 bg-emerald-950/20" : "border-stone-800 bg-stone-900/50"}`}>
-      <div className="flex items-start gap-3">{l.kind === "besta" ? <BeastArt b={{ tails: l.tails!, name: l.title, color: "#f59e0b" }} className="h-20 w-14 shrink-0" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-stone-800 text-amber-300"><Icon name={l.kind === "convocacao" ? "convocar" : "bag"} size={26} /></span>}
-        <div className="min-w-0 flex-1"><b className="block leading-tight">{l.title}</b><span className="text-xs text-stone-500">{l.own ? "seu lote" : l.seller ? `de ${l.seller}` : "da casa de leilões"}</span></div>
+      <div className="flex items-start gap-3">{l.kind === "besta" ? <BeastArt b={{ tails: l.tails!, name: l.title, color: "#f59e0b" }} className="h-20 w-14 shrink-0" /> : rd ? <RelicIcon code={l.item!} d={rd} size={52} /> : w ? <button onClick={() => setSee(true)} aria-label={`Ver ${w.name}`}><Avatar r={w} clan={clan} size={52} /></button> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-stone-800 text-amber-300"><Icon name={l.kind === "convocacao" ? "convocar" : "bag"} size={26} /></span>}
+        <div className="min-w-0 flex-1"><b className="block leading-tight">{l.title}</b><span className="text-xs text-stone-500">{l.own ? "seu lote" : l.seller ? `de ${l.seller}` : "da casa de leilões"}</span>{rd && <span className="mt-1 flex flex-wrap items-center gap-1 text-xs"><TierBadge d={rd} /><span className="text-stone-500">{KIND[rd.kind].l}</span></span>}{w && <span className="mt-1 flex flex-wrap items-center gap-1"><TierTag r={w} /><ClanTag clan={clan} kekkei={w.kekkei} /></span>}</div>
         <span className={`flex shrink-0 items-center gap-1 text-xs ${hot ? "kv-pulse font-bold text-red-300" : "text-amber-300"}`}><Icon name="clock" size={13} />{left > 0 ? until(l.ends_at, now) : "fechando…"}</span></div>
+      {rd && <p className="text-xs text-stone-300"><b style={{ color: TIER[rd.tier].c }}>{fxText(rd).join(" · ")}</b>{rd.mv ? <span className="block text-stone-500">Golpe: {rd.mv[0].replace(/: .*/, "")}</span> : null}</p>}
+      {w && <button onClick={() => setSee(true)} className="flex items-center justify-between rounded-lg border border-stone-800 px-2 py-1 text-left text-xs text-stone-300 hover:border-stone-600"><span>{w.role === "ninja" ? rankName(w.rank) : "Civil"} · {Math.floor(w.age)} anos · poder <b>{w.power}</b></span><span className="text-orange-300">ver ficha</span></button>}
+      {w && see && <Modal open onClose={() => setSee(false)} title={w.name}><div className="space-y-3 text-sm"><div className="flex items-center gap-3"><Avatar r={w} clan={clan} size={72} /><div className="space-y-1"><div className="flex flex-wrap gap-1"><TierTag r={w} /><ClanTag clan={clan} kekkei={w.kekkei} kekkei2={w.kekkei2} /></div><div className="text-xs text-stone-400">{w.role === "ninja" ? rankName(w.rank) : "Civil"} · {Math.floor(w.age)} anos · poder {w.power}</div><div className="flex flex-wrap gap-1"><SpecTag r={w} /><Traits traits={w.traits} /></div></div></div><Attrs r={w} />{w.mate && <p className="text-xs text-amber-200">Casamento atual: {w.mate}. Ele termina se a pessoa mudar de vila.</p>}<p className="text-xs text-stone-500">Quem vencer precisa ter uma vaga nas casas. A pessoa se muda assim que o leilão fecha.</p></div></Modal>}
       <div className="rounded-lg bg-stone-950/70 p-2 text-sm"><div className="flex items-baseline justify-between"><span className="text-xs text-stone-400">{l.bid === null ? "Lance inicial" : `Lance atual · ${l.bids}`}</span><b className="text-lg tabular-nums text-amber-200">{fmt(l.bid ?? l.min)}</b></div>
         {l.leader && <div className={`text-xs ${l.winning ? "text-emerald-300" : l.joined ? "text-red-300" : "text-stone-400"}`}>{l.winning ? "Você está na frente" : `${l.leader} está na frente${l.joined ? ": cobriram o seu lance" : ""}`}</div>}
         {l.last.length > 1 && <div className="mt-1 space-y-0.5 border-t border-stone-800 pt-1 text-[11px] text-stone-500">{l.last.slice(1, 4).map((b, i) => <div key={i} className="flex justify-between"><span className="truncate">{b.v}</span><span className="tabular-nums">{fmt(b.a)}</span></div>)}</div>}</div>
-      {l.own ? <button className="btn-ghost btn-sm mt-auto" disabled={l.bid !== null || busy} onClick={async () => { setBusy(true); await act("kv_auction_cancel", { p_id: l.id }, "Lote retirado. Os itens voltaram."); setBusy(false); reload(); }}>{l.bid !== null ? "Já tem lance" : "Retirar o lote"}</button>
+      {l.own ? <button className="btn-ghost btn-sm mt-auto" disabled={l.bid !== null || busy} onClick={async () => { setBusy(true); await act("kv_auction_cancel", { p_id: l.id }, l.kind === "personagem" ? "Lote retirado. A pessoa voltou à rotina." : "Lote retirado. Tudo voltou para a vila."); setBusy(false); reload(); }}>{l.bid !== null ? "Já tem lance" : "Retirar o lote"}</button>
         : !master && <div className="mt-auto space-y-1.5"><div className="flex gap-1.5">{[0, 0.1, 0.25].map((p) => { const x = Math.ceil(l.min * (1 + p)); return <button key={p} className={`chip flex-1 justify-center !px-1 text-xs ${val === x ? "chip-on" : ""}`} onClick={() => setV(p ? x : null)}>{fmt(x)}</button>; })}</div>
           <div className="flex gap-1.5"><input type="number" aria-label={`Seu lance em ${l.title}`} min={l.min} value={val || ""} onChange={(e) => setV(Math.floor(+e.target.value) || 0)} className="input min-w-0 flex-1 !py-1.5 text-sm" />
             <button className="btn btn-sm" disabled={busy || left <= 0 || val < l.min || need > d.ryo || d.torre < 2 || (l.kind === "besta" && d.beast)} onClick={async () => { setBusy(true); const r = await act("kv_auction_bid", { p_id: l.id, p_amount: val }, `Lance de ${fmt(val)} ryō registrado!`); setBusy(false); if (r !== null) setV(null); reload(); }}>{need > d.ryo ? "Falta ryō" : l.winning ? "Aumentar" : "Dar lance"}</button></div>
           {l.kind === "besta" && d.beast ? <p className="text-[11px] text-stone-500">Sua vila já guarda uma besta.</p> : val < l.min ? <p className="text-[11px] text-red-300">O próximo lance é de {fmt(l.min)} ou mais.</p> : null}</div>}
     </div>
   );
-}
-
-function Vender({ onClose, done }: { onClose: () => void; done: () => void }) {
-  const { state, act } = useGame(), s = state!, have = Object.entries(s.village.items ?? {}).filter(([k, n]) => s.defs.items[k] && Math.floor(n) > 0).sort((a, b) => itemName(s, a[0]).localeCompare(itemName(s, b[0]), "pt-BR"));
-  const [item, setItem] = useState(have[0]?.[0] ?? ""), [qty, setQty] = useState(1), [min, setMin] = useState<number | null>(null), [h, setH] = useState(6), [busy, setBusy] = useState(false);
-  const max = Math.floor(s.village.items?.[item] ?? 0), sug = Math.max(10, Math.round((s.defs.items[item]?.price ?? 10) * qty * 0.7)), m = min ?? sug;
-  return <Modal open onClose={onClose} title="Pôr um lote em leilão">{!have.length ? <p className="text-sm text-stone-500">Sua vila não tem itens no estoque para leiloar.</p> : <div className="space-y-3 text-sm">
-    <label className="block text-xs text-stone-400">Item<select value={item} onChange={(e) => { setItem(e.target.value); setMin(null); setQty(1); }} className="input mt-1 text-sm">{have.map(([k, n]) => <option key={k} value={k}>{itemName(s, k)} ({fmt(Math.floor(n))})</option>)}</select></label>
-    <label className="block text-xs text-stone-400">Quantidade (até {fmt(max)})<input type="number" min={1} max={max} value={qty || ""} onChange={(e) => { setQty(Math.floor(+e.target.value) || 0); setMin(null); }} className="input mt-1 text-sm" /></label>
-    <label className="block text-xs text-stone-400">Lance inicial em ryō<input type="number" min={10} value={m || ""} onChange={(e) => setMin(Math.floor(+e.target.value) || 0)} className="input mt-1 text-sm" /></label>
-    <div className="flex flex-wrap gap-1.5">{[3, 6, 12, 24].map((x) => <button key={x} className={`chip ${h === x ? "chip-on" : ""}`} onClick={() => setH(x)}>{x} horas</button>)}</div>
-    <p className="text-xs text-stone-500">Os itens saem do estoque agora. Se ninguém der lance, voltam. A casa fica com 5% da venda. Cabem 3 lotes por vez.</p>
-    <button className="btn w-full" disabled={busy || qty < 1 || qty > max || m < 10} onClick={async () => { setBusy(true); const r = await act("kv_auction_create", { p_item: item, p_qty: qty, p_min: m, p_hours: h }, "Lote aberto!"); setBusy(false); if (r !== null) done(); }}>Abrir leilão</button></div>}</Modal>;
 }
 
 function Cacada({ r, beast, onClose, act }: { r: House["rights"][number]; beast: boolean; onClose: () => void; act: ReturnType<typeof useGame>["act"] }) {

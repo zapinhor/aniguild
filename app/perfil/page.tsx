@@ -4,6 +4,7 @@ import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Modal } from "@/components/ui";
+import { VillageCrestEditor } from "@/components/VillageCrestEditor";
 import { SonsAvisos } from "@/components/SonsAvisos";
 import { ATTRS, ATTR_COLOR, ATTR_LABEL, COUNTRIES, KAGE_TITLES, rankName, fmt, type Country } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
@@ -89,6 +90,8 @@ export default function Perfil() {
           </div>
         </div>
       </div>
+
+      {state && <VillageCrestEditor v={state.village} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <div className="panel space-y-3">

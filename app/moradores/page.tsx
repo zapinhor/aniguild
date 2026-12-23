@@ -5,6 +5,8 @@ import { rpc } from "@/lib/supabase";
 import { Attrs, Avatar, ClanTag, Modal, ResidentRow, SpecTag, Traits, Bar } from "@/components/ui";
 import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
+import { RelicIcon } from "@/components/RelicIcon";
+import { TIER, fxText, relicDef } from "@/lib/relics";
 import Link from "next/link";
 import { PurityTag } from "@/components/Clans";
 import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs";
@@ -13,7 +15,7 @@ import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { FN_LABEL, FN_LIST, FN_WHY, WORK_MAX, bestFns, canDo, doing, fitColor, fitness, workBonus, workHours, workLevel, workNext, worksAs, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtNow, thoughtsOf } from "@/lib/mood";
-import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
+import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, rankName, roleLabel, statusOf, until, type Resident } from "@/lib/kv";
 
 const FILTERS = [
   { k: "todos", label: "Todos" }, { k: "desocupados", label: "Desocupados" }, { k: "ninjas", label: "Ninjas" }, { k: "anime", label: "Do anime" },
@@ -124,6 +126,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
           {(r as Resident).is_legend && <div className="text-xs font-bold text-amber-300">LENDÁRIO do anime · não deserta · filhos com sangue lendário</div>}
           {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs font-semibold" style={{ color: TIERS[(r as Resident).tier]?.color ?? "#7dd3fc" }}>{TIERS[(r as Resident).tier] ? `${TIERS[(r as Resident).tier]!.label} · personagem do anime` : "Personagem do anime"}</div>}
           <div className="text-sm text-stone-400">{Math.floor(age(r))} anos · {roleLabel(r as Resident)} · {r.generation}ª geração{st ? ` · ${st}` : ""}</div>
+          {r.status === "morador" && !r.char_id && age(r) < 25 && (() => { const a = age(r), alvo = a < 12 ? 12 : a < 16 ? 16 : 25; return <div className="text-[11px] text-sky-300">Cresce {a < 12 ? 4 : 2} anos por dia: faz {alvo} em {until(new Date(now + (daysTo(alvo) - daysTo(a)) * 86400000).toISOString(), now)}.</div>; })()}
           <div className="flex flex-wrap items-center gap-1"><ClanTag clan={c} kekkei={r.kekkei} kekkei2={r.kekkei2} /><PurityTag r={r} long /></div>
           <div className="flex flex-wrap items-center gap-1"><SpecTag r={r} /><Traits traits={r.traits} /></div>
           {c?.kekkei_desc && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
@@ -141,6 +144,8 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
       )}
 
       <div className="mt-4"><Attrs r={r as Resident} /></div>
+      {live?.gear && <div data-reliquias className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/10 p-2.5"><div className="mb-1.5 flex items-center justify-between text-xs"><b className="text-fuchsia-200">Relíquias</b><Link href="/reliquias/" className="text-stone-400 underline">trocar</Link></div>
+        <div className="space-y-1.5">{live.gear.it.map((c) => { const d = relicDef(s, c); return d && <div key={c} className="flex items-center gap-2 text-xs"><RelicIcon code={c} d={d} size={34} /><span className="min-w-0"><b className="block truncate" style={{ color: TIER[d.tier].c }}>{d.name}{c === live.forbidden ? " · aprendido" : ""}</b><span className="text-emerald-300">{fxText(d).join(" · ")}</span></span></div>; })}</div></div>}
       {full?.kit && r.role === "ninja" && <div className="mt-3 space-y-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2.5">
         <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-stone-400">Natureza do chakra</span><Elements list={full.kit.elements} /></div>
         <JutsuList list={full.kit.jutsus} /><p className="text-[10px] text-stone-500">★ {r.char_id ? "jutsus próprios do anime" : "jutsu do clã ou conquistado"}. São os golpes usados nas lutas ao vivo; toque para ouvir.{!r.char_id && r.rank < 2 && r.rank >= 0 ? " Novos jutsus vêm com a patente." : ""}</p></div>}

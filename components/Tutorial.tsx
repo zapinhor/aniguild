@@ -9,7 +9,7 @@ import type { GameState } from "@/lib/kv";
 type Step = { title: string; text: string; page: string; target?: string; done?: (s: GameState) => boolean };
 const adults = (s: GameState) => s.residents.filter((r) => r.status === "morador" && r.age >= 16);
 const STEPS: Step[] = [
-  { title: "Bem-vindo, Kage!", page: "/", target: "aprovacao", text: "Você comanda uma vila ninja que vive sozinha: 1 dia real = 1 ano no jogo. Seu trabalho é manter o povo feliz. Esta barra é a sua aprovação — se cair abaixo de 15% por 3 dias, você sofre um golpe." },
+  { title: "Bem-vindo, Kage!", page: "/", target: "aprovacao", text: "Você comanda uma vila ninja que vive sozinha: as crianças crescem 4 anos por dia real até os 12, os jovens 2 por dia até os 25, e os adultos 1. Seu trabalho é manter o povo feliz. Esta barra é a sua aprovação — se cair abaixo de 15% por 3 dias, você sofre um golpe." },
   { title: "Comida primeiro", page: "/moradores/", target: "lista-moradores", text: "Toque num morador adulto e escolha Agricultor. Faça isso com 2 moradores para a vila não passar fome.",
     done: (s) => adults(s).filter((r) => r.job === "agricultor" || r.job === "pescador").length >= 2 },
   { title: "Um construtor", page: "/moradores/", target: "lista-moradores", text: "Agora escolha outro morador e coloque como Construtor. Sem construtor, nada é construído.",

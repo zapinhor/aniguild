@@ -1,5 +1,5 @@
 // Leitura leve da vila: o servidor manda só os moradores que mudaram desde a última leitura (e a parte fixa só quando muda). Aqui a vila é remontada inteira.
-import type { GameState, Resident } from "./kv";
+import { age, type GameState, type Resident } from "./kv";
 
 type Fixo = Pick<GameState, "clans" | "config" | "defs">;
 export type Memoria = { have: unknown; vazio: Record<string, null>; gente: Map<number, Resident>; fixo: Fixo };
@@ -15,7 +15,7 @@ export function remonta(m: Memoria | null, s: Leve): { memoria: Memoria; state: 
   for (const id of s.ids) {
     const r = novos.get(id) ?? m?.gente.get(id);
     if (!r) return null;
-    gente.set(id, { ...r, age: Math.round((agora - new Date(r.born_at).getTime()) / 864000) / 100 });
+    gente.set(id, { ...r, age: Math.round(age(r, agora) * 100) / 100 });
   }
   const { have, ids: _i, blank: _b, ...resto } = s;
   return { memoria: { have, vazio, gente, fixo }, state: { ...resto, ...fixo, residents: [...gente.values()] } };

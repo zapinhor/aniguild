@@ -24,6 +24,7 @@ export function happinessFactors(s: GameState): Factor[] {
   ];
   if (lv("casa_cha")) f.push({ key: "tea", label: "Casa de Chá", value: Math.round(soft(lv("casa_cha"), 3, 0.25) * 4), hint: `nível ${lv("casa_cha")}` });
   if (legend) f.push({ key: "legend", label: "Lendário", value: 10, hint: "orgulho de morar com ele" });
+  if (s.mods?.alegria) f.push({ key: "relic", label: "Relíquias", value: s.mods.alegria, hint: "expostas no salão" });
   return f;
 }
 

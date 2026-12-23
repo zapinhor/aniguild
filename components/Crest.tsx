@@ -1,14 +1,13 @@
 "use client";
 // Brasões dos clãs, desenhados em SVG. Ordem: imagem enviada > logo montado pelo jogador > símbolo original do anime > desenho > kanji.
-import { useEffect, useState } from "react";
-import { rpc } from "@/lib/supabase";
+import { logoStore } from "@/lib/logos";
 import { CLAN_KANJI } from "@/lib/clans";
 import type { Clan, Crest as C } from "@/lib/kv";
 
 /* ---------- símbolos dos clãs do anime ---------- */
-const petal = (n: number, d: string, fill: string, off = 0) => Array.from({ length: n }, (_, i) => <path key={i} d={d} fill={fill} transform={`rotate(${off + (360 / n) * i} 50 50)`} />);
+export const petal = (n: number, d: string, fill: string, off = 0) => Array.from({ length: n }, (_, i) => <path key={i} d={d} fill={fill} transform={`rotate(${off + (360 / n) * i} 50 50)`} />);
 const spiral = (turns: number, r: number, k = 1) => { let d = ""; for (let i = 0; i <= turns * 24; i++) { const t = (i / 24) * Math.PI * 2, q = (r * i) / (turns * 24); d += `${i ? "L" : "M"}${(50 + Math.cos(t * k - 1.57) * q).toFixed(1)} ${(50 + Math.sin(t * k - 1.57) * q).toFixed(1)}`; } return d; };
-const Kj = ({ k, c = "#fff", s = 58 }: { k: string; c?: string; s?: number }) => <text x="50" y={50 + s * 0.36} fontSize={s} fontWeight="900" textAnchor="middle" fill={c} fontFamily="'Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif">{k}</text>;
+export const Kj = ({ k, c = "#fff", s = 58 }: { k: string; c?: string; s?: number }) => <text x="50" y={50 + s * 0.36} fontSize={s} fontWeight="900" textAnchor="middle" fill={c} fontFamily="'Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif">{k}</text>;
 const Disc = ({ f, s }: { f: string; s: string }) => <circle cx="50" cy="50" r="45" fill={f} stroke={s} strokeWidth="5" />;
 
 const ANIME: Record<string, React.ReactNode> = {
@@ -30,7 +29,7 @@ const OFFICIAL: Record<string, [string, boolean]> = {
 export const temSimbolo = (c: Clan) => !c.custom && !c.crest && c.name in OFFICIAL;
 
 /* ---------- editor de logo ---------- */
-const SHAPES: Record<string, (c: string) => React.ReactNode> = {
+export const SHAPES: Record<string, (c: string) => React.ReactNode> = {
   espiral: (c) => <path d={spiral(2.4, 27)} fill="none" stroke={c} strokeWidth="6.5" strokeLinecap="round" />,
   olho: (c) => <g><path d="M20 50 Q50 22 80 50 Q50 78 20 50Z" fill="none" stroke={c} strokeWidth="5" /><circle cx="50" cy="50" r="11" fill={c} /></g>,
   lua: (c) => <path d="M62 24 A29 29 0 1 0 62 76 A22 26 0 1 1 62 24Z" fill={c} />,
@@ -61,19 +60,10 @@ export function Built({ c }: { c: C }) {
   return <>{f(c.a, c.b)}{sh ? sh(c.b) : <Kj k={k ?? "族"} c={c.b} s={48} />}</>;
 }
 
-/* ---------- logos enviados pelos jogadores (busca em grupo e guarda na memória) ---------- */
-const cache = new Map<string, string | null>(), subs = new Set<() => void>(); let want = new Map<number, string>(), timer: ReturnType<typeof setTimeout> | null = null;
-function ask(id: number, at: string) {
-  const k = id + at; if (cache.has(k) || want.has(id)) return; want.set(id, k);
-  timer ??= setTimeout(async () => {
-    const batch = want; want = new Map(); timer = null; const ids = [...batch.keys()];
-    for (let i = 0; i < ids.length; i += 60) { const part = ids.slice(i, i + 60); try { const r = await rpc<Record<string, string>>("kv_clan_logos", { p_ids: part }); part.forEach((x) => cache.set(batch.get(x)!, r?.[x] ?? null)); } catch { /* tenta de novo na próxima vez que aparecer */ } }
-    subs.forEach((f) => f());
-  }, 60);
-}
+/* ---------- logos enviados pelos jogadores ---------- */
+const useLogo = logoStore("kv_clan_logos");
 export function Crest({ clan, size = 28, className = "" }: { clan: Clan; size?: number; className?: string }) {
-  const [, tick] = useState(0), at = clan.art_at, url = at ? cache.get(clan.id + at) : null;
-  useEffect(() => { if (!at) return; const f = () => tick((n) => n + 1); subs.add(f); ask(clan.id, at); return () => { subs.delete(f); }; }, [clan.id, at]);
+  const url = useLogo(clan.id, clan.art_at);
   if (url) return <img src={url} alt={`Logo do clã ${clan.name}`} width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
   const off = clan.crest || clan.custom ? undefined : OFFICIAL[clan.name];
   if (off) return <span className={`inline-grid shrink-0 place-items-center ${off[1] ? "rounded-full" : ""} ${className}`} style={{ width: size, height: size, ...(off[1] ? { background: "#f5ecd9", boxShadow: `inset 0 0 0 ${Math.max(1.5, size * 0.045)}px ${clan.color}` } : {}) }}>

@@ -10,7 +10,8 @@ import { useCues, type Cue } from "@/lib/useCues";
 import { sfx, sfxMove } from "@/lib/sfx";
 import { Icon } from "./Icon";
 import { Attrs, Avatar, ClanTag, Modal, TierTag, Traits } from "./ui";
-import { COUNTRY_NAME, KAGE_TITLES, type Clan, type Resident } from "@/lib/kv";
+import { COUNTRY_NAME, KAGE_TITLES, type Clan, type Flag, type Resident } from "@/lib/kv";
+import { De, Marcado, VillageCrest, flagColor, npcFlag, useFlag } from "./VillageCrest";
 
 export type ExamNinja = { id: number; resident_id: number | null; village_id: string | null; team_key: number; team: string; name: string; vname: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number; power: number | null; kekkei: string | null; traits: string[] | null; age: number | null;
@@ -19,7 +20,7 @@ export type ExamLog = { p: number; t: string; at?: string; v?: string; r?: strin
 export type Duel = { i: number; p: number; r: string; a: number; b: number; s: string; e: string; known?: string; w?: number; f?: string | null; h: [number, 1 | 2, number, number, number, string][] };
 export type ForestTeam = { k: number; x: number; y: number; s: string; e: string; vs: number | null; won?: boolean; tower?: string | null };
 export type Exam = { id: number; phase: number; live: number | null; resolved: boolean; extra: boolean; ends_at: string; times: string[]; mins: number[]; teams: number; villages: number; ninjas: ExamNinja[]; entrants: ExamNinja[]; log: ExamLog[]; duels: Duel[]; forest: ForestTeam[];
-  players: Record<string, { village: string; country: string; player: string; torre: number; kage: string | null; avatar: string | null }>;
+  players: Record<string, { village: string; country: string; player: string; torre: number; kage: string | null; avatar: string | null; flag?: Flag }>;
   results: { champion?: { name: string; vname: string }; best?: { phase: number; name: string; vname: string; pts: number }[]; promoted?: number; dead?: number } | null };
 export type ClanOf = (id: number | null) => Clan | null;
 export const EXAM_PH = ["Prova escrita", "Floresta da Morte", "Lutas preliminares", "Torneio final"];
@@ -28,7 +29,14 @@ const mmss = (t: number) => { const s = Math.max(0, Math.round(t / 1000)); retur
 
 export function Face({ n, clan, size, country, onClick, className = "" }: { n: ExamNinja; clan: ClanOf; size: number; country?: string; onClick?: () => void; className?: string }) {
   return <button type="button" onClick={onClick} aria-label={`Ver ${n.name}`} className={`shrink-0 rounded-full transition hover:brightness-125 ${n.fate === "morto" ? "grayscale" : ""} ${className}`}>
-    <Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14, kekkei: n.kekkei }} clan={clan(n.clan_id)} size={size} country={country} /></button>;
+    <Marcado n={n} size={size}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14, kekkei: n.kekkei }} clan={clan(n.clan_id)} size={size} country={country} /></Marcado></button>;
+}
+
+const Selo = ({ n }: { n: ExamNinja }) => <VillageCrest flag={useFlag(n)} size={13} />;
+// etiqueta da equipe na mata: logo e nome da vila, com a faixa na cor dela
+function Placa({ n, fight }: { n: ExamNinja; fight: boolean }) {
+  const f = useFlag(n);
+  return <span className={`mx-auto mt-0.5 flex w-fit max-w-[120px] items-center gap-1 rounded border-b-2 px-1 text-[9px] font-semibold text-white ${fight ? "bg-red-800/90" : "bg-black/75"}`} style={{ borderColor: flagColor(f) }}><VillageCrest flag={f} size={13} /><span className="truncate">{n.vname}</span></span>;
 }
 
 // ───────── ficha do ninja ─────────
@@ -55,8 +63,8 @@ export function ExamNinjaCard({ x, n, clan, onClose, onDuel }: { x: Exam; n: Exa
         <div className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/60 p-2.5 text-sm">
           {p ? <>
             {p.avatar ? <img src={p.avatar} alt="" className="h-11 w-11 shrink-0 rounded-lg border-2 border-orange-600 object-cover object-top" /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-orange-600 text-stone-500"><Icon name="perfil" size={20} /></span>}
-            <div className="min-w-0"><div>Jogador: <b className="text-orange-200">{p.player}</b></div><div className="truncate text-xs text-stone-400"><b className="text-stone-200">{p.village}</b> · {COUNTRY_NAME[p.country]} · {KAGE_TITLES[p.torre] ?? "Vila"}{p.kage ? ` · Kage ${p.kage}` : ""}</div></div>
-          </> : <><span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-stone-700 text-stone-500"><Icon name="mapa" size={20} /></span>
+            <div className="min-w-0"><div>Jogador: <b className="text-orange-200">{p.player}</b></div><div className="truncate text-xs text-stone-400"><De n={n} size={14} className="align-bottom font-bold" /> · {COUNTRY_NAME[p.country]} · {KAGE_TITLES[p.torre] ?? "Vila"}{p.kage ? ` · Kage ${p.kage}` : ""}</div></div>
+          </> : <><span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 bg-stone-950" style={{ borderColor: flagColor(npcFlag(n.vname)) }}><VillageCrest flag={npcFlag(n.vname)} size={34} /></span>
             <div><b>{n.vname}</b><div className="text-xs text-stone-400">Vila NPC: esse genin não pertence a nenhum jogador.</div></div></>}
         </div>
         <Attrs r={n as unknown as Resident} />
@@ -64,7 +72,7 @@ export function ExamNinjaCard({ x, n, clan, onClose, onDuel }: { x: Exam; n: Exa
         {started ? <div className="grid grid-cols-5 gap-1.5 text-center">{EXAM_PH.map((l, i) => { const v = n[`p${i + 1}` as "p1"]; return <div key={l} className="rounded-lg bg-stone-900 p-1.5"><div className="font-bold tabular-nums">{v ? Math.round(v) : "—"}</div><div className="text-[9px] leading-tight text-stone-500">{["Escrita", "Floresta", "Prelim.", "Final"][i]}</div></div>; })}
           <div className="rounded-lg bg-orange-950/40 p-1.5"><div className="font-bold tabular-nums text-orange-200">{Number(n.total).toFixed(1).replace(".", ",")}</div><div className="text-[9px] text-stone-500">Média</div></div></div> : null}
         {duels.length > 0 && <div><div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">Lutas</div>{duels.map((d) => { const o = by.get(d.a === n.id ? d.b : d.a); return (
-          <button key={d.i} onClick={() => onDuel(d)} className="flex w-full items-center gap-2 border-t border-stone-800 py-1.5 text-left text-xs first:border-0 hover:bg-stone-900"><span className="text-stone-500">{d.r}</span><span>contra <b>{o?.name}</b> <span className="text-stone-500">({o?.vname})</span></span>
+          <button key={d.i} onClick={() => onDuel(d)} className="flex w-full items-center gap-2 border-t border-stone-800 py-1.5 text-left text-xs first:border-0 hover:bg-stone-900"><span className="text-stone-500">{d.r}</span><span>contra <b>{o?.name}</b> {o && <De n={o} className="align-bottom" />}</span>
             <span className={`ml-auto ${d.w === undefined ? "text-sky-300" : d.w === n.id ? "text-emerald-300" : "text-red-300"}`}>{d.w === undefined ? "por decidir" : d.w === n.id ? "venceu" : "perdeu"}</span></button>); })}</div>}
         {p && n.village_id && <Link href="/mapa/" className="btn-ghost block w-full text-center text-sm">Ver a vila no mapa</Link>}
       </div>
@@ -85,7 +93,7 @@ export function DuelView({ d, x, clan, clock, open, big }: { d: Duel; x: Exam; c
         <div className={`flex items-center gap-2 ${i ? "flex-row-reverse" : ""}`}>
           <span className="relative"><span className={now ? (flash && !hit ? (i ? "kv-clash-r block" : "kv-clash block") : hit ? "kv-bump block" : "") : ""}><Face n={n} clan={clan} size={big ? 64 : 40} onClick={() => open(n)} country={n.village_id ? x.players[n.village_id]?.country : undefined} /></span>
             {hit && <b key={last[0]} className="kv-float absolute -top-3 left-1/2 text-lg text-red-400">−{last[2]}</b>}</span>
-          <button onClick={() => open(n)} className={`min-w-0 ${i ? "text-right" : "text-left"}`}><div className={`truncate font-bold ${big ? "" : "text-sm"} ${win ? "text-amber-300" : ""}`}>{n.name}</div><div className="truncate text-[10px] text-stone-500">{n.vname}{n.village_id && x.players[n.village_id] ? ` · ${x.players[n.village_id].player}` : ""}</div>{big && <div className="text-[10px] text-stone-400">poder {n.power}</div>}</button>
+          <button onClick={() => open(n)} className={`min-w-0 ${i ? "text-right" : "text-left"}`}><div className={`truncate font-bold ${big ? "" : "text-sm"} ${win ? "text-amber-300" : ""}`}>{n.name}</div><div className={`flex items-center gap-1 text-[10px] text-stone-500 ${i ? "justify-end" : ""}`}><De n={n} /><span className="hidden truncate sm:inline">{n.village_id && x.players[n.village_id] ? ` · ${x.players[n.village_id].player}` : ""}</span></div>{big && <div className="text-[10px] text-stone-400">poder {n.power}</div>}</button>
         </div>
         <div className={`mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-800 ${i ? "flex justify-end" : ""}`}><div className="h-full rounded-full transition-all duration-700" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></div>
         <div className="text-[10px] tabular-nums text-stone-500">{hp[i]} de vida</div>
@@ -105,7 +113,7 @@ export function DuelView({ d, x, clan, clock, open, big }: { d: Duel; x: Exam; c
 }
 
 const fighter = (n: ExamNinja, x: Exam): Fighter => ({ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, clan_id: n.clan_id, tier: n.tier, age: n.age ?? 14, kekkei: n.kekkei, country: n.village_id ? x.players[n.village_id]?.country : undefined });
-const Names = ({ l, r, x }: { l: ExamNinja[]; r: ExamNinja[]; x: Exam }) => <div className="mt-2 flex items-start justify-between gap-3 text-sm">{[l, r].map((ns, i) => ns.length > 0 && <div key={i} className={`min-w-0 ${i ? "ml-auto text-right" : ""}`}><b className="block truncate">{ns.length === 1 ? ns[0].name : ns[0].team}</b><span className="block truncate text-[11px] text-stone-400">{ns[0].vname}{ns[0].village_id && x.players[ns[0].village_id] ? ` · ${x.players[ns[0].village_id].player}` : ""}</span>{ns.length > 1 && <span className="block text-[11px] text-stone-500">{ns.map((n) => n.name).join(", ")}</span>}</div>)}</div>;
+const Names = ({ l, r, x }: { l: ExamNinja[]; r: ExamNinja[]; x: Exam }) => <div className="mt-2 flex items-start justify-between gap-3 text-sm">{[l, r].map((ns, i) => ns.length > 0 && <div key={i} className={`min-w-0 ${i ? "ml-auto text-right" : ""}`}><b className="block truncate">{ns.length === 1 ? ns[0].name : ns[0].team}</b><span className={`flex items-center gap-1 text-[11px] text-stone-400 ${i ? "justify-end" : ""}`}><De n={ns[0]} size={16} />{ns[0].village_id && x.players[ns[0].village_id] ? ` · ${x.players[ns[0].village_id].player}` : ""}</span>{ns.length > 1 && <span className="block text-[11px] text-stone-500">{ns.map((n) => n.name).join(", ")}</span>}</div>)}</div>;
 
 // a luta por dentro: arena, ninjas de corpo inteiro e cada golpe
 export function DuelArena({ d, x, clan, clock, open }: { d: Duel; x: Exam; clan: ClanOf; clock: number; open: (n: ExamNinja) => void }) {
@@ -149,10 +157,10 @@ function Classroom({ x, clan, clock, open }: LiveProps) {
           return (
             <button key={n.id} onClick={() => setPick(n.id)} aria-label={`Ver a prova de ${n.name}`} className="group relative text-center transition hover:-translate-y-0.5">
               {ev && <span className="kv-pop absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-stone-950">{caught ? "pego colando!" : "colando…"}</span>}
-              <span className={`mx-auto block w-fit ${out ? "opacity-20 grayscale" : busy ? "kv-bob" : ""}`} style={{ animationDelay: `${-(i % 7) * 0.17}s` }}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={44} /></span>
+              <span className={`mx-auto block w-fit ${out ? "opacity-20 grayscale" : busy ? "kv-bob" : ""}`} style={{ animationDelay: `${-(i % 7) * 0.17}s` }}><Marcado n={n} size={44}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={44} /></Marcado></span>
               <span className={`relative -mt-2 block rounded-t-md border-t-4 px-1 pb-1.5 pt-2.5 shadow-md ${ev ? "border-amber-400 bg-[#8a5a24]" : "border-[#c89b63] bg-[#8f6539] group-hover:bg-[#a17443]"}`}>
                 <i className="absolute left-1/2 top-[-9px] h-2.5 w-8 -translate-x-1/2 -skew-x-12 bg-stone-50 shadow" />{busy && <i className="kv-write absolute left-1/2 top-[-17px] h-3.5 w-[2.5px] bg-stone-900" />}
-                <b className="block truncate text-[11px] text-white">{n.name}</b><span className="block truncate text-[9px] text-amber-100/70">{n.vname}</span>
+                <b className="block truncate text-[11px] text-white">{n.name}</b><span className="flex items-center justify-center gap-1 text-[9px] text-amber-100/90"><Selo n={n} /><span className="truncate">{n.vname}</span></span>
                 <span className={`block text-[10px] font-semibold ${out ? "text-red-200" : "text-amber-50"}`}>{out ? (n.note?.startsWith("desist") ? "desistiu" : "reprovado") : over ? `nota ${Math.round(n.p1)}` : `${answered(n, q)}/${q}`}</span></span>
             </button>);
         })}
@@ -168,7 +176,7 @@ function ExamPaper({ x, n, clan, clock, onClose, open }: LiveProps & { n: ExamNi
   return (
     <Modal open wide onClose={onClose} title={`A prova de ${n.name}`}>
       <div className="grid gap-4 rounded-xl p-4 sm:grid-cols-[170px_minmax(0,1fr)]" style={{ background: "repeating-linear-gradient(90deg,#8f6539 0 46px,#845b32 46px 48px)" }}>
-        <div className="flex items-center gap-3 sm:flex-col sm:text-center"><span className={over || out ? "" : "kv-bob"}><Face n={n} clan={clan} size={104} onClick={() => open(n)} /></span><div className="text-sm text-amber-50"><b>{n.name}</b><div className="text-xs text-amber-100/80">{n.vname} · INT {n.intel}</div>
+        <div className="flex items-center gap-3 sm:flex-col sm:text-center"><span className={over || out ? "" : "kv-bob"}><Face n={n} clan={clan} size={104} onClick={() => open(n)} /></span><div className="text-sm text-amber-50"><b>{n.name}</b><div className="text-xs text-amber-100/80"><De n={n} className="align-bottom" /> · INT {n.intel}</div>
           <p className="mt-2 rounded-lg bg-black/45 px-2 py-1 text-xs italic">{out ? `“${n.note === "desistiu na 10ª pergunta" ? "Eu… não consigo. Desisto." : "Fui pego. Acabou."}”` : ev ? ev : over ? "Entregou a prova." : q >= 10 ? "“Se eu errar, nunca mais viro Chunin…”" : calm}</p></div></div>
         <div className="relative -rotate-1 rounded bg-[#fdf8e7] p-4 text-stone-800 shadow-xl">
           <div className="mb-2 flex items-end justify-between border-b-2 border-stone-800 pb-1"><b className="font-ninja">Exame Chunin</b><span className="text-xs">Nome: <u>{n.name}</u></span></div>
@@ -248,14 +256,14 @@ function Forest({ x, clan, clock, open }: LiveProps) {
           <button key={t.k} onClick={() => setPick(t.k)} aria-label={`Ver de perto ${m[0]?.team} de ${m[0]?.vname}`} className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-1000 ease-linear hover:z-30 hover:brightness-125 ${p[2] === "eliminada" ? "opacity-40 grayscale" : ""}`} style={{ left: `${p[0]}%`, top: `${Y(p[1])}%`, zIndex: 10 + Math.round(p[1] / 8) }}>
             {fight && <span className="kv-pulse absolute -top-4 left-1/2 -translate-x-1/2 text-amber-300"><Icon name="sword" size={16} /></span>}
             <span className={`flex justify-center -space-x-2 drop-shadow-[0_3px_3px_#000] ${fight ? (t.k < (t.vs ?? 0) ? "kv-clash" : "kv-clash-r") : p[2] === "na torre" || p[2] === "eliminada" ? "" : "kv-hop"}`}>{m.map((n) => <span key={n.id} className={n.fate === "morto" ? "grayscale" : ""}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={28} /></span>)}</span>
-            <span className={`mx-auto mt-0.5 block w-fit max-w-[110px] truncate rounded px-1 text-center text-[9px] font-semibold text-white ${fight ? "bg-red-800/90" : "bg-black/75"}`}>{m[0]?.team} · {m[0]?.vname}</span>
+            {m[0] && <Placa n={m[0]} fight={fight} />}
           </button>); })}
       </div></div>
       <div className="max-h-[560px] space-y-1.5 overflow-y-auto">
         <p className="text-[11px] text-stone-500">Toque em uma equipe para ver de perto o que ela está vivendo.</p>
         {live.map(({ t, m, p }) => <button key={t.k} onClick={() => setPick(t.k)} className="block w-full rounded-lg border border-stone-800 bg-stone-950/60 p-2 text-left text-xs hover:border-emerald-800">
           <span className="flex items-center justify-between gap-2"><b className="truncate">{m[0]?.team}</b><span className={`shrink-0 text-[10px] ${p[2] === "na torre" ? "text-emerald-300" : p[2] === "em combate" ? "text-red-300" : p[2] === "eliminada" ? "text-stone-500" : "text-amber-200"}`}>{p[2]}</span></span>
-          <span className="block truncate text-[10px] text-stone-500">{m[0]?.vname} · {m.map((n) => n.name + (n.fate === "morto" ? " †" : "")).join(", ")}</span></button>)}
+          <span className="flex items-center gap-1 text-[10px] text-stone-500">{m[0] && <De n={m[0]} className="shrink-0" />}<span className="truncate">{m.map((n) => n.name + (n.fate === "morto" ? " †" : "")).join(", ")}</span></span></button>)}
       </div>
       {pick !== null && teams.some((t) => t.k === pick) && <ForestInside x={x} t={teams.find((t) => t.k === pick)!} clan={clan} clock={clock} onClose={() => setPick(null)} open={(n) => { setPick(null); open(n); }} />}
     </div>

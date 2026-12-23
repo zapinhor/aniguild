@@ -3,48 +3,22 @@ import { openChat } from "@/lib/chat";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearch } from "./Finder";
-import { useGame, useNow } from "./Game";
+import { useGame } from "./Game";
 import { Icon } from "./Icon";
-import { Avatar, ClanTag, Item, NinjaPicker, Tabs, TierTag } from "./ui";
-import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type GameState, type KageLook } from "@/lib/kv";
+import { Avatar, ClanTag, Item, Tabs, TierTag } from "./ui";
+import { VillageCrest, flagColor } from "./VillageCrest";
+import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type Flag, type GameState, type KageLook } from "@/lib/kv";
 
 export type MapRegion = {
   id: number; x: number; y: number; country: string; kind: string; name: string; owner_alliance: number | null; alliance_tag: string | null;
-  village: { id: string; name: string; kage: string; torre: number; prestige: number; status: string; alliance: string | null; ally: boolean; friend: boolean; protected: boolean; traitor: boolean } | null;
+  village: { id: string; name: string; kage: string; torre: number; prestige: number; status: string; alliance: string | null; ally: boolean; friend: boolean; protected: boolean; traitor: boolean; flag?: Flag } | null;
 };
 export type Visit = {
   id: string; name: string; country: string; kage: string; status: string; prestige: number; approval: number; titles: string[]; torre: number;
   alliance: { id: number; name: string; tag: string } | null; traitor: boolean; created_at: string; buildings: Record<string, number>; population: number;
   residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; look?: KageLook | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
-  avatar?: string | null; happiness: number | null; missions_ok: number; teams: number; reserva?: boolean;
+  avatar?: string | null; happiness: number | null; missions_ok: number; teams: number; reserva?: boolean; flag?: Flag;
 };
-
-const DANGER = ["", "Baixo", "Médio", "Alto", "Mortal"];
-
-export function ExpeditionForm({ s, region, onDone }: { s: GameState; region: { id: number; kind: string; name: string }; onDone?: () => void }) {
-  const { act } = useGame();
-  const now = useNow();
-  const [team, setTeam] = useState<number[]>([]);
-  const [hours, setHours] = useState(8);
-  const d = s.defs.regions[region.kind] ?? s.defs.regions.campo;
-  const torre = s.buildings.torre?.level ?? 1;
-  if (torre < 3) return <p className="text-sm text-stone-500">Expedições abrem com a Torre do Kage nível 3.</p>;
-  return (
-    <div className="space-y-3">
-      <div className="rounded-lg bg-stone-900 p-2 text-xs text-stone-300">
-        <div><b>{d.name}</b> · perigo {DANGER[d.danger]} · {d.peril}</div>
-        <div className="mt-1 flex flex-wrap gap-2">Pode trazer: {d.loot.map((l) => <Item key={l} k={l} bare s={s} />)}</div>
-        <div className="mt-1 text-stone-500">Inteligência acha o caminho, velocidade foge do perigo e ataque vence brigas. Mais horas = mais espólios e mais risco. Às vezes acham refugiados (personagens do anime) e pistas de lendários.</div>
-      </div>
-      <div className="flex gap-1">{[2, 8, 24].map((h) => <button key={h} onClick={() => setHours(h)} className={`flex-1 rounded-lg border py-1.5 text-sm ${hours === h ? "border-red-500 bg-red-950/40" : "border-stone-700"}`}>{h}h</button>)}</div>
-      <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={14} />
-      <button className="btn w-full" disabled={!team.length} onClick={async () => {
-        const r = await act("kv_expedition", { p_region: region.id, p_ninjas: team, p_hours: hours }, `Expedição partiu para ${region.name}.`);
-        if (r !== null) { setTeam([]); onDone?.(); }
-      }}><Icon name="expedicao" size={16} />Enviar expedição ({team.length}/4)</button>
-    </div>
-  );
-}
 
 type Res = Visit["residents"][number];
 const RESIDENT_ROLE = (r: Res) => r.is_kage ? "Kage" : r.age < 16 ? (r.role === "ninja" ? (r.rank < 0 ? "Estudante" : rankName(r.rank)) : "Criança") : r.role === "ninja" ? rankName(r.rank) : r.job ? JOB_LABEL[r.job] ?? r.job : "Desocupado";
@@ -73,6 +47,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-sm text-stone-300">
+        {v.flag && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 bg-stone-950" style={{ borderColor: flagColor(v.flag) }}><VillageCrest flag={v.flag} size={44} name={v.name} /></span>}
         {(v.avatar || kage) && <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-orange-600 bg-stone-900">{v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <div className="grid h-full w-full place-items-center"><Avatar r={kage!} clan={clan(kage!.clan_id)} size={44} country={v.country} /></div>}</div>}
         <div className="min-w-0"><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
           <div className="text-xs text-stone-400">{COUNTRY_NAME[v.country]} · {KAGE_TITLES[v.torre] ?? "Vila"} (Torre {v.torre}) · prestígio {v.prestige}{v.alliance ? ` · [${v.alliance.tag}] ${v.alliance.name}` : ""}</div>

@@ -22,12 +22,18 @@ export type Resident = {
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
+  gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
 };
+// logo e cor da vila: a = fundo, b = borda, c = desenho, d = detalhe
+export type VCrest = { s: string; f: string; p?: string; t?: string; z?: number; a: string; b: string; c: string; d: string };
+export type Flag = { id: string; crest?: VCrest | null; color?: string | null; art_at?: string | null };
+export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vila"; tier: 1 | 2 | 3; fx: Record<string, number>; em: string[]; mv?: string[]; desc: string };
+export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; finder?: string; place?: string; at: string };
 export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
   custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
 export type Village = {
-  spill_mat?: number;
+  spill_mat?: number; crest?: VCrest | null; color?: string | null; art_at?: string | null;
   id: string; name: string; country: Country; status: string; tax: number;
   food: number; wood: number; stone: number; ryo: number; approval: number;
   low_since: string | null; starving_since: string | null; last_tick: string; folk_at?: string; next_traveler_at: string; tutorial: number; scrolls: number;
@@ -38,7 +44,7 @@ export type Village = {
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
 export type Expedition = { id: number; region_id: number; region: string; kind?: string; ninja_ids: number[]; hours: number; started_at: string; ends_at: string; done: boolean;
-  result: { ok: boolean; chance: number; loot: Record<string, number>; refugee: string | null; clue: string | null; fates: { name: string; fate: string }[]; peril: string } | null };
+  result: { ok: boolean; chance: number; loot: Record<string, number>; refugee: string | null; clue: string | null; fates: { name: string; fate: string }[]; peril: string; relic?: { code: string; who: string } | null } | null };
 export type Council = { id: number; code: string; text: string; data: Record<string, unknown>; expires_at: string };
 export type Incoming = { id: number; from: string; from_id: string; objective: string; started_at: string; arrives_at: string; n: number };
 export type Outgoing = { id: number; to: string | null; to_id: string | null; region_id: number | null; objective: string; started_at: string; arrives_at: string; ninja_ids: number[] };
@@ -68,8 +74,8 @@ export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[];
-  defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef> };
+  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[];
+  defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
 export type Fallen = {
   id: string; name: string; ended_at: string; created_at: string; record: { births?: number };
@@ -184,7 +190,10 @@ export function stock(v: Village, k: string) {
 
 // a vila mestre tem recursos sem fim (o banco repõe 999.999.999 a cada gasto)
 export const fmt = (n: number) => (n >= 999_000_000 ? "∞" : Math.floor(n).toLocaleString("pt-BR"));
-export const age = (r: { born_at: string }, now = Date.now()) => (now - new Date(r.born_at).getTime()) / 86400000;
+// 4 anos por dia até os 12, 2 por dia até os 25 e 1 por dia depois (mesma conta de kv_age)
+export const yearsIn = (days: number) => Math.min(days * 4, 6 + days * 2, 15.5 + days);
+export const daysTo = (years: number) => Math.max(years / 4, (years - 6) / 2, years - 15.5);
+export const age = (r: { born_at: string }, now = Date.now()) => yearsIn((now - new Date(r.born_at).getTime()) / 86400000);
 export const isAdult = (r: Resident, now?: number) => age(r, now) >= 16;
 export function until(iso: string | null, now = Date.now()) {
   if (!iso) return "";

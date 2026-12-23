@@ -10,7 +10,8 @@ import { WorldBoard } from "@/components/WorldBoard";
 import { rpc } from "@/lib/supabase";
 import { AmbushPanel, AmbushResult } from "@/components/AmbushPanel";
 import type { MyKage } from "@/app/kage/page";
-import { REL, ambushOps, buildOps, events, kageOp, npcSpot, villageDots, whereIs, worldOps, type World } from "@/lib/ops";
+import { VillageCrest, VillageName, flagColor, npcFlag } from "@/components/VillageCrest";
+import { REL, ambushOps, buildOps, events, kageOp, npcSpot, villageDots, whereIs, worldOps, type Op, type World } from "@/lib/ops";
 import { until } from "@/lib/kv";
 
 const ICON = { missao: "missoes", expedicao: "expedicao", ataque: "guerra", invasao: "alert", emboscada: "sword", kage: "crown" } as const;
@@ -32,7 +33,7 @@ export default function AoVivo() {
   const save = (n: F) => { setF(n); localStorage.setItem("kv-live", JSON.stringify(n)); };
   const enemies = useMemo(() => new Set(world?.enemies ?? []), [world]);
   const dots = useMemo(() => [...villageDots(data?.regions ?? [], s.village.id).map((d) => ({ ...d, enemy: enemies.has(d.id) })),
-    ...(f.who.includes("npc") ? (world?.npcs ?? []).map((n) => ({ id: `npc${n.id}`, name: n.name, kage: "", pos: npcSpot(n.land), country: n.land, mine: false, ally: false, friend: false, npc: true })) : [])], [data, s.village.id, world, enemies, f.who]);
+    ...(f.who.includes("npc") ? (world?.npcs ?? []).map((n) => ({ id: `npc${n.id}`, name: n.name, kage: "", pos: npcSpot(n.land), country: n.land, mine: false, ally: false, friend: false, npc: true, flag: npcFlag(n.name) })) : [])], [data, s.village.id, world, enemies, f.who]);
   const country = useMemo(() => new Map((data?.regions ?? []).map((g) => [g.id, g.country])), [data]);
   const minute = Math.floor(now / 60000);
   const { mineOps, others } = useMemo(() => {
@@ -40,6 +41,8 @@ export default function AoVivo() {
     const home = dots.find((d) => d.mine)?.pos ?? [600, 400], others = world ? worldOps(world, dots, (c) => s.defs.missions[c]?.name ?? c) : [];
     return { others, mineOps: [...kageOp(kage, s.residents.find((r) => r.is_kage), home), ...(world ? ambushOps(world, others, s, home) : []), ...buildOps(s, dots, country, Date.now())] };
   }, [s, dots, country, data, world, kage, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  // logo e cor de quem mandou a equipe
+  const marca = (o: Op) => (o.kind === "invasao" ? undefined : !o.other ? s.village : o.other.village_id ? dots.find((d) => d.id === o.other!.village_id)?.flag ?? { id: o.other.village_id } : npcFlag(o.other.village));
   const count = (k: string) => (k === "minhas" ? mineOps.length : others.filter((o) => group(o.other!.relation) === k).length);
   // invasões e emboscadas em andamento aparecem sempre, mesmo com "Minhas" desligado
   const ops = useMemo(() => {
@@ -86,6 +89,7 @@ export default function AoVivo() {
               <div className="flex items-start justify-between gap-2"><b className="text-sm">{op.title}</b><button onClick={() => setSel(null)} aria-label="Fechar" className="px-1 text-lg leading-none text-stone-500 hover:text-stone-200">×</button></div>
               <div className="flex items-center justify-between text-xs"><span className={w.foes ? "font-semibold text-red-300" : "text-stone-300"}>{op.done ? (op.ok ? "concluída" : "falhou") : now >= op.end ? (op.kind === "emboscada" ? "atacando…" : "chegando à vila…") : w.phase}</span>
                 {!op.done && <span className="flex items-center gap-1 text-amber-300"><Icon name="clock" size={13} />{until(new Date(op.end).toISOString(), now)}</span>}</div>
+              {marca(op) && <div className="flex items-center gap-1.5 text-xs"><VillageName flag={marca(op)!} name={op.other?.village ?? s.village.name} size={24} className="font-bold" />{op.other && <span className="shrink-0" style={{ color: REL[op.other.relation].c }}>· {REL[op.other.relation].l}</span>}</div>}
               <Bar value={Math.min(100, ((now - op.start) / (op.end - op.start)) * 100)} color={op.done ? (op.ok ? "#10b981" : "#ef4444") : "#f97316"} />
               {op.ninjas.map((n) => <div key={n.id} className="flex items-center gap-2 text-xs"><Avatar r={n} clan={clan(n.clan_id)} size={28} country={op.country} /><span className="flex-1 truncate font-semibold">{n.name}</span><span className="flex items-center gap-1 text-stone-400"><Icon name="sword" size={11} />{n.power}</span></div>)}
               {op.other && <AmbushPanel key={op.key} s={s} o={op.other} mine={world?.ambushes.find((a) => a.mine && a.mission_id === op.other!.id)} onDone={reload} />}
@@ -99,7 +103,7 @@ export default function AoVivo() {
               const pct = Math.min(100, Math.max(0, ((now - o.start) / (o.end - o.start)) * 100));
               return (
                 <button key={o.key} onClick={() => setSel(o.key)} className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${o.key === sel ? "border-orange-500 bg-orange-950/30" : o.kind === "invasao" ? "border-red-700 bg-red-950/30" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"}`}>
-                  <div className="flex items-center gap-1.5"><span style={{ color: o.other ? REL[o.other.relation].c : undefined }} className="shrink-0"><Icon name={ICON[o.kind]} size={13} /></span><b className="truncate">{o.title}</b>
+                  <div className="flex items-center gap-1.5">{marca(o) && <span className="grid shrink-0 place-items-center rounded-md border bg-stone-950 p-0.5" style={{ borderColor: flagColor(marca(o)!) }}><VillageCrest flag={marca(o)!} size={20} /></span>}<span style={{ color: o.other ? REL[o.other.relation].c : undefined }} className="shrink-0"><Icon name={ICON[o.kind]} size={13} /></span><b className="truncate">{o.title}</b>
                     {o.other?.dangerous && o.other.in_land && (o.other.relation === "inimigo" || o.other.relation === "npc") && o.other.ambush_at && !o.other.ambushed && <span className="ml-auto shrink-0 rounded bg-red-900 px-1 text-[9px] font-bold text-red-100">ALVO</span>}
                     {o.done && <span className={`ml-auto rounded px-1 text-[9px] font-bold ${o.ok ? "bg-emerald-900 text-emerald-200" : "bg-red-900 text-red-200"}`}>{o.ok ? "OK" : "FALHOU"}</span>}</div>
                   <div className="mt-0.5 truncate text-stone-500">{o.ninjas.map((n) => n.name).join(", ") || (o.count ? `${o.count} inimigos` : o.other ? "comboio com guardas" : "—")}</div>

@@ -10,6 +10,7 @@ import { KageClanStart, semCla } from "./KageClan";
 import { Res } from "./ui";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
+import { VillageCrest } from "./VillageCrest";
 import { ChatButton, ChatDock } from "./Chat";
 import { Tutorial, restartTutorial } from "./Tutorial";
 import { useRpc } from "./useRpc";
@@ -30,6 +31,7 @@ const NAV_ALL: { href: string; label: string; icon: string; group: string; maste
   { href: "/hospital/", label: "Hospital", icon: "hospital", group: "Vila" },
   { href: "/missoes/", label: "Missões", icon: "missoes", group: "Vila" },
   { href: "/convocar/", label: "Convocar", icon: "convocar", group: "Vila" },
+  { href: "/reliquias/", label: "Relíquias", icon: "reliquia", group: "Vila" },
   { href: "/mapa/", label: "Mapa", icon: "mapa", group: "Mundo" },
   { href: "/expedicoes/", label: "Expedições", icon: "expedicao", group: "Mundo" },
   { href: "/sabios/", label: "Treino sábio", icon: "sabio", group: "Mundo" },
@@ -116,7 +118,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <span className="grid h-full w-full place-items-center text-stone-500"><Icon name="perfil" size={18} /></span>}
           </Link>
           <div className="min-w-0">
-            <div className="truncate font-bold leading-tight">{v.name}</div>
+            <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><span className="truncate">{v.name}</span></Link>
             <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
           <div className="ml-auto md:order-last md:ml-0"><ChatButton /></div>

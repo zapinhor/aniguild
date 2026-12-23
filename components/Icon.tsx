@@ -45,6 +45,7 @@ const P: Record<string, React.ReactNode> = {
   bag: <><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 016 0v2" /></>,
   reserva: <><path d="M2 19l6-11 4 6 3-5 7 10z" /><path d="M8 8l1.5 5M4 22h16" /><circle cx="18" cy="5" r="2" /></>,
   obrapais: <><path d="M3 21h18M6 21v-7h12v7M4 14h16l-2-3H6zM8 11V7h8v4M6 7h12l-2-3H8zM12 4V2" /><path d="M10.5 21v-4h3v4" /></>,
+  reliquia: <><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M9 3l-1.5 6L12 21l4.500-12L15 3" /></>,
   martelo: <><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-4 4a1 1 0 000 1.4l4.6 4.6a1 1 0 001.4 0l4-4M10.5 13.5l-7 7M13 21h8" /></>,
   chat: <><path d="M4 5h16a1.5 1.5 0 011.5 1.5v9A1.5 1.5 0 0120 17h-8l-5 4v-4H4a1.5 1.5 0 01-1.5-1.5v-9A1.5 1.5 0 014 5z" /><path d="M7.5 9.5h9M7.5 13h5.5" /></>,
   alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></>,
