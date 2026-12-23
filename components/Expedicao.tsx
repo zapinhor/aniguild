@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { DesignarExpedicao } from "./Automaticas";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
+import { LeitosEscolha, type Leito } from "./Leitos";
 import { RelicIcon } from "./RelicIcon";
 import { Item, NinjaPicker } from "./ui";
 import { COUNTRY_NAME, REGION_KIND, type GameState } from "@/lib/kv";
@@ -58,22 +59,25 @@ function Ficha({ s, p, g, h }: { s: GameState; p: Places; g: Place; h: Hours }) 
 
 export function ExpeditionForm({ s, region, h0 = 8, onDone }: { s: GameState; region: { id: number; kind: string; name: string }; h0?: Hours; onDone?: () => void }) {
   const { act } = useGame(), now = useNow(), p = usePlaces();
-  const [team, setTeam] = useState<number[]>([]), [h, setH] = useState<Hours>(h0), [busy, setBusy] = useState(false);
+  const [team, setTeam] = useState<number[]>([]), [h, setH] = useState<Hours>(h0), [busy, setBusy] = useState(false), [leito, setLeito] = useState<Leito | null>(null);
   const d = s.defs.regions[region.kind] ?? s.defs.regions.campo, torre = s.buildings.torre?.level ?? 1, g = p?.places.find((x) => x.id === region.id);
   const chance = useMemo(() => teamChance(s, s.residents.filter((r) => team.includes(r.id)), d.danger), [s, team, d]);
+  // mesma conta do banco: parte de quem se machuca morre, conforme o lugar
+  const risco = p && g ? oddsOf(p, g, h).fail * (d.fail === "morte" ? 0.4 : d.fail === "ferido_grave" ? 0.15 : 0) : 0;
   if (torre < 3) return <p className="text-sm text-stone-500">Expedições abrem com a Torre do Kage nível 3.</p>;
   return (
     <div className="space-y-3">
       <HorasTabs h={h} set={setH} />
       {p && g ? <Ficha s={s} p={p} g={g} h={h} /> : <p className="text-sm text-stone-500">{p ? `${d.name} · nível ${PERIGO[d.danger].toLowerCase()} · ${d.peril}` : "Lendo o relato dos batedores…"}</p>}
       <div><div className="mb-1.5 text-sm font-bold">Quem vai</div><NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={14} note={(r) => `INT ${r.intel} · VEL ${r.speed}${r.gear?.expe ? ` · explorador +${Math.round(r.gear.expe * 100)}%` : ""}`} /></div>
+      <LeitosEscolha region={region.id} n={team.length} risk={risco} sel={leito} onSel={setLeito} />
       <div className="sticky bottom-0 -mx-1 space-y-2 rounded-t-xl border-t border-stone-800 bg-stone-950/95 px-1 pt-2">
         <div className="flex items-center gap-3 text-sm"><span className="text-stone-400">Chance de sucesso</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full transition-[width]" style={{ width: `${chance * 100}%`, background: chance >= 0.75 ? "#4ade80" : chance >= 0.45 ? "#facc15" : "#f87171" }} /></div><b data-chance className="w-10 text-right tabular-nums">{team.length ? `${Math.round(chance * 100)}%` : "—"}</b></div>
         <p className="text-[11px] text-stone-500">Conta metade inteligência, um quarto velocidade e um quarto luta. Mais gente e equipe completa ajudam. Os números acima valem quando dá certo.</p>
         <button className="btn w-full" disabled={!team.length || busy} onClick={async () => {
-          setBusy(true); const r = await act("kv_expedition", { p_region: region.id, p_ninjas: team, p_hours: h }, `Expedição partiu para ${region.name}.`); setBusy(false);
+          setBusy(true); const r = await act("kv_hosp_go", { p_host: leito?.id ?? null, p_price: leito?.price ?? null, p_region: region.id, p_ids: team, p_hours: h }, `Expedição partiu para ${region.name}.`); setBusy(false);
           if (r !== null) { setTeam([]); onDone?.(); }
-        }}><Icon name="expedicao" size={16} />Enviar expedição ({team.length}/4)</button>
+        }}><Icon name="expedicao" size={16} />Enviar expedição ({team.length}/4){leito && leito.price > 0 && team.length ? ` · leitos ${Math.round(leito.price * team.length)} ryō` : ""}</button>
       </div>
       <DesignarExpedicao region={region} h={h} chance={(ids) => teamChance(s, s.residents.filter((r) => ids.includes(r.id)), d.danger)} onDone={onDone} />
     </div>

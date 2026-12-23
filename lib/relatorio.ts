@@ -8,7 +8,7 @@ export type Report = {
   kind: "m" | "e"; id: number; full: boolean; team: string | null; auto: boolean; started_at: string; ends_at: string; crew: Crew[]; loot?: Record<string, number>; lost?: number | null; prestige?: number | null;
   code?: string; route?: string[] | null; power?: number; diff?: number; team_bonus?: boolean;
   region?: string; place?: string; country?: string; hours?: number; danger?: number;
-  result: { ok: boolean; chance: number; casualty?: string | null; ambush?: string; refugee?: string | null; clue?: string | null; peril?: string; relic?: { code: string; who: string } | null; fates?: { name: string; fate: string }[] } | null;
+  result: { ok: boolean; chance: number; casualty?: string | null; ambush?: string; refugee?: string | null; clue?: string | null; peril?: string; relic?: { code: string; who: string } | null; fates?: { name: string; fate: string; salvo?: string }[] } | null;
   ambushes: { at: string; by: string; land: string; report: AmbushReport }[];
 };
 export type Passo = { at: number; tom: "saida" | "caminho" | "luta" | "emboscada" | "bom" | "ruim" | "volta"; titulo: string; texto: string };
@@ -75,7 +75,7 @@ export function passos(r: Report, nome: string): Passo[] {
     if (f) out.push({ at: em((f.a + f.b) / 2), tom: ok ? "bom" : "ruim", titulo: r.kind === "m" ? nome : `Exploração: ${nome}`, texto: fala(cena[ok ? 0 : 1]) });
   }
   for (const x of r.ambushes) out.push({ at: new Date(x.at).getTime(), tom: "emboscada", titulo: `Emboscada de ${x.by}`, texto: `${x.report.attackers.length} ninja${x.report.attackers.length === 1 ? " atacou" : "s atacaram"} no ${pais(x.land)}, com ${x.report.attack} de poder contra ${x.report.defense}. ${x.report.win ? "A equipe perdeu e a recompensa foi roubada." : "A equipe resistiu e a missão continuou."}${x.report.defenders.some((d) => d.fate !== "ileso") ? ` ${lista(x.report.defenders.filter((d) => d.fate !== "ileso").map((d) => `${d.name} ${d.fate === "morto" ? "morreu" : "se feriu"}`))}.` : ""}` });
-  const mal = r.result?.fates?.length ? r.result.fates.filter((x) => x.fate !== "ileso").map((x) => `${x.name} ${REVES[x.fate] ?? x.fate}`) : r.result?.casualty ? [r.result.casualty] : [];
+  const mal = r.result?.fates?.length ? r.result.fates.filter((x) => x.fate !== "ileso").map((x) => `${x.name} ${REVES[x.fate] ?? x.fate}${x.salvo ? ` (o hospital de ${x.salvo} salvou da morte)` : ""}`) : r.result?.casualty ? [r.result.casualty] : [];
   if (r.result?.peril && !r.result.ok) out.push({ at: em(0.86), tom: "ruim", titulo: `Perigo do lugar: ${r.result.peril.toLowerCase()}`, texto: mal.length ? `${lista(mal)}.` : "A equipe escapou sem ferimentos." });
   if (r.result?.refugee) out.push({ at: em(0.88), tom: "bom", titulo: "Encontro no caminho", texto: `${r.result.refugee} pediu para vir junto e agora espera na entrada da vila.` });
   if (r.result?.clue) out.push({ at: em(0.9), tom: "bom", titulo: "Pista de um lendário", texto: r.result.clue });

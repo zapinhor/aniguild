@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DesignarMissao, EquipesAutomaticas } from "@/components/Automaticas";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { LeitoReservado, LeitosEscolha, type Leito } from "@/components/Leitos";
 import { Patrulha } from "@/components/Patrulha";
 import { BotaoRelatorio } from "@/components/Relatorio";
 import { Avatar, Item, NinjaPicker, RushButton } from "@/components/ui";
@@ -43,7 +44,8 @@ export default function Missoes() {
   const sorted = Object.entries(s.defs.missions).sort(([, a], [, b]) => "DCBAS".indexOf(a.rank) - "DCBAS".indexOf(b.rank) || a.minutes - b.minutes);
   const [code, setCode] = useState<string>(() => sorted.find(([k, d]) => !active.has(k) && d.torre <= torre)?.[0] ?? "d_gato");
   const [tab, setTab] = useState<string>("todas");
-  const [teamId, setTeamId] = useState<number | null>(null), [livre, setLivre] = useState(false), [grupo, setGrupo] = useState<number[]>([]);
+  const [teamId, setTeamId] = useState<number | null>(null), [livre, setLivre] = useState(false), [grupo, setGrupo] = useState<number[]>([]), [leito, setLeito] = useState<Leito | null>(null);
+  useEffect(() => setLeito(null), [code]);
   const md = s.defs.missions[code];
   const bonus = !!s.work?.until && new Date(s.work.until).getTime() > now, cap = (s.config.mission_cap ?? 0.85) + (bonus ? s.config.work_bonus ?? 0.05 : 0);
   const wait = (k: string) => { const x = s.cooldowns?.[k]; return x && new Date(x).getTime() > now ? x : null; };
@@ -77,14 +79,17 @@ export default function Missoes() {
   const gs = grupo.map(by).filter((r): r is Resident => !!r && !why(r) && cabe(r)), chefe = [...gs].sort((a, b) => b.rank - a.rank || b.power - a.power)[0];
   const gBlock = !chefe ? "Escolha de 1 a 4 ninjas" : chefe.rank < 1 ? "o grupo precisa de um chunin ou jounin para liderar" : exige(code, chefe, gs), gChance = gs.length ? conta(code, gs).chance : 0;
   async function sendGroup() {
-    const ok = await act("kv_send_group", { p_code: code, p_ids: gs.map((r) => r.id) }, `${gs.length === 1 ? chefe.name + " partiu" : `Grupo de ${chefe.name} partiu`}: ${md.name}.`);
+    const ok = await act("kv_hosp_go", { p_host: leito?.id ?? null, p_price: leito?.price ?? null, p_code: code, p_ids: gs.map((r) => r.id) }, `${gs.length === 1 ? chefe.name + " partiu" : `Grupo de ${chefe.name} partiu`}: ${md.name}.`);
     if (ok !== null) { setGrupo([]); const next = sorted.find(([k, d]) => k !== code && !active.has(k) && !wait(k) && d.torre <= torre); if (next) setCode(next[0]); }
   }
   const rel = useAntigos("m", s.missions.filter((m) => m.done), 8), done = rel.lista;
   const name = (id: number) => s.residents.find((r) => r.id === id)?.name ?? "—";
 
+  const escolha = (n: number) => <LeitosEscolha key={code} code={code} n={n} risk={"DC".includes(md.rank) ? 0 : md.risk} sel={leito} onSel={setLeito} />;
+  const custo = (n: number) => (leito && leito.price > 0 ? ` · leitos ${Math.round(leito.price * n)} ryō` : "");
+
   async function send() {
-    const ok = await act("kv_send_mission", { p_code: code, p_team: teamId }, `${picked?.name} partiu: ${md.name}.`);
+    const ok = await act("kv_hosp_go", { p_host: leito?.id ?? null, p_price: leito?.price ?? null, p_code: code, p_team: teamId }, `${picked?.name} partiu: ${md.name}.`);
     if (ok !== null) {
       setTeamId(null);
       const next = sorted.find(([k, d]) => k !== code && !active.has(k) && !wait(k) && d.torre <= torre);
@@ -95,7 +100,7 @@ export default function Missoes() {
   return (
     <div>
       <h1 className="h1">Missões</h1>
-      <p className="sub">Mande uma equipe montada na <Link href="/academia/" className="underline">Academia</Link> ou um <b>grupo livre</b>: jounins e acima saem sozinhos ou juntos, e chunins lideram até rank C. Cada missão recebe um grupo por vez, traz ryō e experiência e <b>acelera o treino</b> de quem vai. Na volta todos descansam. A chance de sucesso vai até {Math.round(cap * 100)}%{bonus ? <> (bônus da <Link href="/obra/" className="underline">obra do país</Link> por mais {until(s.work!.until!, now)})</> : <>, ou {Math.round((cap + (s.config.work_bonus ?? 0.05)) * 100)}% com a <Link href="/obra/" className="underline">obra do país</Link></>}. Ninguém morre em rank D e C; de B para cima, falhar pode matar.</p>
+      <p className="sub">Mande uma equipe montada na <Link href="/academia/" className="underline">Academia</Link> ou um <b>grupo livre</b>: jounins e acima saem sozinhos ou juntos, e chunins lideram até rank C. Cada missão recebe um grupo por vez, traz ryō e experiência e <b>acelera o treino</b> de quem vai. Na volta todos descansam. A chance de sucesso vai até {Math.round(cap * 100)}%{bonus ? <> (bônus da <Link href="/obra/" className="underline">obra do país</Link> por mais {until(s.work!.until!, now)})</> : <>, ou {Math.round((cap + (s.config.work_bonus ?? 0.05)) * 100)}% com a <Link href="/obra/" className="underline">obra do país</Link></>}. Ninguém morre em rank D e C; de B para cima, falhar pode matar, e um leito no <Link href="/hospital/?aba=leitos" className="underline">hospital de outra vila</Link> do caminho reduz esse risco.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{s.teams.filter((x) => !open.some((m) => m.team_id === x.id)).length}</b> equipe(s) na vila</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> grupo(s) em missão</span>
@@ -118,6 +123,7 @@ export default function Missoes() {
                 <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{m.ninja_ids.map(name).join(", ")}</span>
                   <Link href={`/ao-vivo/?op=m${m.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
                 {!!m.route?.length && <div className="mt-1 text-[11px] text-stone-500">Passa por {m.route.map((k) => COUNTRY_NAME[k] ?? k).join(" → ")}</div>}
+                {m.hosp_name && <LeitoReservado nome={m.hosp_name} />}
                 <div className="mt-2"><RushButton end={m.ends_at} now={now} scrolls={s.village.scrolls} label="Concluir agora" onClick={async () => { const r = await act<{ ok: boolean; casualty: string | null }>("kv_mission_now", { p_id: m.id }); if (r) toast(`${m.team_name ?? "A equipe"} ${r.ok ? "cumpriu a missão!" : "falhou na missão."}${r.casualty ? ` ${r.casualty}.` : ""}`, r.ok ? "ok" : "err"); }} /></div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600 transition-all" style={{ width: `${pct}%` }} /></div>
               </div>
@@ -170,8 +176,9 @@ export default function Missoes() {
           {livre ? <div className="space-y-2" data-grupo-livre>
             <p className="text-xs text-stone-400">{"DC".includes(md.rank) ? "Escolha 1 a 4: um jounin (ou acima) sozinho ou acompanhado, ou um chunin liderando genins e chunins sem equipe." : "Rank " + md.rank + ": o líder precisa ser jounin ou acima. Ele pode ir sozinho ou com outros."} Lidera quem tem a maior patente.</p>
             <NinjaPicker s={s} now={now} value={grupo} onChange={setGrupo} max={4} noTeams filter={cabe} note={(r) => (r.id === chefe?.id ? "lidera" : `treino ${Math.floor(r.form ?? 0)}%`)} />
+            {escolha(gs.length)}
             {gs.length > 0 && gBlock && <p className="text-xs text-amber-300">Não dá ainda: {gBlock}.</p>}
-            <button className="btn w-full" disabled={!!gBlock} onClick={sendGroup}>{gs.length ? `Enviar ${gs.length === 1 ? gs[0].name : `${gs.length} ninjas`}${gBlock ? "" : ` (${gChance}% de sucesso)`}` : "Escolha quem vai"}</button>
+            <button className="btn w-full" disabled={!!gBlock} onClick={sendGroup}>{gs.length ? `Enviar ${gs.length === 1 ? gs[0].name : `${gs.length} ninjas`}${gBlock ? "" : ` (${gChance}% de sucesso)`}${custo(gs.length)}` : "Escolha quem vai"}</button>
           </div> : <>
           {s.teams.length === 0 && <div className="rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-sm">Você ainda não tem equipes. <Link href="/academia/" className="btn btn-sm mt-2">Montar a Equipe 1</Link></div>}
           <div className="space-y-2">
@@ -190,7 +197,8 @@ export default function Missoes() {
             })}
           </div>
           {pi && !pi.block && !pi.full && <p className="text-xs text-amber-300">Vão só {pi.go.length} ninjas: quem está fora de condições fica na vila, e a equipe perde o bônus de +15%.</p>}
-          <button className="btn w-full" disabled={!pi || !!pi.block} onClick={send}>{picked ? `Enviar a ${picked.name}${pi && !pi.block ? ` (${pi.chance}% de sucesso)` : ""}` : "Escolha uma equipe"}</button></>}
+          {escolha(pi && !pi.block ? pi.go.length : 0)}
+          <button className="btn w-full" disabled={!pi || !!pi.block} onClick={send}>{picked ? `Enviar a ${picked.name}${pi && !pi.block ? ` (${pi.chance}% de sucesso)${custo(pi.go.length)}` : ""}` : "Escolha uma equipe"}</button></>}
           </>}
           {resting.length > 0 && (
             <div className="border-t border-stone-800 pt-2">

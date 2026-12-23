@@ -16,7 +16,7 @@ export const AVISOS: Record<string, Aviso> = {
   casamento: { nome: "Casamentos", icon: "casamentos", quando: "Casamentos na vila", som: sfx.avCasamento },
   obra: { nome: "Construções", icon: "construcoes", quando: "Obra concluída na vila ou no país", som: sfx.avObra },
   academia: { nome: "Academia", icon: "academia", quando: "Formaturas, treinos e trabalho", som: sfx.avAcademia },
-  hospital: { nome: "Hospital", icon: "hospital", quando: "Curas", som: sfx.avHospital },
+  hospital: { nome: "Hospital", icon: "hospital", quando: "Curas e leitos para outras vilas", som: sfx.avHospital },
   kage: { nome: "Meu Kage", icon: "crown", quando: "Treinos e lutas do Kage", som: sfx.avKage },
   diplomacia: { nome: "Diplomacia", icon: "diplomacia", quando: "Pactos, alianças e amizades", som: sfx.avDiplomacia },
   negocio: { nome: "Negócios", icon: "diplomacia", quando: "Ofertas, trocas, empréstimos e resgates", som: sfx.avNegocio },

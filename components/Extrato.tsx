@@ -11,7 +11,7 @@ type Data = { since: string | null; cats: { cat: string; in: number; out: number
 const CAT: Record<string, [string, string]> = {
   imposto: ["Impostos", "ryo"], salario: ["Salário dos ninjas", "moradores"], patrulha: ["Patrulha", "shield"], missao: ["Missões", "missoes"], expedicao: ["Expedições", "expedicao"],
   venda: ["Vendas", "mercado"], compra: ["Compras", "bag"], rota: ["Rotas de comércio", "mapa"], leilao: ["Leilões", "mercado"], aposta: ["Apostas", "ranking"], construcao: ["Construções", "martelo"],
-  kage: ["Meu Kage", "crown"], reserva: ["Reserva natural", "reserva"], negocio: ["Negócios entre vilas", "diplomacia"], casamento: ["Casamentos", "heart"], guerra: ["Ataques e emboscadas", "guerra"],
+  kage: ["Meu Kage", "crown"], reserva: ["Reserva natural", "reserva"], hospital: ["Leitos de hospital", "hospital"], negocio: ["Negócios entre vilas", "diplomacia"], casamento: ["Casamentos", "heart"], guerra: ["Ataques e emboscadas", "guerra"],
   ameaca: ["Ameaça do país", "guerra"], lendario: ["Lendários", "lendario"], presente: ["Presentes", "heart"], alianca: ["Aliança", "diplomacia"], festival: ["Festival", "fest"], conselho: ["Pedidos do povo", "conselho"],
   obrapais: ["Obra do país", "obrapais"], meta: ["Metas do dia", "lendario"], codigo: ["Códigos e convites", "scroll"], fundacao: ["Fundação da vila", "shield"], outros: ["Outros", "ryo"],
 };

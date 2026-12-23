@@ -5,6 +5,7 @@ import { ExpeditionForm, HorasTabs, PERIGO, PERIGO_COR, PlaceRow, bestPlaces } f
 import { EquipesAutomaticas } from "@/components/Automaticas";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
+import { LeitoReservado } from "@/components/Leitos";
 import { RelicIcon } from "@/components/RelicIcon";
 import { BotaoRelatorio } from "@/components/Relatorio";
 import { Item, Modal } from "@/components/ui";
@@ -44,6 +45,7 @@ export default function Expedicoes() {
                 <div className="flex items-center justify-between text-sm"><b>{e.team_name && <span className="text-orange-300">{e.team_name} · </span>}{e.region}{e.auto && <span className="ml-1.5 rounded bg-sky-950 px-1.5 text-[10px] font-bold text-sky-300">automática</span>}</b><span className="flex items-center gap-1 text-amber-300"><Icon name="clock" size={14} />{until(e.ends_at, now)}</span></div>
                 <div className="flex items-center justify-between gap-2 text-xs text-stone-500"><span className="truncate">{e.ninja_ids.map((id) => s.residents.find((r) => r.id === id)?.name ?? "—").join(", ")} · {e.hours}h</span>
                   <Link href={`/ao-vivo/?op=e${e.id}`} className="flex shrink-0 items-center gap-1 rounded-full bg-orange-600/20 px-2 py-0.5 font-semibold text-orange-300 hover:bg-orange-600/40"><Icon name="aovivo" size={12} />assistir</Link></div>
+                {e.hosp_name && <LeitoReservado nome={e.hosp_name} />}
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-emerald-600" style={{ width: `${pct}%` }} /></div>
               </div>
             );
@@ -79,7 +81,7 @@ export default function Expedicoes() {
                 {e.result && Object.keys(e.result.loot ?? {}).length > 0 && <div className="mt-1 flex flex-wrap gap-3">{Object.entries(e.result.loot).map(([k, q]) => <Item key={k} k={k} q={q} s={s} />)}</div>}
                 {e.result?.refugee && <div className="text-xs text-sky-300">Encontraram {e.result.refugee}, que espera na entrada da vila.</div>}
                 {e.result?.clue && <div className="text-xs text-amber-300">{e.result.clue}</div>}
-                {e.result?.fates?.some((f) => f.fate !== "ileso") && <div className="text-xs text-red-300">{e.result.fates.filter((f) => f.fate !== "ileso").map((f) => `${f.name} ${FATE[f.fate] ?? f.fate}`).join(" · ")}</div>}
+                {e.result?.fates?.some((f) => f.fate !== "ileso") && <div className="text-xs text-red-300">{e.result.fates.filter((f) => f.fate !== "ileso").map((f) => `${f.name} ${FATE[f.fate] ?? f.fate}${f.salvo ? ` (o hospital de ${f.salvo} salvou da morte)` : ""}`).join(" · ")}</div>}
               </div>); })}
           </div>
           {rel.tem && <button className="btn-ghost btn-sm mt-3 w-full" disabled={rel.busy} onClick={rel.mais}>Ver relatórios anteriores</button>}

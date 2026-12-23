@@ -40,6 +40,7 @@ export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
   if (v.chunin_exam && new Date(v.chunin_exam.ends_at).getTime() > agora) o["/exame-interno/"] = { text: "AO VIVO", tone: "red", title: "O exame interno está acontecendo", pulse: true };
   if (semCla) o["/kage/"] = { text: "clã", tone: "amber", title: "Sorteie o clã do seu Kage", pulse: true };
   if (s.offers) o["/negocios/"] = { n: s.offers, tone: "amber", title: "Ofertas e resgates esperando você" };
+  if (s.leitos) o["/hospital/"] = { n: s.leitos, tone: "amber", title: "Vilas pedindo leitos no seu hospital" };
   if (s.reserva) o["/reserva/"] = { n: s.reserva, tone: "amber", title: "Propostas de aluguel e escolta esperando você" };
   if (s.work?.todo) o["/obra/"] = { text: "doar", tone: "amber", title: "Você já pode pagar o mínimo que dá direito ao bônus da obra" };
   if (s.incoming.length) o["/guerra/"] = { n: s.incoming.length, tone: "red", title: "Ataques chegando", pulse: true };
