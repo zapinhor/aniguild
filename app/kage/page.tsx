@@ -12,10 +12,12 @@ import { ATTRS, ATTR_COLOR, ago, fmt, roleLabel, until, type Attr, type GameStat
 
 type Place = { key: string; name: string; land: string; minutes: number; power: number; waves: string[]; ryo: number; xp: number; attr: Attr; items?: Record<string, number> };
 type Defs = { treinos: Record<string, { name: string; desc: string }>; intensidades: { name: string; minutes: number; ryo: number; xp: number; risk: number }[]; tecnicas: Record<string, { name: string; desc: string }>; lugares: Place[] };
-type Report = { kind: "treino" | "batalha"; code: string; level?: number; gain: number; xp: number; hurt: boolean; at: string; up: number | null; win?: boolean; first?: boolean; rounds?: { foe: string; dmg: number; hp: number; won: boolean }[]; power?: number; need?: number; ryo?: number; items?: Record<string, number>; attr?: Attr };
+type Report = { kind: "treino" | "batalha"; code: string; level?: number; gain: number; xp: number; hurt: boolean; at: string; up: number | null; afk?: boolean; win?: boolean; first?: boolean; rounds?: { foe: string; dmg: number; hp: number; won: boolean }[]; power?: number; need?: number; ryo?: number; items?: Record<string, number>; attr?: Attr };
+type AfkPlan = { from: number; to: number; h: number; ryo: number; xp: number };
 export type MyKage = { id: number | null; level: number; xp: number; xp0: number; xp1: number; cap: number; campo: number; points: number; skills: Record<string, number>; cleared: string[]; wins: number; losses: number; power: number;
-  act: { kind: "treino" | "batalha"; code: string; level: number | null; start: string; end: string } | null; gains: Record<string, number[]>; chances: Record<string, number>; reports: Report[]; defs: Defs };
+  act: { kind: "treino" | "batalha"; code: string; level: number | null; start: string; end: string; afk?: AfkPlan | null } | null; afk?: Record<string, AfkPlan>; gains: Record<string, number[]>; chances: Record<string, number>; reports: Report[]; defs: Defs };
 const NAME: Record<string, string> = { atk: "Ataque", def: "Resistência", chakra: "Chakra", intel: "Inteligência", speed: "Velocidade", charisma: "Carisma" };
+const AFK = 4;   // quarto modo de treino, depois de Leve, Puxado e Extremo
 const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}` : `${m} min`);
 const tone = (c: number) => (c >= 70 ? "text-emerald-400" : c >= 35 ? "text-amber-300" : "text-red-400");
 
@@ -39,7 +41,8 @@ export default function MeuKage() {
   const locked = !!k.act || !!why, ferido = !k.act && t(r.injured_until) > now;
   const place = (c: string) => k.defs.lugares.find((p) => p.key === c);
   const actName = k.act ? (k.act.kind === "treino" ? k.defs.treinos[k.act.code].name : place(k.act.code)!.name) : "";
-  const it = k.defs.intensidades[lv - 1];
+  const it = k.defs.intensidades[lv - 1], afk = k.act?.afk ?? null;
+  const afkNow = afk && k.act ? afk.from + Math.floor((afk.to - afk.from) * Math.min(1, Math.max(0, (now - t(k.act.start)) / (t(k.act.end) - t(k.act.start))))) : 0;
   const go = async (fn: string, args: Record<string, unknown>, ok: string) => { await act(fn, args, ok); reload(); };
 
   return (
@@ -62,25 +65,31 @@ export default function MeuKage() {
           </div>
           {k.reports.length > 0 && <div className="panel space-y-1.5"><h2 className="text-sm font-bold">Últimos resultados</h2>{k.reports.map((x, i) => (
             <button key={i} disabled={x.kind === "treino"} onClick={() => setRep(x)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${x.kind === "treino" ? "bg-stone-950/60" : x.win ? "bg-emerald-950/40 hover:bg-emerald-950/70" : "bg-red-950/40 hover:bg-red-950/70"}`}>
-              <span className="min-w-0 flex-1 truncate">{x.kind === "treino" ? `${k.defs.treinos[x.code].name}: +${x.gain} ${NAME[x.code].toLowerCase()}` : `${x.win ? "Venceu" : "Perdeu"} em ${place(x.code)?.name}`}{x.up ? <b className="text-orange-300"> · nível {x.up}!</b> : null}</span><span className="shrink-0 text-stone-500">{ago(x.at)}</span></button>))}</div>}
+              <span className="min-w-0 flex-1 truncate">{x.kind === "treino" ? `${x.afk ? "Treino AFK" : k.defs.treinos[x.code].name}: +${x.gain} ${NAME[x.code].toLowerCase()}` : `${x.win ? "Venceu" : "Perdeu"} em ${place(x.code)?.name}`}{x.up ? <b className="text-orange-300"> · nível {x.up}!</b> : null}</span><span className="shrink-0 text-stone-500">{ago(x.at)}</span></button>))}</div>}
         </div>
 
         <div className="space-y-3">
           {k.act && <div className="panel space-y-2 border-orange-700">
-            <div className="flex items-center justify-between gap-2"><b>{k.act.kind === "treino" ? "Treinando: " : "Lutando em: "}{actName}</b><span className="flex shrink-0 items-center gap-1 text-sm text-amber-300"><Icon name="clock" size={14} />{until(k.act.end, now)}</span></div>
+            <div className="flex items-center justify-between gap-2"><b>{afk ? "Treino AFK: " : k.act.kind === "treino" ? "Treinando: " : "Lutando em: "}{actName}</b><span className="flex shrink-0 items-center gap-1 text-sm text-amber-300"><Icon name="clock" size={14} />{until(k.act.end, now)}</span></div>
             <Bar value={now - t(k.act.start)} max={t(k.act.end) - t(k.act.start)} color="#f97316" />
-            <div className="flex flex-wrap items-center gap-2"><RushButton end={k.act.end} now={now} scrolls={s.village.scrolls} onClick={async () => { const x = await act<Report>("kv_kage_now"); reload(); if (x?.kind === "batalha") setRep(x); }} />{k.act.kind === "batalha" && <Link href="/ao-vivo/?op=kage" className="btn-ghost btn-sm"><Icon name="aovivo" size={14} />Assistir no mapa</Link>}</div>
+            {afk && <div data-afk className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span><span style={{ color: ATTR_COLOR[k.act.code as Attr] }}>{NAME[k.act.code]}</span> <b className="tabular-nums">{afkNow}</b> de {afk.to} <span className="text-xs text-emerald-300">(+{afkNow - afk.from} até agora)</span></span>
+              <button className="btn-ghost btn-sm" onClick={() => go("kv_kage_afk_stop", {}, "Treino AFK encerrado. O ryō que sobrou voltou.")}>Parar treino</button>
+              <p className="basis-full text-xs text-stone-400">Continua sozinho com o jogo fechado. Se parar antes, você fica com o que já ganhou e o ryō não usado volta. Enquanto treina, o Kage não defende a vila.</p></div>}
+            {!afk && <div className="flex flex-wrap items-center gap-2"><RushButton end={k.act.end} now={now} scrolls={s.village.scrolls} onClick={async () => { const x = await act<Report>("kv_kage_now"); reload(); if (x?.kind === "batalha") setRep(x); }} />{k.act.kind === "batalha" && <Link href="/ao-vivo/?op=kage" className="btn-ghost btn-sm"><Icon name="aovivo" size={14} />Assistir no mapa</Link>}</div>}
           </div>}
           {why && !why.startsWith("ferido") && <div className="panel border-amber-800 text-sm text-amber-200">O Kage está {why}.</div>}
           <Tabs value={tab} onChange={setTab} items={[["treino", "Treinar"], ["batalha", "Lutar sozinho"], ["tecnicas", `Técnicas${k.points > 0 ? ` (${k.points})` : ""}`]]} />
 
           {tab === "treino" && <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-2">{k.defs.intensidades.map((x, i) => (
-              <button key={x.name} onClick={() => setLv(i + 1)} className={`rounded-xl border p-2.5 text-left text-xs ${lv === i + 1 ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:border-stone-600"}`}><b className="block text-sm">{x.name}</b><span className="text-stone-400">{dur(x.minutes)} · {x.ryo} ryō{x.risk > 0 && <><br /><span className="text-red-300">{Math.round(x.risk * 100 * (1 - 0.15 * (k.skills.vigor ?? 0)))}% de se machucar</span></>}</span></button>))}</div>
-            {k.campo > 0 && <p className="text-xs text-emerald-300">Campo de Treino nível {k.campo}: +{k.campo * 10}% de ganho.</p>}
-            <div className="grid gap-2 sm:grid-cols-2">{ATTRS.map((a) => { const g = k.gains[a][lv - 1], d = k.defs.treinos[a]; return (
-              <div key={a} className="panel flex items-center gap-3 !p-3"><div className="min-w-0 flex-1"><b className="text-sm">{d.name}</b><div className="text-[11px] text-stone-500">{d.desc}</div><div className="mt-1 text-xs"><span style={{ color: ATTR_COLOR[a] }}>{NAME[a]}</span> {r[a]} → <b className="text-emerald-300">{r[a] + g}</b></div></div>
-                <button className="btn btn-sm" disabled={locked || g === 0 || s.village.ryo < it.ryo} onClick={() => go("kv_kage_train", { p_attr: a, p_level: lv }, `${r.name} começou: ${d.name}.`)}>{g === 0 ? "No limite" : "Treinar"}</button></div>); })}</div>
+            <div className={`grid gap-2 ${k.afk ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>{k.defs.intensidades.map((x, i) => (
+              <button key={x.name} onClick={() => setLv(i + 1)} className={`rounded-xl border p-2.5 text-left text-xs ${lv === i + 1 ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:border-stone-600"}`}><b className="block text-sm">{x.name}</b><span className="text-stone-400">{dur(x.minutes)} · {x.ryo} ryō{x.risk > 0 && <><br /><span className="text-red-300">{Math.round(x.risk * 100 * (1 - 0.15 * (k.skills.vigor ?? 0)))}% de se machucar</span></>}</span></button>))}
+              {k.afk && <button onClick={() => setLv(AFK)} className={`rounded-xl border p-2.5 text-left text-xs ${lv === AFK ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:border-stone-600"}`}><b className="block text-sm">Treino AFK</b><span className="text-stone-400">até o limite · 40 ryō/h<br /><span className="text-emerald-300">sem risco</span></span></button>}</div>
+            {lv === AFK && <p className="text-xs text-stone-400">Escolha um atributo e o Kage treina sozinho até o limite do nível dele, mesmo com o jogo fechado. Cada atributo leva no máximo 28 h, então os seis cabem em uma semana. Dá 10 XP por hora e pode ser parado quando quiser. Leve, Puxado e Extremo rendem mais XP e podem ser terminados na hora com pergaminhos.</p>}
+            {k.campo > 0 && <p className="text-xs text-emerald-300">Campo de Treino nível {k.campo}: +{k.campo * 10}% de {lv === AFK ? "velocidade" : "ganho"}.</p>}
+            <div className="grid gap-2 sm:grid-cols-2">{ATTRS.map((a) => { const p = lv === AFK ? k.afk?.[a] : undefined, g = p ? p.to - p.from : k.gains[a][lv - 1], d = k.defs.treinos[a], custo = p ? p.ryo : it?.ryo ?? 0; return (
+              <div key={a} className="panel flex items-center gap-3 !p-3"><div className="min-w-0 flex-1"><b className="text-sm">{d.name}</b><div className="text-[11px] text-stone-500">{d.desc}</div><div className="mt-1 text-xs"><span style={{ color: ATTR_COLOR[a] }}>{NAME[a]}</span> {r[a]} → <b className="text-emerald-300">{r[a] + g}</b>{p && g > 0 && <span className="text-stone-400"> · {dur(Math.max(1, Math.round(p.h * 60)))} · {fmt(p.ryo)} ryō</span>}</div></div>
+                <button className="btn btn-sm" disabled={locked || g === 0 || s.village.ryo < custo} title={g > 0 && s.village.ryo < custo ? `Precisa de ${fmt(custo)} ryō` : ""} onClick={() => (p ? go("kv_kage_afk_start", { p_attr: a }, `${r.name} começou o treino AFK: ${d.name}.`) : go("kv_kage_train", { p_attr: a, p_level: lv }, `${r.name} começou: ${d.name}.`))}>{g === 0 ? "No limite" : p ? "Até o limite" : "Treinar"}</button></div>); })}</div>
           </div>}
 
           {tab === "batalha" && <div className="space-y-2">{k.defs.lugares.map((p, i) => { const won = k.cleared.includes(p.key), open = i === 0 || k.cleared.includes(k.defs.lugares[i - 1].key), c = k.chances[p.key]; return (
