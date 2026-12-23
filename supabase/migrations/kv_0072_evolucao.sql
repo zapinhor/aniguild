@@ -20,7 +20,6 @@ revoke all on kv_evo from anon, authenticated;
 
 insert into kv_config(key, value) values ('form_days', 3), ('form_minutes', 20), ('sannin_xp', 12000), ('kage_power', 800), ('house_queue', 20)
   on conflict (key) do update set value = excluded.value;
-delete from kv_config where key = 'max_legends';
 
 -- ---------- treino por patente ----------
 -- dias até 100% com o ritmo normal: genin 3, chunin 5, jounin 8, elite 12, sannin 16
@@ -42,8 +41,7 @@ begin
   new.form := 0; new.base := case when new.rank >= 0 then kv_base_of(new) end;
   return new;
 end $$;
-drop trigger if exists kv_rank_changed on kv_residents;
-create trigger kv_rank_changed before update of rank on kv_residents for each row when (new.rank is distinct from old.rank) execute function kv_rank_changed();
+create or replace trigger kv_rank_changed before update of rank on kv_residents for each row when (new.rank is distinct from old.rank) execute function kv_rank_changed();
 
 -- registra o antes e o depois de quem mudou; a tela mostra e marca como visto
 create or replace function kv_evo_add(p_v uuid, p_kind text, p_title text, p_before jsonb, p_auto boolean default false) returns void language plpgsql set search_path to 'public' as $$
@@ -128,8 +126,7 @@ begin
   new.since := (select coalesce(jsonb_object_agg(r.id, coalesce(new.since->(r.id::text), jsonb_build_object('p', round(kv_power(r)), 'k', r.rank, 'at', now()))), '{}') from kv_residents r where r.id = any(new.member_ids || new.leader_id));
   return new;
 end $$;
-drop trigger if exists kv_team_since on kv_teams;
-create trigger kv_team_since before insert or update of member_ids, leader_id on kv_teams for each row execute function kv_team_since();
+create or replace trigger kv_team_since before insert or update of member_ids, leader_id on kv_teams for each row execute function kv_team_since();
 
 create or replace function kv_team_report(p_id bigint) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
 declare v uuid := (select id from kv_villages where owner = auth.uid() and status = 'ativa'); t kv_teams;
