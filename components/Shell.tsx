@@ -23,6 +23,7 @@ import { equipesEmRisco, hora, lista } from "@/lib/exame";
 import { AREAS, NA_BARRA, areaDe, seloDaArea, selos, type Area } from "@/lib/nav";
 import { AreaTabs, Etiqueta } from "./AreaTabs";
 import { Fora } from "./Fora";
+import { FotoGrande } from "./FotoGrande";
 import { Evolucao } from "./Evolucao";
 import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
@@ -125,6 +126,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="mx-auto max-w-6xl p-3 md:p-6"><AreaTabs />{children}</main>
+      <FotoGrande />
       <Tutorial />
       <KageClanStart />
       <ChatDock />

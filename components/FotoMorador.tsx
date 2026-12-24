@@ -7,7 +7,8 @@ import { FASES, faseDe, mudouFoto } from "@/lib/fotos";
 import { age, daysTo, until, type Resident } from "@/lib/kv";
 import { rpc } from "@/lib/supabase";
 
-const MAX = 40000;   // o mesmo limite do servidor
+// os mesmos limites do servidor: a pequena aparece nas listas e a grande só quando alguém toca na foto
+const MAX = 40000, MAX_GRANDE = 90000;
 type Corte = { x: number; y: number; z: number };   // centro do recorte (em pixels da imagem) e aproximação
 const lado = (i: ImageBitmap, z: number) => Math.min(i.width, i.height) / z;
 const prende = (i: ImageBitmap, c: Corte): Corte => { const m = lado(i, c.z) / 2; return { z: c.z, x: Math.min(i.width - m, Math.max(m, c.x)), y: Math.min(i.height - m, Math.max(m, c.y)) }; };
@@ -15,11 +16,13 @@ function pinta(cv: HTMLCanvasElement, i: ImageBitmap, c: Corte, px: number) {
   cv.width = cv.height = px; const g = cv.getContext("2d")!, l = lado(i, c.z);
   g.fillStyle = "#1c1917"; g.fillRect(0, 0, px, px); g.imageSmoothingQuality = "high"; g.drawImage(i, c.x - l / 2, c.y - l / 2, l, l, 0, 0, px, px);
 }
-function exporta(i: ImageBitmap, c: Corte): string {
+function exporta(i: ImageBitmap, c: Corte, tamanhos: number[], max: number): string {
   const cv = document.createElement("canvas");
-  for (const px of [256, 208, 160]) { pinta(cv, i, c, px); for (const q of [0.86, 0.74, 0.6]) { let u = cv.toDataURL("image/webp", q); if (!u.startsWith("data:image/webp")) u = cv.toDataURL("image/jpeg", q); if (u.length <= MAX) return u; } }
-  throw new Error("Não consegui diminuir essa imagem. Tente outra.");
+  for (const px of tamanhos) { pinta(cv, i, c, px); for (const q of [0.86, 0.74, 0.6]) { let u = cv.toDataURL("image/webp", q); if (!u.startsWith("data:image/webp")) u = cv.toDataURL("image/jpeg", q); if (u.length <= max) return u; } }
+  return "";
 }
+// se o recorte não tem mais detalhe do que a pequena já mostra, a grande não faz falta
+const grandeDe = (i: ImageBitmap, c: Corte) => { const l = Math.round(lado(i, c.z)); return l <= 256 ? "" : exporta(i, c, [...new Set([640, 512, 400, 320].map((x) => Math.min(x, l)))], MAX_GRANDE); };
 
 export function FotoMorador({ r, onDone }: { r: Resident; onDone: () => void }) {
   const { act, toast } = useGame(), now = useNow(), anos = age(r, now), atual = faseDe(anos);
@@ -35,13 +38,13 @@ export function FotoMorador({ r, onDone }: { r: Resident; onDone: () => void }) 
     catch { toast("Não consegui abrir esse arquivo. Tente uma imagem JPG, PNG ou WebP.", "err"); }
   }
   const nome = (k: number) => (k === 2 && r.sex === "F" ? "Adulta" : FASES[k][0]);
-  async function envia(k: number, foto: string) {
+  async function envia(k: number, foto: string, grande = "") {
     setBusy(true);
-    const ok = await act<{ ver: string | null }>("kv_resident_photo_set", { p_id: r.id, p_fase: k, p_photo: foto }, foto ? `Foto de ${r.name} salva: ${nome(k).toLowerCase()}.` : `Foto tirada: ${nome(k).toLowerCase()}.`);
+    const ok = await act<{ ver: string | null }>("kv_resident_photo_send", { p_id: r.id, p_fase: k, p_photo: foto, p_big: grande }, foto ? `Foto de ${r.name} salva: ${nome(k).toLowerCase()}.` : `Foto tirada: ${nome(k).toLowerCase()}.`);
     setBusy(false); if (!ok) return;
-    mudouFoto(r.id, ok.ver, k, foto); setAlbum((a) => { const n = { ...a }; if (foto) n[k] = foto; else delete n[k]; return n; }); setImg(null);
+    mudouFoto(r.id, ok.ver, k, foto, grande); setAlbum((a) => { const n = { ...a }; if (foto) n[k] = foto; else delete n[k]; return n; }); setImg(null);
   }
-  const salva = () => { if (!img) return; let u = ""; try { u = exporta(img, corte); } catch (e) { toast((e as Error).message, "err"); return; } envia(fase, u); };
+  const salva = () => { if (!img) return; const u = exporta(img, corte, [256, 208, 160], MAX); if (!u) { toast("Não consegui diminuir essa imagem. Tente outra.", "err"); return; } envia(fase, u, grandeDe(img, corte)); };
   const arquivo = (k: number) => <input data-foto-arquivo={k} type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => { abre(e.target.files?.[0], k); e.target.value = ""; }} />;
   // qual das três aparece no jogo neste momento
   const vale = album ? [2, 1, 0].find((k) => k <= atual && album[k]) ?? -1 : -1;

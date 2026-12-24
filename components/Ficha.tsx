@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
 import { RumoKage, Treino } from "@/components/Evolucao";
-import { Attrs, Avatar, ClanTag, Modal, SpecTag, Traits, Bar } from "@/components/ui";
+import { Attrs, ClanTag, Modal, RetratoGrande, SpecTag, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { RelicIcon } from "@/components/RelicIcon";
 import { TIER, fxText, relicDef } from "@/lib/relics";
@@ -54,7 +54,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
       <div className="mb-3 flex gap-1.5">{([["ficha", "Ficha e jutsus"], ["familia", "Árvore da família"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}</div>
       {tab === "familia" ? <FamilyTree id={id} clan={clan} onOpen={onOpen} /> : <>
       <div className="flex items-start gap-3">
-        <Avatar r={r} clan={c} size={56} />
+        <RetratoGrande r={r} clan={c} size={72} />
         <div className="min-w-0 flex-1 space-y-1">
           {(r as Resident).is_legend && <div className="text-xs font-bold text-amber-300">LENDÁRIO do anime · não deserta · filhos com sangue lendário</div>}
           {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs font-semibold" style={{ color: TIERS[(r as Resident).tier]?.color ?? "#7dd3fc" }}>{TIERS[(r as Resident).tier] ? `${TIERS[(r as Resident).tier]!.label} · personagem do anime` : "Personagem do anime"}</div>}

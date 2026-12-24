@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Treino } from "@/components/Evolucao";
-import { Avatar, ClanTag, SpecTag, TierTag, Bar } from "@/components/ui";
+import { ClanTag, RetratoGrande, SpecTag, TierTag, Bar } from "@/components/ui";
 import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
@@ -43,8 +43,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
   const melhor = top?.fns.find((f) => f !== "ninja" && f !== "medico_ninja" && s.defs.jobs[f] && !(s.defs.jobs[f].need && !s.buildings[s.defs.jobs[f].need!]?.level)), troca = melhor && !r.is_kage && (!d || (!top!.fns.includes(d) && top!.score - (nota ?? 0) >= 15));
   return (
     <div data-morador={r.id} className={`flex h-full flex-col gap-2 rounded-xl border p-2.5 transition ${isFav(r) ? "border-rose-500/60 bg-rose-950/25 hover:border-rose-400" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"} ${r.tier === 5 ? "kv-god-card" : ""}`}>
-      <div className="flex items-center gap-1"><button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir ficha de ${r.name}`}>
-        <Avatar r={r} clan={clan} size={46} />
+      <div className="flex items-center gap-1"><span className="mr-2 flex"><RetratoGrande r={r} clan={clan} size={46} ficha={onOpen} /></span><button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir ficha de ${r.name}`}>
         <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><b className={`truncate ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</b><TierTag r={r} />{r.jin && <span title="Jinchuuriki" className={r.jin.w ? "kv-pulse text-red-400" : "text-orange-300"}><Icon name="besta" size={13} /></span>}{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}</span>
           <span className="block truncate text-xs text-stone-300">{roleLabel(r)}{civil && r.job ? ` nível ${workLevel(r, r.job)}` : ""} <span className="text-stone-500">· {Math.floor(age(r))} anos</span></span>
           <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} /> <GeneTag r={r} /></span></span>

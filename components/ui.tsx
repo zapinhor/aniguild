@@ -8,7 +8,7 @@ import type { Emotion } from "@/lib/mood";
 import { useState } from "react";
 import { useFinder } from "./Finder";
 import { useGame } from "./Game";
-import { favoritos, useFoto, useTemFoto } from "@/lib/fotos";
+import { favoritos, useFoto, useTemFoto, verFoto, type Rostinho } from "@/lib/fotos";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
@@ -79,7 +79,6 @@ export function Attrs({ r, compact }: { r: Resident; compact?: boolean }) {
   );
 }
 
-type Rostinho = Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number };
 /** Só o rosto, do tamanho de quem chama: foto escolhida pelo jogador, aparência do Kage, foto do anime ou desenho. */
 export function Rosto({ r, clan, country }: { r: Rostinho; clan?: Clan | null; country?: string }) {
   const { state } = useGame(), foto = useFoto(r.id);
@@ -95,8 +94,10 @@ export function Avatar({ r, clan, size = 40, country }: { r: Rostinho; clan?: Cl
   const { state } = useGame(), foto = useTemFoto(r.id), fav = r.id !== undefined && favoritos(state).has(r.id);
   const c = clan?.color ?? "#78716c";
   const tier = r.tier ?? 0;
+  // tocar no retrato abre a foto grande, menos quando ele já faz parte de um botão (escolher alguém, abrir a ficha)
+  const abre = (e: React.MouseEvent<HTMLElement>) => { if (e.currentTarget.closest("button,a,label,summary,[data-clica]")) return; e.stopPropagation(); verFoto({ r, clan, country }); };
   return (
-    <div title={TIERS[tier]?.label} className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${tier >= 3 ? `kv-tier kv-tier-${tier}` : r.is_legend ? "ring-2 ring-amber-400" : ""} ${fav ? "kv-fav" : ""}`}
+    <div title={TIERS[tier]?.label} onClick={abre} className={`kv-retrato relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${tier >= 3 ? `kv-tier kv-tier-${tier}` : r.is_legend ? "ring-2 ring-amber-400" : ""} ${fav ? "kv-fav" : ""}`}
       style={{ width: size, height: size, background: `radial-gradient(circle at 30% 30%, ${c}, ${c}88)`, fontSize: size * 0.42 }}>
       {foto || r.look || r.image || r.id !== undefined ? <span className="absolute inset-0 overflow-hidden rounded-full"><Rosto r={r} clan={clan} country={country} /></span> : r.name[0]}
       {r.is_kage && (foto || (r.look ? r.look.chapeu === "sem" : r.image || r.id === undefined)) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
@@ -106,6 +107,11 @@ export function Avatar({ r, clan, size = 40, country }: { r: Rostinho; clan?: Cl
       <span className={`absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] ${r.sex === "M" ? "bg-sky-900 text-sky-200" : "bg-pink-900 text-pink-200"}`}>{r.sex === "M" ? "♂" : "♀"}</span>
     </div>
   );
+}
+
+/** Retrato que é um botão só dele: abre a foto grande. Para a ficha, os cartões e o Kage. */
+export function RetratoGrande({ ficha, ...p }: { r: Rostinho; clan?: Clan | null; size?: number; country?: string; ficha?: () => void }) {
+  return <button type="button" data-ver-foto aria-label={`Ver a foto de ${p.r.name} maior`} title="Ver a foto maior" onClick={() => verFoto({ r: p.r, clan: p.clan, country: p.country, ficha })} className="shrink-0 cursor-zoom-in rounded-full transition hover:brightness-110"><Avatar {...p} /></button>;
 }
 
 // Itens: ícone de bolsa com cor por tipo
@@ -187,7 +193,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 export function ResidentRow({ r, clan, onClick, right, now, emotion, thought, extra }: { extra?: React.ReactNode; r: Resident; clan?: Clan | null; onClick?: () => void; right?: React.ReactNode; now: number; emotion?: Emotion; thought?: string }) {
   const st = statusOf(r, now);
   return (
-    <div onClick={onClick} className={`flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5 ${r.tier === 5 ? "kv-god-card" : ""} ${onClick ? "cursor-pointer hover:border-stone-600" : ""}`}>
+    <div onClick={onClick} data-clica={onClick ? "" : undefined} className={`flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5 ${r.tier === 5 ? "kv-god-card" : ""} ${onClick ? "cursor-pointer hover:border-stone-600" : ""}`}>
       <Avatar r={r} clan={clan} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">

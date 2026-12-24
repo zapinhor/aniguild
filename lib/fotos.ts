@@ -4,9 +4,9 @@
 import { useSyncExternalStore } from "react";
 import { rpc } from "./supabase";
 import { logoStore } from "./logos";
-import type { GameState, Resident } from "./kv";
+import type { Clan, GameState, KageLook, Resident } from "./kv";
 
-const useImagem = logoStore("kv_resident_photos", 20), subs = new Set<() => void>(), ouvir = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+const useImagem = logoStore("kv_resident_photos", 20), useGrande = logoStore("kv_resident_photos_big", 4), subs = new Set<() => void>(), ouvir = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 let indice: Record<string, string> = {}, versao = "", lendo = false;
 const troca = (n: Record<string, string>) => { indice = n; subs.forEach((f) => f()); };
 
@@ -15,8 +15,8 @@ export async function lerFotos() {
   try { const r = await rpc<{ v: string; f?: Record<string, string> }>("kv_photo_index", { p_v: versao }); versao = r.v; if (r.f) troca(r.f); } catch { /* fica com o que já tem; a próxima leitura tenta de novo */ } finally { lendo = false; }
 }
 /** Depois de trocar ou tirar uma foto: vale na hora. Se a que passou a valer é a que acabou de ser enviada, nem precisa baixar. */
-export function mudouFoto(id: number, ver: string | null, fase: number, img: string) {
-  const n = { ...indice }; if (ver) { n[id] = ver; if (img && ver.startsWith(`${fase}.`)) useImagem.poe(id, ver, img); } else delete n[id];
+export function mudouFoto(id: number, ver: string | null, fase: number, img: string, grande = "") {
+  const n = { ...indice }; if (ver) { n[id] = ver; if (img && ver.startsWith(`${fase}.`)) { useImagem.poe(id, ver, img); useGrande.poe(id, ver, grande || img); } } else delete n[id];
   versao = ""; troca(n);
 }
 // a pessoa muda de foto conforme a idade; as idades são as mesmas da academia (12) e da vida adulta (16)
@@ -25,9 +25,18 @@ export const faseDe = (idade: number) => (idade < 12 ? 0 : idade < 16 ? 1 : 2);
 const useVersao = (id?: number | null) => useSyncExternalStore(ouvir, () => (id == null ? undefined : indice[id]), () => undefined);
 export const useTemFoto = (id?: number | null) => !!useVersao(id);
 export function useFoto(id?: number | null) { const at = useVersao(id); return useImagem(id ?? 0, at ?? null); }
+/** A versão maior, para a foto aberta. Só é pedida quando alguém abre. */
+export function useFotoGrande(id?: number | null) { const at = useVersao(id); return useGrande(id ?? 0, at ?? null); }
 export const temFoto = (id: number) => !!indice[id];
 /** Para o desenho das lutas, que roda a cada quadro: só olha o que já chegou, sem pedir nada. */
 export function fotoJa(id: number) { const at = indice[id], url = at ? useImagem.ja(id, at) : null; return url ? { url, chave: `${id}.${at}` } : null; }
+
+// foto aberta em tamanho grande: qualquer retrato pode abrir, e uma janela só (components/FotoGrande) mostra
+export type Rostinho = Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number };
+export type Vista = { r: Rostinho; clan?: Clan | null; country?: string; ficha?: () => void };
+let vista: Vista | null = null; const olhos = new Set<() => void>();
+export const verFoto = (v: Vista | null) => { vista = v; olhos.forEach((f) => f()); };
+export const useVista = () => useSyncExternalStore((f) => { olhos.add(f); return () => { olhos.delete(f); }; }, () => vista, () => null);
 
 // favoritos: a marca guarda a vila, então quem foi embora deixa de ser destaque
 export const isFav = (r: object) => { const x = r as Partial<Resident>; return !!x.fav_by && x.fav_by === x.village_id; };

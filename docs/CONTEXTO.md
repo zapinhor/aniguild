@@ -389,3 +389,10 @@ Publicado em 24/12/2026.
 - Quem está na vila por empréstimo só troca de foto na vila de origem. Limite de 200 fotos por vila; no limite, saem primeiro as de quem já se foi.
 - **Como chega às telas:** `kv_photo_index` devolve quem tem foto e a versão que vale agora (lido ao entrar e a cada 5 minutos, vazio se nada mudou). `components/ui.tsx` (`Rosto`/`Avatar`) procura pelo número da pessoa, então vale em todas as telas, no mapa ao vivo e nas lutas desenhadas. A imagem fica guardada no aparelho e é baixada uma vez por versão (`lib/logos.ts`, `lib/fotos.ts`).
 - **Favoritos:** coração no cartão e na ficha, até 30 por vila. Anel rosa e coração no retrato em todas as telas, primeiro lugar nas listas e escolhas de ninja (`components/Finder.tsx`), grupo próprio em Moradores, faixa na tela da vila e passeio garantido no desenho da vila. Só o dono vê. A marca guarda a vila (`fav_by`), então quem muda de vila deixa de ser destaque.
+
+## 28. Foto grande ao tocar no retrato (migração 0095)
+Pronto no branch, aguardando o OK para publicar.
+- Tocar no retrato abre a foto em tamanho grande (`components/FotoGrande.tsx`, uma janela só para o jogo todo, aberta por `verFoto` em `lib/fotos.ts`). Fecha no botão, tocando fora ou com Esc.
+- Vale em todo retrato que não faz parte de um botão. Onde tocar no retrato já escolhe alguém ou abre a ficha, continua assim; na ficha, a foto abre grande. No cartão de Moradores, o retrato abre a foto (com o botão "Abrir a ficha") e o resto do cartão abre a ficha.
+- Foto enviada pelo jogador: além da pequena das listas (256 px), guarda uma de até 640 px e 90 mil caracteres (`kv_resident_art.big`), baixada só por quem abre e guardada no aparelho. Sem a grande, mostra a pequena. Se a tabela passar de 120 MB, só a pequena é guardada.
+- Foto do anime aparece inteira, sem o corte do círculo (a API só oferece perto de 230×350). Kage e desenhos crescem sem perder qualidade.

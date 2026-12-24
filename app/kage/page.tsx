@@ -9,7 +9,7 @@ import { KageClanPanel } from "@/components/KageClan";
 import { FotoMorador } from "@/components/FotoMorador";
 import { KageEditor } from "@/components/KageEditor";
 import { KageFerido } from "@/components/KageFerido";
-import { Avatar, Attrs, Bar, ClanTag, Item, Modal, RushButton, Tabs, TierTag } from "@/components/ui";
+import { Avatar, Attrs, Bar, ClanTag, Item, Modal, RetratoGrande, RushButton, Tabs, TierTag } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { ATTRS, ATTR_COLOR, ago, fmt, roleLabel, until, type Attr, type GameState, type Resident } from "@/lib/kv";
 
@@ -57,7 +57,7 @@ export default function MeuKage() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-3">
           <div className="panel space-y-3">
-            <div className="flex items-center gap-3"><Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={72} />
+            <div className="flex items-center gap-3"><RetratoGrande r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={72} />
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><b className="text-lg leading-tight">{r.name}</b><TierTag r={r} /></div><div className="text-xs text-stone-400">{roleLabel(r)} · {Math.floor(r.age)} anos</div><ClanTag clan={s.clans.find((c) => c.id === r.clan_id)} kekkei={r.kekkei} /></div></div>
             <div className="grid grid-cols-2 gap-2"><button className="btn-ghost btn-sm" onClick={() => setVisual(true)}>Mudar aparência</button><button className="btn-ghost btn-sm" onClick={() => setFoto(true)}><Icon name="camera" size={15} />Usar uma foto</button></div>
             {visual && <KageEditor r={r} country={s.village.country} onClose={() => setVisual(false)} />}
