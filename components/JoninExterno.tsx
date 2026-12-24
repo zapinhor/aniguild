@@ -32,7 +32,7 @@ export function JoninExterno() {
       {live && e && <Live x={e} clock={clock} clan={clan} watch={(d) => setPlay({ d, at: clock })} />}
       {!live && data.next_at && <section className="panel space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Inscrições abertas</h2><span className="text-sm text-amber-200"><Icon name="clock" size={14} className="mr-1 inline" />{hm(data.next_at)}, em {until(data.next_at, clock)}</span></div>
-        <p className="text-xs text-stone-400">Cada vila manda até <b>{data.max} chunins</b>. Os {data.slots} melhores no geral viram jounin, com +6 a +16 em cada atributo, conforme a pontuação. Se faltar gente, ninjas de vilas NPC completam a disputa. Quem estiver em missão ou ferido na hora fica de fora.</p>
+        <p className="text-xs text-stone-400">Cada vila manda até <b>{data.max} chunins</b>. Os {data.slots} melhores no geral viram jounin, com +6 a +16 em cada atributo, conforme a pontuação. Só vilas de jogadores participam, e no máximo metade dos participantes é promovida. Com menos de 2 chunins prontos, a prova passa para a próxima data. Quem estiver em missão ou ferido na hora fica de fora.</p>
         {!able.length ? <p className="text-sm text-stone-400">Sua vila ainda não tem chunins. Eles saem do Exame Chunin.</p> : <>
           {able.length > 12 && f.bar}
           <div className="max-h-[55vh] overflow-y-auto pr-1"><div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">{f.shown.map((r) => { const is = on.has(r.id), t = tarde(r); return (
