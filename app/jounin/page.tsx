@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { InternalExam } from "@/components/InternalExam";
 import { JoninExterno } from "@/components/JoninExterno";
+import { PremioExterno } from "@/components/PremioExterno";
 import { Attrs, Avatar, Modal, Tabs, TierTag } from "@/components/ui";
 import { facultyIds, rankName, type Clan } from "@/lib/kv";
 
@@ -18,10 +19,10 @@ export default function Jounin() {
 
   return (
     <div className="space-y-4">
-      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">Todo chunin pode virar jounin em duas provas. A <b>interna</b> é só da sua vila: você começa quando quiser, a cada 2 dias, e até <b>{s.jonin_slots ?? 5}</b> passam. A <b>externa</b> junta chunins de todas as vilas, a cada 3 dias às 20h (horário de Brasília), e os <b>{s.config.jonin_ext_slots ?? 10} melhores</b> passam. Nas duas há prova tática e 3 rodadas de lutas: o mais forte leva vantagem, mas pode perder. Ninguém morre.</p></div>
+      <div><h1 className="h1">Prova Jounin e ANBU</h1><p className="sub !mb-0">Todo chunin pode virar jounin em duas provas. A <b>interna</b> é só da sua vila: você começa quando quiser, a cada 2 dias, e até <b>{s.jonin_slots ?? 5}</b> passam. A <b>externa</b> junta chunins de todas as vilas, a cada 3 dias às 20h (horário de Brasília), e os <b>{s.config.jonin_ext_slots ?? 10} melhores</b> passam e ainda melhoram os genes e o treino. Nas duas há prova tática e 3 rodadas de lutas: o mais forte leva vantagem, mas pode perder. Ninguém morre.</p></div>
 
-      <Tabs value={aba} onChange={setAba} items={[["interna", "Interna, na sua vila"], ["externa", "Externa, entre vilas"]]} />
-      {aba === "interna" ? <InternalExam key="i" kind="jonin" /> : <JoninExterno key="e" />}
+      <Tabs value={aba} onChange={setAba} items={[["interna", "Interna, na sua vila"], ["externa", "Externa, com bônus de genes"]]} />
+      {aba === "interna" ? <><PremioExterno kind="jonin" interno irPara={() => setAba("externa")} /><InternalExam key="i" kind="jonin" /></> : <JoninExterno key="e" />}
 
       <section className="panel space-y-3" style={{ background: "radial-gradient(circle at 85% 0%, #33415566, transparent 55%), #0c0a09" }}>
         <div><h2 className="font-bold">Caçadores ANBU ({anbu.length}/3)</h2><p className="text-xs text-stone-400">Você escolhe a dedo, entre os jounins. Cada caçador ganha +15% de poder e abre as missões da ANBU.</p></div>

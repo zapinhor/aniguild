@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFinder } from "./Finder";
 import { useGame } from "./Game";
+import { PremioExterno } from "./PremioExterno";
 import { Icon } from "./Icon";
 import { Line, Live, Ranking, Replay, type D, type Exam, type N } from "./InternalExam";
 import { Avatar } from "./ui";
@@ -30,6 +31,7 @@ export function JoninExterno() {
   return (
     <>
       {live && e && <Live x={e} clock={clock} clan={clan} watch={(d) => setPlay({ d, at: clock })} />}
+      {!live && <PremioExterno kind="jonin" />}
       {!live && data.next_at && <section className="panel space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Inscrições abertas</h2><span className="text-sm text-amber-200"><Icon name="clock" size={14} className="mr-1 inline" />{hm(data.next_at)}, em {until(data.next_at, clock)}</span></div>
         <p className="text-xs text-stone-400">Cada vila manda até <b>{data.max} chunins</b>. Os {data.slots} melhores no geral viram jounin, com +6 a +16 em cada atributo, conforme a pontuação. Só vilas de jogadores participam, e no máximo metade dos participantes é promovida. Com menos de 2 chunins prontos, a prova passa para a próxima data. Quem estiver em missão ou ferido na hora fica de fora.</p>

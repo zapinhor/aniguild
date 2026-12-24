@@ -64,6 +64,7 @@ function Destaque({ w, kind, alvo }: { w: EvoWho; kind: Evo["kind"]; alvo: numbe
         <div key={a} className="kv-sobe flex items-center gap-2 text-xs" style={{ animationDelay: `${0.25 + i * 0.09}s` }}><span className="w-8 text-stone-500">{ATTR_SHORT[a]}</span>
           <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-stone-800"><BarraDupla x={x / max} y={y / max} cor={ATTR_COLOR[a]} /></span>
           <span className="w-8 text-right font-semibold tabular-nums"><Sobe de={x} ate={y} /></span><b className={`w-8 tabular-nums ${y > x ? "text-emerald-300" : "text-stone-600"}`}>{y > x ? `+${y - x}` : "–"}</b></div>); })}
+        {(w.g1 ?? 0) > (w.g0 ?? w.g1 ?? 0) && <div data-genes-novos className="kv-sobe !mt-3 rounded-xl border border-amber-600 bg-amber-950/50 p-2.5 text-sm" style={{ animationDelay: "0.9s" }}><b className="text-amber-200">Bônus do exame externo</b><div className="mt-0.5 text-xs text-stone-200">Genes {w.g0}% → <b className="text-emerald-300">{w.g1}%</b>{(w.e1 ?? 0) > (w.e0 ?? 0) && <> · treino <b className="text-emerald-300">+{Math.round(w.e1! - w.e0!)}</b> em cada atributo e no HP</>}</div></div>}
         {w.t1 !== w.t0 && <p className="pt-1 text-xs text-stone-400">Ensino <span className="tabular-nums">{w.t0} → <b className="text-emerald-300">{w.t1}</b></span>: ensina melhor como sensei ou professor.</p>}</div>
       <div className="mt-4 space-y-3 rounded-xl border border-stone-800 bg-stone-900/60 p-3 text-left">
         <Treino form={w.f1} de={mudou ? 0 : w.f0} rank={w.k1} />

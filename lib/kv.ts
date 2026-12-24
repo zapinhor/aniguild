@@ -90,7 +90,7 @@ export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new
 export type Auto = { k: "m" | "e"; code?: string; region?: number; name?: string; hours?: number };
 export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number; gain?: number };
 // antes (0) e depois (1) de cada ninja: a = [atk, def, chakra, speed, intel], p = poder, t = ensino, f = treino %, k = patente
-export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; mv?: string[] | null };
+export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null };
 export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente"; title: string; at: string; auto: boolean; who: EvoWho[] };
 export type GameState = {
   evo?: Evo[];

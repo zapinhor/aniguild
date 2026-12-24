@@ -170,6 +170,10 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @media (prefers-reduced-motion: reduce) { .kv-aura { animation: none !important; opacity: 0; } .kv-sobe, .kv-carimbo { animation: none !important; } }
 
 /* cena de destaque dos golpes especiais: faixa com o rosto de quem ataca */
+/* bicho da ameaça do país: respira devagar */
+@keyframes kv-bicho { from { transform: scale(1.02) } to { transform: scale(1.08) } }
+.kv-bicho { animation: kv-bicho 9s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .kv-bicho { animation: none } }
 @keyframes kv-corte { 0% { opacity: 0; transform: translateX(-60%) skewX(-8deg) } 14% { opacity: 1; transform: none } 48% { opacity: 1; transform: translateX(1.5%) } 60%,100% { opacity: 0; transform: translateX(14%) } }
 @keyframes kv-corte-e { 0% { opacity: 0; transform: translateX(60%) skewX(8deg) } 14% { opacity: 1; transform: none } 48% { opacity: 1; transform: translateX(-1.5%) } 60%,100% { opacity: 0; transform: translateX(-14%) } }
 .kv-corte { animation: kv-corte 1.9s ease-out both; border-width: 2px 0; }
