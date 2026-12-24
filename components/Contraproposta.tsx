@@ -33,11 +33,11 @@ function Escolher({ vila, titulo, sel, onPick, serve }: { vila: string | null; t
 }
 
 /** O que quem recebe a pessoa dá em troca: ryō, alguém da vila dele e itens. */
-export function CamposTermos({ t, set, pago, vilaDoSwap, nomeOutra, pessoa, volta }: { volta?: boolean; t: Termos; set: (t: Termos) => void; pago: boolean; vilaDoSwap: string | null; nomeOutra: string; pessoa: boolean }) {
+export function CamposTermos({ t, set, pago, vilaDoSwap, nomeOutra, pessoa }: { t: Termos; set: (t: Termos) => void; pago: boolean; vilaDoSwap: string | null; nomeOutra: string; pessoa: boolean }) {
   const s = useGame().state!, [abre, setAbre] = useState(false), usados = Object.keys(t.itens), livres = Object.keys(s.defs.items).filter((k) => !usados.includes(k) && (!pago || tenho(s, k) > 0));
   const muda = (k: string, q: number) => set({ ...t, itens: { ...t.itens, [k]: q } });
   return <div className="space-y-3">
-    <label className="block text-xs text-stone-400">{pago !== !!volta ? "Ryō que você paga" : "Ryō que você recebe"}{t.swap && t.lado < 0 ? " (invertido)" : ""}<input data-c-ryo type="number" min={0} step={50} value={t.ryo || ""} placeholder="0" onChange={(e) => set({ ...t, ryo: Math.max(0, Math.min(1000000, Math.floor(+e.target.value) || 0)) })} className="input mt-1 text-sm text-stone-100" /></label>
+    <label className="block text-xs text-stone-400">{pago ? "Ryō que você paga" : "Ryō que você recebe"}{t.swap && t.lado < 0 ? " (invertido)" : ""}<input data-c-ryo type="number" min={0} step={50} value={t.ryo || ""} placeholder="0" onChange={(e) => set({ ...t, ryo: Math.max(0, Math.min(1000000, Math.floor(+e.target.value) || 0)) })} className="input mt-1 text-sm text-stone-100" /></label>
     {t.swap && t.ryo > 0 && <div className="flex flex-wrap gap-1.5">{([[pago ? 1 : -1, "Você paga"], [pago ? -1 : 1, `${nomeOutra} paga`]] as [1 | -1, string][]).map(([v, l]) => <button key={l} type="button" aria-pressed={t.lado === v} className={`chip ${t.lado === v ? "chip-on" : ""}`} onClick={() => set({ ...t, lado: v })}>{l}</button>)}</div>}
     {pessoa && <div className="space-y-1.5"><div className="text-xs text-stone-400">{pago ? "Pessoa que você manda em troca" : `Pessoa de ${nomeOutra} que você quer em troca`}</div>
       {t.swap && <div className="flex items-center gap-2 rounded-xl border border-orange-700 bg-orange-950/30 p-2"><Pessoa p={t.swap} sub={t.swap.mate ? casado(t.swap) : undefined} /><button type="button" aria-label={`Tirar ${t.swap.name}`} className="btn-ghost btn-sm shrink-0" onClick={() => set({ ...t, swap: null, lado: 1 })}>Tirar</button></div>}

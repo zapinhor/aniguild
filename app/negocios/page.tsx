@@ -7,6 +7,7 @@ import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Pessoa, Separa, casado, chance, type P } from "@/components/Morador";
+import { Montar, NegociosLivres, type Livre } from "@/components/NegocioLivre";
 import { NegocioReliquias } from "@/components/NegocioReliquias";
 import { PedidosCla, type Ask } from "@/components/PedidosCla";
 import { useRpc } from "@/components/useRpc";
@@ -16,10 +17,10 @@ import { fmt, until } from "@/lib/kv";
 type Kind = "contratar" | "trocar" | "emprestar" | "casal";
 type Pact = { id: number; kind: Kind | "par"; ask?: number | null; items?: Itens; round?: number; before?: { ryo: number; days?: number | null; items: Itens; res?: string | null; swap?: string | null } | null; ryo: number; days: number | null; status: string; expires_at: string; seller: string; buyer: string | null; by: string; seller_name: string; seller_country: string; buyer_name: string | null; buyer_country: string | null; res: P[]; swap: P[]; kids: number };
 type Away = P & { until: string; village: string; price: number };
-type Data = { relic_in?: number; asks?: Ask[]; my_asks?: Ask[]; me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
+type Data = { livres?: { open: Livre[]; done: Livre[] }; asks?: Ask[]; my_asks?: Ask[]; me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
   districts: { clan_id: number; founders: string; from: string; at: string; n: number }[] };
 type People = { id: string; name: string; country: string; list: P[] };
-type Tab = "ofertas" | "reliquias" | "cla" | "propor" | "anunciar" | "fora";
+type Tab = "ofertas" | "livre" | "reliquias" | "cla" | "propor" | "anunciar" | "fora";
 
 const KIND: Record<Kind, { l: string; d: string }> = {
   contratar: { l: "Contratar", d: "A pessoa se muda de vez. O outro Kage precisa aceitar e a própria pessoa também decide: quem está feliz e tem família perto pede mais." },
@@ -51,22 +52,30 @@ function Tela({ abre }: { abre: { aba: string | null; vila: string | null; r: st
   if (!data) return <p className="text-stone-500">Carregando…</p>;
   if (s.village.master) return <div className="space-y-3"><h1 className="h1">Negócios</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora dos negócios: com ryō infinito, ninguém conseguiria disputar os moradores com ela. Só o resgate de prisioneiros de guerra continua.</p><Fora d={data} reload={reload} /></div>;
   const ajuda = (data.asks ?? []).filter((a) => a.fit).length;
-  const n = data.incoming.length, nr = data.relic_in ?? 0, f = data.lent.length + data.borrowed.length + data.taken.length + data.held.length;
+  const livres = data.livres ?? { open: [], done: [] }, n = data.incoming.length + livres.open.filter((x) => !x.mine).length, f = data.lent.length + data.borrowed.length + data.taken.length + data.held.length;
   return (
     <div>
       <h1 className="h1">Negócios</h1>
       <p className="sub">Contrate, troque ou empreste moradores com outras vilas e negocie relíquias. Quem vende recebe o ryō na hora, com 5% de taxa. Quem propõe deixa o dinheiro guardado e recebe tudo de volta se não der certo.</p>
-      <Tabs value={tab} onChange={setTab} items={[["ofertas", `Ofertas${n ? ` (${n})` : ""}`], ["reliquias", `Relíquias${nr ? ` (${nr})` : ""}`], ["cla", `Pedidos por clã${ajuda ? ` (${ajuda})` : ""}`], ["propor", "Fazer oferta"], ["anunciar", "Anunciar"], ["fora", `Empréstimos e resgates${f ? ` (${f})` : ""}`]]} />
+      <Tabs value={tab} onChange={setTab} items={[["ofertas", `Ofertas${n ? ` (${n})` : ""}`], ["livre", "Montar negócio"], ["reliquias", "Relíquias"], ["cla", `Pedidos por clã${ajuda ? ` (${ajuda})` : ""}`], ["propor", "Fazer oferta"], ["anunciar", "Anunciar"], ["fora", `Empréstimos e resgates${f ? ` (${f})` : ""}`]]} />
       {data.torre < 2 && <p className="panel mb-3 text-sm text-amber-300">Para negociar, sua vila precisa da Torre do Kage nível 2.</p>}
-      {tab === "ofertas" && nr > 0 && <button data-tem-reliquia onClick={() => setTab("reliquias")} className="mb-3 flex w-full items-center gap-2 rounded-xl border border-fuchsia-700 bg-fuchsia-950/40 p-3 text-left text-sm text-fuchsia-100 hover:bg-fuchsia-950/70"><Icon name="reliquia" size={18} /><b className="flex-1">{nr === 1 ? "Uma proposta por relíquia espera" : `${nr} propostas por relíquia esperam`} a sua resposta</b><span className="text-xs">ver</span></button>}
-      {tab === "ofertas" && <Ofertas d={data} reload={reload} />}
-      {tab === "reliquias" && <NegocioReliquias key={abre.k} foco={abre.r} onMuda={reload} />}
+      {tab === "ofertas" && <><NegociosLivres open={livres.open} done={livres.done} torre={data.torre} reload={reload} /><Ofertas d={data} reload={reload} /></>}
+      {tab === "livre" && <Livremente d={data} alvo={alvo} setAlvo={setAlvo} done={() => { reload(); setTab("ofertas"); }} />}
+      {tab === "reliquias" && <NegocioReliquias key={abre.k} foco={abre.r} abertos={livres.open} feito={() => { reload(); setTab("ofertas"); }} />}
       {tab === "cla" && <PedidosCla asks={data.asks ?? []} mine={data.my_asks ?? []} ryo={data.ryo} room={data.room} torre={data.torre} presos={data.mine.filter((p) => p.seller === data.me).flatMap((p) => p.res.map((r) => r.id))} reload={reload} ofertas={() => setTab("ofertas")} />}
       {tab === "propor" && <Propor key="p" d={data} alvo={alvo} setAlvo={setAlvo} done={() => { reload(); setTab("ofertas"); }} />}
       {tab === "anunciar" && <Propor key="a" d={data} own alvo={s.village.id} setAlvo={() => {}} done={() => { reload(); setTab("ofertas"); }} />}
       {tab === "fora" && <Fora d={data} reload={reload} />}
     </div>
   );
+}
+
+// qualquer coisa por qualquer coisa: uma relíquia por um casal, um ninja por itens e ryō…
+function Livremente({ d, alvo, setAlvo, done }: { d: Data; alvo: string; setAlvo: (x: string) => void; done: () => void }) {
+  const v = d.villages.find((x) => x.id === alvo && !x.embargo);
+  return <div className="space-y-3"><p className="text-sm text-stone-400">Escolha a vila e monte os dois lados como quiser: relíquias, moradores, casais, itens e ryō. Por exemplo, uma relíquia deles por um casal de puro sangue seu.</p>
+    <select data-livre-vila aria-label="Vila" value={v ? alvo : ""} onChange={(e) => setAlvo(e.target.value)} className="input text-sm"><option value="">Escolha a vila…</option>{d.villages.map((x) => <option key={x.id} value={x.id} disabled={!!x.embargo}>{x.name}{x.embargo ? ` (embargo da aliança [${x.embargo.tag}])` : ""}</option>)}</select>
+    {v && (d.torre < 2 ? null : <Montar key={v.id} outra={v} done={done} />)}</div>;
 }
 
 function Ofertas({ d, reload }: { d: Data; reload: () => void }) {

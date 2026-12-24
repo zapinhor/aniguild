@@ -20,8 +20,8 @@ type Velho = { season: { id: number; ends_at: string } | null; alliances: { id: 
 const pl = (n: number, um: string, varios: string) => `${fmt(n)} ${n === 1 ? um : varios}`;
 const soma = (o: Record<string, number>, l: string[]) => l.reduce((a, k) => a + (o[k] ?? 0), 0);
 const NIVEIS = ["D", "C", "B", "A", "S"];
-const TIPOS: Record<string, [string, string]> = { venda: ["venda", "vendas"], compra: ["compra", "compras"], contratar: ["contratação", "contratações"], trocar: ["troca", "trocas"], emprestar: ["empréstimo", "empréstimos"], casal: ["casal", "casais"], par: ["casal por clã", "casais por clã"], arremate: ["lote arrematado", "lotes arrematados"], lote: ["lote vendido", "lotes vendidos"] };
-const DEALS: Record<string, string[]> = { "": Object.keys(TIPOS), mercado: ["venda", "compra"], negocios: ["contratar", "trocar", "emprestar", "casal", "par"], leiloes: ["arremate", "lote"] };
+const TIPOS: Record<string, [string, string]> = { venda: ["venda", "vendas"], compra: ["compra", "compras"], contratar: ["contratação", "contratações"], trocar: ["troca", "trocas"], emprestar: ["empréstimo", "empréstimos"], casal: ["casal", "casais"], par: ["casal por clã", "casais por clã"], livre: ["negócio livre", "negócios livres"], arremate: ["lote arrematado", "lotes arrematados"], lote: ["lote vendido", "lotes vendidos"] };
+const DEALS: Record<string, string[]> = { "": Object.keys(TIPOS), mercado: ["venda", "compra"], negocios: ["contratar", "trocar", "emprestar", "casal", "par", "livre"], leiloes: ["arremate", "lote"] };
 
 type R = { id: string; nome: string; icon: string; de: string; un: [string, string]; val: (v: V, f: string) => number; sub?: (v: V, f: string) => string; filtros?: [string, string][] };
 const GRUPOS: { nome: string; l: R[] }[] = [
