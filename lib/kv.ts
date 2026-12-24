@@ -57,7 +57,7 @@ export type LogEntry = { id: number; at: string; kind: string; text: string };
 export type JobDef = { res: "food" | "wood" | "stone" | "regional" | "armas" | null; base: number; attr: Attr; need?: string };
 export type BuildDef = { wood: number; stone: number; ryo: number; hours: number; max: number; base?: number; torre: number; items?: Record<string, number> };
 export type MissionDef = { cool?: number; rank: "D" | "C" | "B" | "A" | "S"; name: string; minutes: number; ryo: number; xp: number; diff: number; risk: number; torre: number; food?: number; wood?: number; stone?: number; min_rank: number; prestige: number; chunin?: number; jonin?: number; anbu?: number; items?: Record<string, number> };
-// como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
+// como o banco (0011d): preparo + professor na formatura; treino diário pelo líder da equipe
 export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number; helpw?: number };
 export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
 export const gradeGain = (prep: number, sc: School, mult = 1) => Math.round((2 + Math.floor(prep * 0.13)) * (1 + sc.q / 100) * sc.power * mult);

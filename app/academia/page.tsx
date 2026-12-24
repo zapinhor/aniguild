@@ -59,7 +59,7 @@ export default function Academia() {
   return (
     <div>
       <h1 className="h1">Academia e equipes</h1>
-      <p className="sub">Todo ninja novo começa como estudante. Você olha os atributos e decide quem se forma genin; depois junta os genins em equipes de 3, cada uma liderada por um jounin.</p>
+      <p className="sub">Todo ninja novo começa como estudante. Você olha os atributos e decide quem se forma genin; depois junta os genins em equipes de 3, cada uma liderada por um jounin. <b>Os atributos não têm limite:</b> cada patente soma o ganho inteiro.</p>
 
       {picks > 0 && (
         <div data-tut="jounins" className="panel mb-4 flex flex-wrap items-center gap-3 border-amber-700 bg-amber-950/20">

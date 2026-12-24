@@ -123,7 +123,7 @@ O menu mora em `lib/nav.ts`. Os selos (números e "AO VIVO") saem da função `s
 ## 7. Clãs, linhagens e genes
 
 - **Clãs:** os do anime, com países próprios, raridade (comum, incomum, raro, lendário, divino) e kekkei genkai, mais os criados pelos jogadores.
-- **Pureza** (0 a 100): quem chega de fora começa em 35 ou 50. Casar dentro do clã soma 20 por geração. Faixas: 60 nobre, 80 pura, 95 primordial. A pureza aumenta o teto dos atributos (100, 110, 125, 150), o poder do sangue e os golpes de linhagem.
+- **Pureza** (0 a 100): quem chega de fora começa em 35 ou 50. Casar dentro do clã soma 20 por geração. Faixas: 60 nobre, 80 pura, 95 primordial. A pureza aumenta o máximo de cada atributo ao nascer (100, 110, 125, 150), o poder do sangue e os golpes de linhagem.
 - **Mutação:** pais de clãs diferentes têm 10% de chance de gerar um **clã novo**, com 18 essências, uma receita por par e 4 variantes. Quem funda dá nome, logo e imagem. Clã criado só cresce por nascimento ou acordo; nunca aparece em sorteio de outra vila.
 - **Genes (IV):** 7 valores de 0 a 31 (HP e os 6 atributos), somando +1 no atributo a cada 3 pontos. Filhos herdam 3 genes do melhor dos pais, até 6 nas linhagens puras; parentes próximos perdem genes. O clã e a pureza somam nos genes sem se acumular por geração.
 - **Treino (EV):** pontos ganhos em academia, treino e missões. Clã raro e linhagem pura rendem mais (até +20% cada).
@@ -134,7 +134,7 @@ Patentes: estudante (−1), genin (0), chunin (1), jounin (2), jounin de elite (
 
 - **Academia:** estudante se prepara até 100% em cerca de 1 dia, mais rápido com prédio, diretor, até 3 professores e assistentes. A formatura pode ser automática.
 - **Equipes:** líder jounin ou mais e 3 membros, com no máximo 1 outro jounin. Equipe completa ganha 15% de poder. Existe montagem automática, nome próprio e relatório de evolução.
-- **Treino da patente** (0 a 100%): genin 1 dia, chunin 2, jounin 3, elite 12, sannin 16. Líder bom acelera. Cada patente sobe o teto dos atributos em 10.
+- **Treino da patente** (0 a 100%): genin 1 dia, chunin 2, jounin 3, elite 12, sannin 16. Líder bom acelera. Não há limite de atributo: cada patente soma o ganho inteiro (0096).
 - **Subida:** genin → chunin e chunin → jounin por exame; jounin → elite com 5.000 XP e treino em 100%; elite → sannin com 12.000 XP e treino em 100%.
 - **ANBU:** até 3 por vila, escolhidos pelo Kage entre jounins ou patentes acima (+15% de poder).
 - **Treino sábio:** Monte Myoboku (sapos), Caverna Ryuchi (cobras) e Floresta Shikkotsu (lesmas). 3 dias fora, uma tentativa por lugar. Chance de base 10% perfeito e 15% imperfeito, que cresce com a história da pessoa.
@@ -396,3 +396,12 @@ Publicado em 24/12/2026.
 - Vale em todo retrato que não faz parte de um botão. Onde tocar no retrato já escolhe alguém ou abre a ficha, continua assim; na ficha, a foto abre grande. No cartão de Moradores, o retrato abre a foto (com o botão "Abrir a ficha") e o resto do cartão abre a ficha.
 - Foto enviada pelo jogador: além da pequena das listas (256 px), guarda uma de até 640 px e 90 mil caracteres (`kv_resident_art.big`), baixada só por quem abre e guardada no aparelho. Sem a grande, mostra a pequena. Se a tabela passar de 120 MB, só a pequena é guardada.
 - Foto do anime aparece inteira, sem o corte do círculo (a API só oferece perto de 230×350). Kage e desenhos crescem sem perder qualidade.
+
+## 29. Ninjas sem limite de atributo (migração 0096)
+Pronto no branch, aguardando o OK para publicar.
+- **Antes:** cada atributo parava em 100 a 150 (pela pureza), mais 10 por patente, e o que passava se perdia. Quem nascia acima disso não ganhava nada na formatura nem no treino de genin.
+- **Agora:** formatura (`kv_graduate_in`), treino da patente (`kv_form_add`), provas (`kv_score_gain`), bônus dos exames externos (`kv_exam_boost`) e nomeação (`kv_pick_jonin`) somam o ganho inteiro. Vale para todas as vilas.
+- **Não vira infinito:** cada ganho acontece uma vez por patente, e o treino da patente para em 100%. O crescimento termina no sannin com 100%.
+- **Não mudou:** o máximo de cada atributo ao nascer (`kv_birth`) e o limite do treino solo do Kage (100 + 4 por nível). Sem o de nascença, cada geração nasceria mais forte sem parar: na simulação, passa de 1.000 por atributo na 3ª geração com sangue lendário.
+- O ganho perdido no teto antes da mudança não volta. `kv_rank_cap` ficou sem uso.
+- **Simulação** (criança de 696 de poder, escola com qualidade 120): sannin com 1.337 antes e 2.522 agora. Nas lutas, 1,5 vez o poder do rival vence 84%, e o dobro vence 97%.

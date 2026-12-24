@@ -77,7 +77,7 @@ export default function Casamentos() {
               <div className={p.tone > 0 ? "text-emerald-300" : p.tone < -1 ? "text-red-400" : p.tone < 0 ? "text-amber-300" : "text-stone-300"}>{p.effect}</div>
               {p.kk && <div className="text-amber-200/80">✦ {p.kk}</div>}
               <GenesFilhos a={a} b={b} consang={p.inb} />
-              {p.same && <div style={{ color: STAGES[stageOf(p.pure)].color }}>Filhos com {p.pure}% de pureza ({STAGES[stageOf(p.pure)].label.toLowerCase()}), atributos até {STAGES[stageOf(p.pure)].cap}</div>}
+              {p.same && <div style={{ color: STAGES[stageOf(p.pure)].color }}>Filhos com {p.pure}% de pureza ({STAGES[stageOf(p.pure)].label.toLowerCase()}), nascem com até {STAGES[stageOf(p.pure)].cap} por atributo</div>}
               {p.cross && <div className="text-fuchsia-300">{MUTATION * 100}% de chance de mutação por filho (clã novo)</div>}
               {p.related && p.inb < 2 && <div className="text-orange-300">São parentes distantes</div>}
               {p.inb >= 2 && <div className="text-orange-300">Consanguinidade nível {p.inb}: risco de filhos doentes</div>}

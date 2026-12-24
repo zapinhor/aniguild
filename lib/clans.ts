@@ -4,6 +4,7 @@ import type { Clan, Resident } from "./kv";
 export type Gene = { id: number; e1: string; e2: string; gift: string; awakens?: string[]; moves: string[]; founder?: string; village?: string; at?: string };
 export type Codex = { essences: { id: string; name: string }[]; recipes: number; clans: Gene[] };
 
+// cap: o máximo de cada atributo ao nascer. Depois disso o ninja cresce sem limite (kv_0096)
 export const STAGES = [
   { min: 0, label: "Comum", color: "#a8a29e", cap: 100, power: 10 },
   { min: 60, label: "Nobre", color: "#38bdf8", cap: 110, power: 18 },
