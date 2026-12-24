@@ -1,0 +1,333 @@
+# KageVillage: contexto completo do jogo
+
+Retrato do jogo em 24/12/2026, com o banco na migração **0091**. Feito lendo o repositório inteiro (94 migrações, 35 telas, 585 funções do banco) e as configurações do banco no ar.
+
+Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
+
+**Sumário**
+
+1. [O jogo em um minuto](#1-o-jogo-em-um-minuto)
+2. [Endereços e tecnologia](#2-endereços-e-tecnologia)
+3. [Mapa do repositório](#3-mapa-do-repositório)
+4. [Menu e telas](#4-menu-e-telas)
+5. [Tempo e relógios do servidor](#5-tempo-e-relógios-do-servidor)
+6. [Moradores](#6-moradores)
+7. [Clãs, linhagens e genes](#7-clãs-linhagens-e-genes)
+8. [Ninjas: academia, treino e patentes](#8-ninjas-academia-treino-e-patentes)
+9. [Exames](#9-exames)
+10. [Lutas](#10-lutas)
+11. [Missões, expedições e patrulha](#11-missões-expedições-e-patrulha)
+12. [Kage do jogador](#12-kage-do-jogador)
+13. [Vila: felicidade, construções e hospital](#13-vila-felicidade-construções-e-hospital)
+14. [Economia](#14-economia)
+15. [Negócios entre vilas](#15-negócios-entre-vilas)
+16. [País: obra, ameaça e reserva natural](#16-país-obra-ameaça-e-reserva-natural)
+17. [Guerra e diplomacia](#17-guerra-e-diplomacia)
+18. [Personagens do anime, lendários e bestas](#18-personagens-do-anime-lendários-e-bestas)
+19. [Relíquias](#19-relíquias)
+20. [Avisos, notícias e rankings](#20-avisos-notícias-e-rankings)
+21. [Vila mestre](#21-vila-mestre)
+22. [Banco de dados](#22-banco-de-dados)
+23. [Como desenvolver, testar e publicar](#23-como-desenvolver-testar-e-publicar)
+24. [Combinados com o dono do jogo](#24-combinados-com-o-dono-do-jogo)
+25. [Histórico](#25-histórico)
+26. [Próxima atualização: jinchuuriki](#26-próxima-atualização-jinchuuriki)
+
+---
+
+## 1. O jogo em um minuto
+
+KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mundo de Naruto. O jogador **é o Kage** de uma vila que continua viva com o jogo fechado: moradores nascem, crescem, trabalham, casam, viram ninjas, lutam, envelhecem e morrem. As vilas de jogadores convivem no mesmo mundo: negociam, fazem alianças, guerreiam e disputam exames ao vivo.
+
+- **Como se perde:** aprovação do povo abaixo de 15% por 3 dias dá golpe de Estado. A vila cai e o jogador recomeça levando 1 sobrevivente.
+- **Como se cresce:** gente boa (clã, genes, treino), construções, Torre do Kage (níveis 1 a 6 liberam as áreas), comércio e exames.
+- **Dinheiro:** ryō. Pergaminhos de convocação são a segunda moeda. Não há nada pago com dinheiro real.
+
+## 2. Endereços e tecnologia
+
+| Item | Valor |
+|---|---|
+| Site | https://zapinhor.github.io/aniguild |
+| Repositório | `zapinhor/aniguild` (público) |
+| Site no ar | `main`, publicado pelo GitHub Actions (`.github/workflows/pages.yml`) a cada envio |
+| Desenvolvimento | branch `claude/great-darwin-jznoz8` |
+| Tela | Next.js 15 em exportação estática (`output: "export"`, `basePath` /aniguild), React 19, Tailwind 4 |
+| Banco e login | Supabase (Postgres, Auth, Realtime), plano gratuito |
+| Avisos no celular | função de borda `kv-push` (Web Push), chamada pelo banco só quando há fila |
+
+**Regra de ouro da arquitetura:** o navegador não decide nada. Tudo o que vale (sorteio, custo, luta, prêmio) acontece em funções `kv_*` do Postgres (`security definer`). A tela só lê o estado e refaz contas para mostrar previsões.
+
+- `kv_state(p_have)` devolve a vila. Na leitura leve o servidor manda **só os moradores que mudaram** desde a última leitura, usando o `xmin` da linha. Por isso, o que muda na ficha de um morador precisa gravar a linha dele.
+- `kv_process(vila)` faz o tempo passar em uma vila: produção, impostos, missões que voltaram, nascimentos, mortes, felicidade.
+- Lutas e exames são **decididos inteiros quando começam** e transmitidos aos poucos, com hora marcada para cada golpe.
+
+## 3. Mapa do repositório
+
+| Pasta | O que tem |
+|---|---|
+| `app/` | 35 telas, uma pasta por rota |
+| `components/` | peças das telas: `Game.tsx` (estado e ações), `Shell.tsx` (moldura, menu, topo), `Ficha.tsx` (ficha do morador), `Sino.tsx`, `Beast.tsx`, `ExamLive.tsx`, `Fight.tsx`, `World.tsx` e outras |
+| `components/luta/`, `lib/luta/` | motor de desenho das lutas em canvas |
+| `lib/` | tipos e textos (`kv.ts`), menu (`nav.ts`), avisos e sons (`avisos.ts`, `sfx.ts`), leitura leve (`estado.ts`), humor ao vivo (`mood.ts`), produção (`production.ts`), genes (`genes.ts`) |
+| `public/arte/` | vila, Kage (185 peças), lutas, bichos das ameaças; `public/clas/` tem os símbolos dos clãs |
+| `supabase/migrations/` | `kv_NNNN_nome.sql`, em ordem; o cabeçalho de cada uma explica a mudança |
+| `supabase/functions/kv-push/` | envio de avisos ao celular |
+| `supabase/legacy-aniguild/` | banco do jogo antigo (AniGuild), só histórico |
+| `scripts/`, `data/` | importação dos personagens (AniList) e geração da arte do Kage |
+
+## 4. Menu e telas
+
+| Área | Telas |
+|---|---|
+| Vila | Vila · Recursos · Relíquias |
+| Moradores | Moradores · Casamentos · Clãs e linhagens · Hospital |
+| Construções | Construções |
+| Missões | Missões · Expedições (Torre 3) · Ao vivo |
+| Academia | Academia e equipes · Exame Chunin · Exame interno · Prova Jounin e ANBU · Treino sábio |
+| Convocar | Convocar |
+| Meu Kage | Meu Kage · Perfil e avisos |
+| Mapa | Mapa · Meu país · Reserva natural (Torre 2) |
+| Comércio (Torre 2) | Mercado · Negócios · Leilões |
+| Guerra | Guerra (Torre 4) · Diplomacia (Torre 3) · Bestas com cauda |
+| Lendários | Lendários (Torre 5) |
+| Notícias, Ranking, Convites e códigos | uma tela cada (convites e códigos são duas) |
+
+O menu mora em `lib/nav.ts`. Os selos (números e "AO VIVO") saem da função `selos()` do mesmo arquivo. O topo da tela traz recursos com produção por hora, sino, chat e volume. Há tutorial guiado e o resumo "enquanto você esteve fora".
+
+## 5. Tempo e relógios do servidor
+
+- **Idade:** até os 12 anos passam 4 anos por dia real; dos 12 aos 25, 2 por dia; depois, 1 por dia (`kv_age`). Personagens do anime têm idade fixa e não morrem de velhice. Vida: 60 a 90 anos.
+- **Gravidez:** 6 horas. Fertilidade dos 18 aos 40 anos, até 4 filhos por mulher.
+- **Vila nova:** produção até 2× na primeira semana, 7 dias de proteção (acaba se a vila atacar) e viajantes a cada 30 minutos, com o intervalo dobrando a cada dia até 3 horas.
+
+| Relógio (pg_cron) | Quando | O que faz |
+|---|---|---|
+| `kv_tick` | 10 min | `kv_world_tick`: todas as vilas, mercado, rotas, eventos, limpeza |
+| `kv-minuto` | 1 min | `kv_minute`: obra do país, leilões, apostas, negócios, ameaça, prova jounin externa, saídas automáticas, reserva, avisos no celular |
+| `kv_exame` | 1 min | Exame Chunin |
+| `kv_besta` | 1 min | eventos das bestas com cauda |
+| `kv_lendarios` | 1 min | eventos de lendários |
+
+## 6. Moradores
+
+- **Atributos:** ataque, resistência, chakra, inteligência, velocidade e carisma.
+- **Traços** (até 2): Prodígio, Preguiçoso, Leal, Ambicioso, Frágil, Abençoado, Doente (consanguinidade) e Sangue de lendário.
+- **Poder** (`kv_power`) = (2×ataque + resistência + chakra + velocidade) × (1 + 10% por patente) × sangue × Prodígio 1,05 × vocação ninja 1,1 × ANBU 1,15 × sábio 1,15 ou 1,35 × técnica do Kage × relíquias.
+- **HP** (`kv_hp`) = 50 + 2×gene de HP + 1,2×resistência + 2×treino + 25 por patente + 15 por nível do personagem.
+- **Profissões civis** (a partir dos 16): agricultor, pescador, lenhador, mineiro, coletor (recurso do país), ferreiro, construtor, comerciante, policial, guarda de escolta, médico e professor. Cada uma usa um atributo e sobe de nível com horas de trabalho, até o 10 (+8% por nível).
+- **Virar ninja:** só até os 30 anos. Quem sai da função depois dos 30 não volta.
+- **Chegada:** viajantes na entrada, convocação, nascimento, negócios, lendários, refugiados de expedição. O limite é 12 moradores por casa.
+- **Casamento:** homem e mulher de 16 anos ou mais, sem parentesco próximo, inclusive entre vilas. O Kage pode separar casais.
+- **Humor:** cada pessoa tem felicidade, emoção e pensamentos próprios (`lib/mood.ts`, `lib/frases.ts`).
+
+## 7. Clãs, linhagens e genes
+
+- **Clãs:** os do anime, com países próprios, raridade (comum, incomum, raro, lendário, divino) e kekkei genkai, mais os criados pelos jogadores.
+- **Pureza** (0 a 100): quem chega de fora começa em 35 ou 50. Casar dentro do clã soma 20 por geração. Faixas: 60 nobre, 80 pura, 95 primordial. A pureza aumenta o teto dos atributos (100, 110, 125, 150), o poder do sangue e os golpes de linhagem.
+- **Mutação:** pais de clãs diferentes têm 10% de chance de gerar um **clã novo**, com 18 essências, uma receita por par e 4 variantes. Quem funda dá nome, logo e imagem. Clã criado só cresce por nascimento ou acordo; nunca aparece em sorteio de outra vila.
+- **Genes (IV):** 7 valores de 0 a 31 (HP e os 6 atributos), somando +1 no atributo a cada 3 pontos. Filhos herdam 3 genes do melhor dos pais, até 6 nas linhagens puras; parentes próximos perdem genes. O clã e a pureza somam nos genes sem se acumular por geração.
+- **Treino (EV):** pontos ganhos em academia, treino e missões. Clã raro e linhagem pura rendem mais (até +20% cada).
+
+## 8. Ninjas: academia, treino e patentes
+
+Patentes: estudante (−1), genin (0), chunin (1), jounin (2), jounin de elite (3), sannin (4). ANBU e sábio são condições extras.
+
+- **Academia:** estudante se prepara até 100% em cerca de 1 dia, mais rápido com prédio, diretor, até 3 professores e assistentes. A formatura pode ser automática.
+- **Equipes:** líder jounin ou mais e 3 membros, com no máximo 1 outro jounin. Equipe completa ganha 15% de poder. Existe montagem automática, nome próprio e relatório de evolução.
+- **Treino da patente** (0 a 100%): genin 1 dia, chunin 2, jounin 3, elite 12, sannin 16. Líder bom acelera. Cada patente sobe o teto dos atributos em 10.
+- **Subida:** genin → chunin e chunin → jounin por exame; jounin → elite com 5.000 XP e treino em 100%; elite → sannin com 12.000 XP e treino em 100%.
+- **ANBU:** até 3 por vila, escolhidos pelo Kage entre jounins ou patentes acima (+15% de poder).
+- **Treino sábio:** Monte Myoboku (sapos), Caverna Ryuchi (cobras) e Floresta Shikkotsu (lesmas). 3 dias fora, uma tentativa por lugar. Chance de base 10% perfeito e 15% imperfeito, que cresce com a história da pessoa.
+- **Golpes:** tabela de rank E a S aprendida com patente e treino, golpes de clã e elemento, e jutsus próprios dos personagens do anime (Dattebayo API).
+
+## 9. Exames
+
+| Exame | Quando | Quem | Vagas |
+|---|---|---|---|
+| Chunin geral | a cada 2 dias, 22h de Brasília | equipes de 3 genins | até 15 (e no máximo metade) |
+| Chunin interno | 1 por dia, quando o Kage quiser | 2 a 24 genins da vila | 5 |
+| Prova Jounin interna | a cada 2 dias | 2 a 24 chunins da vila | 5 |
+| Prova Jounin externa | a cada 3 dias, 20h de Brasília | até 5 chunins por vila | 10 |
+
+- O geral tem prova escrita, Floresta da Morte, preliminares e final, ao vivo, por cerca de 1h24. Só entram vilas de jogadores; com menos de 2 equipes prontas ele passa para a próxima data.
+- Quem se gradua nos **externos** ganha genes e treino na hora: base 3 no Chunin e 4 no Jounin, com +2 para o 1º e +1 para o 2º e o 3º.
+- Há apostas em ryō do jogo no Exame Chunin (mínimo 100, limite de 500 por nível da Torre).
+
+## 10. Lutas
+
+`kv_fight` calcula golpe a golpe. Golpes físicos gastam stamina e usam força; jutsus gastam chakra e usam poder. A velocidade define quem abre, a frequência e a esquiva; a inteligência, os críticos. Efeitos: queima, prende, perfura, escudo, cura e modos sábios.
+
+- O poder dá vantagem sem garantir: 1,5× o poder vence cerca de 67% e nunca mais de 90%.
+- Fora da arena (missão, guerra) vale a comparação de poder, e quem tem mais HP morre e se fere menos (`kv_frail`).
+- O desenho das lutas fica em `components/luta/` e `lib/luta/`; o servidor já manda o resultado.
+
+## 11. Missões, expedições e patrulha
+
+- **Missões** de rank D a S com equipe ou grupo livre. Chance = poder ÷ dificuldade × 0,75, com biblioteca, relíquias e técnica do Kage, entre 5% e 85% (90% com o bônus da obra). Ninguém morre em D e C. A e S têm intervalo (2 e 7 dias).
+- **Expedições** (Torre 3): lugares do mapa com perigos, tesouros e um ponto forte fixo; trazem recursos, relíquias, refugiados e pistas.
+- **Emboscadas:** até 3 ninjas interceptam missões de outras vilas no mapa ao vivo.
+- **Automáticas:** cada equipe pode repetir uma missão ou expedição sozinha, com o jogo fechado. "Enviar todas" escolhe a melhor missão para cada equipe.
+- **Patrulha:** ninjas parados rendem ryō e XP por hora e ajudam na defesa.
+
+| Rank | Missões | Duração | Ryō | Torre |
+|---|---|---|---|---|
+| D | 9 | 5 min a 3 h | 120 a 680 | 1 |
+| C | 9 | 2 h a 24 h | 750 a 4.600 | 2 e 3 |
+| B | 6 | 5 h a 12 h | 1.800 a 4.800 | 3 e 4 |
+| A | 5 | 10 h a 24 h | 4.500 a 8.750 | 4 e 5 |
+| S | 3 | 24 h a 48 h | 19.000 a 23.000 | 6 |
+
+## 12. Kage do jogador
+
+- O Kage é o personagem do jogador e não pode ser trocado; só há sucessão se ele morrer.
+- **Treinos:** leve, puxado ou extremo, e o treino AFK, que leva um atributo até o limite em até 28 horas.
+- **Batalhas solo:** 10 lugares, de 120 a 1.800 de poder. O Kage não morre nelas.
+- **Níveis** de 1 a 30 e 5 técnicas (poder, vigor, disciplina, fortuna, liderança).
+- **Clã:** sorteio de 3 clãs do anime para escolher 1. **Aparência** montada em peças, com qualquer cor.
+
+## 13. Vila: felicidade, construções e hospital
+
+- **Felicidade** parte de 45 e soma comida, moradia, segurança (1 policial para 50 moradores), impostos, templo, casa de chá, lendário, relíquias e humor. A aprovação é a média, com líder de clã valendo 3.
+- **Pedidos do povo:** um a cada 4 horas, até 3 abertos. Recusar ou ignorar custa felicidade.
+- **Festival:** 1 por dia, +12 de humor.
+
+| Construção | Torre | Efeito |
+|---|---|---|
+| Casas | 1 | 12 moradores cada, fila de até 20 |
+| Fazenda, celeiro, serraria, pedreira | 1 | +20% ou +15% de produção por nível |
+| Templo · Casa de chá | 1 · 2 | felicidade |
+| Academia · Dojo | 2 · 4 | preparo e nascimentos · XP em missões |
+| Mercado · Ferraria | 2 | comércio · armas (até +30% de poder) |
+| Campo de treino · Fonte termal | 2 · 3 | descanso e cura |
+| Hospital · Delegacia | 3 | cura e médicos · policiais e escolta |
+| Banco · Biblioteca · Torre de vigia | 3 | ryō e cofre · missões · expedições |
+| Muralha | 4 | +15% de defesa por nível |
+| Torre do Kage (1 a 6) | — | libera áreas e aumenta o cofre |
+
+Níveis acima do antigo máximo valem só uma parte (`kv_soft`). Pergaminhos terminam obras, missões e curas na hora: 1 para cada 6 horas que faltam.
+
+- **Hospital:** médicos civis e ninjas médicos aceleram a cura.
+- **Leitos:** uma vila cede leitos, por um preço, a ninjas de outras vilas em viagem pelo país dela. O leito pode salvar da morte.
+
+## 14. Economia
+
+- **Recursos:** ryō, comida, madeira, pedra; regionais (ferro, ervas, pólvora, sal, metal condutor, seda, papel de selo); armas; raros (cristal de chakra, metal de meteoro, pergaminho proibido).
+- **Países:** Fogo, Vento, Água, Terra e Raio, cada um com recurso, vantagem e fraqueza.
+- **Impostos** por adulto, de 0 a 60%. **Salários** a partir de 40 moradores: genin 30, chunin 80, jounin 240, elite ou mais 500 por dia; o salário nunca leva a vila abaixo de 3.000 ryō.
+- **Cofre:** 15.000 por nível da Torre e 20.000 por nível do Banco. A sobra compra madeira e pedra.
+- **Mercado:** livro de ofertas entre jogadores e vilas NPC, "comprar até X", regras de preço por vila, relação e país. Taxa de 5% (2% com comerciante).
+- **Comércio automático por hora:** a cada hora cheia, a vitrine recebe a % escolhida do estoque e a verba recebe a % do ryō total. O que sobra na vitrine conta no total e não acumula.
+- **Rotas** diárias entre vilas e **extrato** do ryō com o motivo de cada movimento (7 dias).
+
+## 15. Negócios entre vilas
+
+- **Contratar, trocar, emprestar** ninja e **casal de puro sangue** (funda bairro do clã na vila compradora).
+- **Pedido por clã:** a vila diz qual clã procura, quantos e quanto paga.
+- **Negócio livre:** cada lado monta ryō, itens, relíquias, moradores e casais. Há contraproposta.
+- Tudo fica guardado até fechar e volta se não der certo. Taxa de 5% sobre o ryō.
+- Não entram em negócio: Kage, lendário, menor de 16, emprestado, preso ou ocupado.
+- **Leilões:** relíquia ou item raro (10h às 18h e 18h às 21h45), pergaminhos (14h às 20h) e, aos sábados, o direito de caçar uma besta (12h às 21h). Jogadores também vendem itens, relíquias e personagens.
+
+## 16. País: obra, ameaça e reserva natural
+
+- **Obra do país:** as vilas ativas do país juntam ryō. Quem doa o mínimo ganha 3 dias de +25% de ryō e produção, +50% do recurso típico e missões até 90%.
+- **Ameaça do país:** um bicho do anime por vez (3 por país, em rodízio), 3 dias, até 3 grupos de 12 ninjas por vila, 2 horas por ataque.
+- **Reserva natural:** a vila aluga lotes a outras, que montam estação (nível 1 a 3), mandam trabalhadores e levam a carga pela estrada, com escolta contra bandidos.
+
+## 17. Guerra e diplomacia
+
+- **Ataques** (Torre 4, vilas com diferença máxima de 1 nível): saque leva 20% dos recursos; sequestro leva 1 morador, com resgate por até 7 dias. **Conquista** de regiões exige Torre 6 e aliança.
+- **Defesa** = ninjas escalados (completados sozinhos até 6), patrulha, policiais, muralha, besta, relíquias e 25% da defesa dos aliados.
+- Depois de sofrer um ataque a vila fica 12 horas protegida.
+- **Diplomacia:** amizade, pacto de não agressão, alianças de até 8 vilas (Torre 5; criar custa 1.000 ryō; têm cofre, chat e embargos), inimigos e **chat** direto entre Kages, com bloqueio.
+
+## 18. Personagens do anime, lendários e bestas
+
+- **Personagens** (AniList): cada um é **único no mundo**, tem país, clã, especialidade e atributos fixos. Níveis: comum, elite, nível Kage e deus shinobi. Voltam ao mundo ao morrer ou quando a vila cai (7 dias).
+- **Convocação** (1 pergaminho): deus 0,02%, Kage 0,3%, elite 2%, anime 8%, prodígio raro 8%, o resto ninja habilidoso. Viajantes: 0,01%, 0,09%, 0,5% e 4,4%.
+- **Lendários** (Torre 5): 4 eventos por dia (8h, 12h, 16h e 20h de Brasília), de 12 horas cada: captura, escolta, resgate e aliança. Dão um bônus permanente à vila enquanto vivem lá.
+- **Bestas com cauda:** as nove, uma por vila. Chegam por evento ao vivo (2 ninjas por vila; todos enfraquecem a besta e as 4 melhores duplas disputam o selo) ou pelo direito de caça comprado em leilão. Dão +15% e +2% por cauda em ataque e defesa; soltas por 2 horas, +50% e +5% por cauda, com 3 dias de descanso.
+
+## 19. Relíquias
+
+Itens de expedição em 3 níveis (rara, épica, lendária). Armas, amuletos e pergaminhos de jutsu vão para um ninja; relíquias de vila ficam expostas (1 a 4 lugares, conforme a Torre). As lendárias são únicas no mundo. Três raras viram uma épica. Achar uma épica ou lendária avisa todas as vilas, que podem fazer oferta.
+
+## 20. Avisos, notícias e rankings
+
+- **Registro** (`kv_log`): tudo o que acontece na vila. Alimenta o **sino**, os sons e o **aviso no celular** (guerra, missões, exames, país e negócios).
+- **Sino em tempo real:** o banco manda um sinal vazio quando outra pessoa ou o relógio gera um aviso; a tela só adianta a leitura normal, com intervalo mínimo e teto para nunca virar ciclo.
+- **Notícias** (`kv_feed`): o que acontece entre as vilas, 30 dias.
+- **Rankings:** vilas, exames, ninjas de sangue puro (só genéricos) e clãs descobertos por mutação, com ficha. Conta refeita no máximo a cada 5 minutos.
+- **Metas do dia:** 3 por dia, com sequência. **Temporadas** de 90 dias.
+
+## 21. Vila mestre
+
+Conta do dono do jogo: recursos infinitos, todos os personagens como cópias, treinos na hora. Fica **fora** dos rankings, da reserva, dos negócios, das apostas e da ameaça, e não pode ser saqueada.
+
+## 22. Banco de dados
+
+- 87 tabelas `kv_*`, com leitura restrita (RLS) e escrita só pelas funções. Balanceamento em `kv_config` e nas funções `kv_jobs`, `kv_build_defs`, `kv_mission_defs`, `kv_item_defs`, `kv_region_defs`, `kv_relic_defs`, `kv_kage_defs`, `kv_goal_defs` e `kv_threat_def`.
+
+| Assunto | Tabelas |
+|---|---|
+| Vila e gente | `kv_villages`, `kv_residents`, `kv_buildings`, `kv_kage`, `kv_teams`, `kv_council`, `kv_daily`, `kv_districts` |
+| Clãs | `kv_clans`, `kv_essences`, `kv_recipes`, `kv_clan_art` |
+| Personagens | `kv_characters`, `kv_legends`, `kv_events`, `kv_event_entries`, `kv_jutsu` |
+| Viagens | `kv_missions`, `kv_expeditions`, `kv_regions`, `kv_ambushes`, `kv_route_plan`, `kv_sage_tries` |
+| Exames | `kv_exams`, `kv_exam_teams`, `kv_exam_ninjas`, `kv_exam_cache`, `kv_jonin_exams`, `kv_jonin_ext`, `kv_jonin_ext_in`, `kv_bets`, `kv_bet_pot` |
+| Comércio | `kv_orders`, `kv_deals`, `kv_market_events`, `kv_auto_sell`, `kv_auto_buy`, `kv_price_rules`, `kv_routes`, `kv_npc_villages`, `kv_cash` |
+| Negócios | `kv_pacts`, `kv_pact_asks`, `kv_barters`, `kv_relic_deals`, `kv_auctions`, `kv_auction_bids`, `kv_proposals` |
+| País | `kv_works`, `kv_work_shares`, `kv_threats`, `kv_threat_groups`, `kv_leases`, `kv_cargo`, `kv_escort_cfg` |
+| Guerra e diplomacia | `kv_attacks`, `kv_treaties`, `kv_friends`, `kv_enemies`, `kv_alliances`, `kv_alliance_chat`, `kv_alliance_requests`, `kv_embargoes`, `kv_chat`, `kv_chat_blocks` |
+| Bestas e relíquias | `kv_beasts`, `kv_beast_events`, `kv_beast_entries`, `kv_relics` |
+| Hospital | `kv_hosp`, `kv_hosp_asks` |
+| Avisos | `kv_log`, `kv_feed`, `kv_evo`, `kv_push_subs`, `kv_push_queue`, `kv_push_keys` |
+| Resto | `kv_config`, `kv_codes`, `kv_code_uses`, `kv_invites`, `kv_referrals`, `kv_profiles`, `kv_seasons`, `kv_rank_cache`, `kv_names`, `kv_village_art` |
+
+**Funções centrais:** `kv_state`, `kv_process`, `kv_power`, `kv_hp`, `kv_fight`, `kv_defense_power`, `kv_resolve_attack`, `kv_birth`, `kv_kit` (golpes), `kv_lose_resident` (morte, deserção), `kv_take_ninjas` (confere e ocupa ninjas), `kv_log_add`, `kv_feed_add`, `kv_evo_add` (janela de evolução).
+
+## 23. Como desenvolver, testar e publicar
+
+```bash
+npm install
+NEXT_PUBLIC_SUPABASE_URL=... NEXT_PUBLIC_SUPABASE_ANON_KEY=... npm run dev
+```
+
+1. **Migração nova:** `supabase/migrations/kv_NNNN_nome.sql`, com cabeçalho dizendo o que muda. Funções grandes são ajustadas trocando um trecho exato, com conferência de que ele aparece uma única vez.
+2. **Testar em cópia:** Postgres local com o esquema do jogo, testes em SQL e telas no Chromium (Playwright), no celular e no computador. Nada de teste em contas ou vilas reais.
+3. **Enviar ao branch** e pedir o OK do dono. Só depois do OK: aplicar no Supabase, conferir que cada função no ar é igual à testada, fazer um teste desfeito no fim (rollback), enviar para `main` e conferir o site.
+4. **Horários:** não aplicar durante exame, luta de besta ou na virada da hora.
+
+**Cuidados aprendidos**
+
+- Nada de leitura em ciclo: já houve lentidão por excesso de chamadas. Preferir a leitura leve, sinais vazios e contas guardadas.
+- Valores com muitas casas decimais incham o banco: arredondar.
+- Nome de coluna igual ao de variável ou função já quebrou telas (`x`, `tier`).
+- Função com sorteio dentro de um `where` roda uma vez por linha.
+- O repositório é público: nenhuma senha, chave privada, e-mail ou código de presente entra aqui.
+
+## 24. Combinados com o dono do jogo
+
+- Responder em português, curto e direto.
+- Pacote novo só vai ao ar depois do "Publicar". Preparar no branch não é publicar.
+- Não abrir pull request sem pedido.
+- Manter os dados e fotos que vieram das APIs do anime como estão.
+- Antes de trocar retratos, Kage, emblemas ou a vila desenhada, perguntar.
+- Sons são feitos no próprio jogo; as gravações do anime não são usadas.
+- Fazer sempre de forma leve, sem sobrecarregar o servidor.
+- Não mexer em contas, conversas, embargos ou configurações dos jogadores.
+- Não revelar resultado de exame ou luta que ainda está sendo transmitida.
+- Cópias de personagens fora da vila mestre foram uma exceção única.
+
+## 25. Histórico
+
+| Quando | O que entrou |
+|---|---|
+| 21/12 | De manhã e à tarde, AniGuild, o jogo anterior (coleção de personagens). À noite, KageVillage do zero: vila, mundo, conflito e lendários, mapa, tutorial, aba Recursos, início rápido, convocação, códigos e convites (0001 a 0008) |
+| 22/12 | Perfil do Kage, vilas NPC no mercado, academia, Exame Chunin em fases e ao vivo, comércio automático, Meu Kage, bestas com cauda, vila visual, jutsus próprios, treino sábio, hospital, vila mestre, linhagens, funções automáticas, convocação mais difícil, clãs novos, lutas animadas, aparência e clã do Kage, exame diário, lutas equilibradas, chat, pedidos do povo, personagens únicos, 4 lendários por dia, negócios entre vilas, leilões, apostas e reserva natural (0009 a 0055) |
+| 23/12 | Troca de casados e separação, ajustes da economia, obra do país, leitura leve, relíquias, crescimento por fase, patrulha, metas do dia, ameaça do país, avisos no celular, exames novos e automáticos, evolução de 0 a 100% por patente, comércio em lotes, treino AFK, extrato do ryō, leitos do hospital, clãs criados e pedido por clã (0056 a 0078) |
+| 24/12 | Contraproposta e sino em tempo real, rankings, exames só com vilas de jogadores, ficha do clã, avisos de relíquia, negócio livre, genes, HP e golpes, bichos da ameaça, bônus dos exames externos, mercado automático por hora, treino mais rápido, clã e linhagem nos genes (0079 a 0091) |
+
+A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração explica a sua mudança no cabeçalho.
+
+## 26. Próxima atualização: jinchuuriki
