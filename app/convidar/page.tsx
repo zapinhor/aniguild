@@ -1,4 +1,5 @@
 "use client";
+import { LOC, T } from "@/lib/idioma";
 import { useEffect, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -19,7 +20,7 @@ export default function Convidar() {
     try { await navigator.clipboard.writeText(t); sfx.ok(); toast(`${what} copiado!`, "ok"); } catch { toast("Não deu para copiar. Selecione e copie à mão.", "err"); }
   }
   async function share() {
-    if (navigator.share) { try { await navigator.share({ title: "KageVillage", text: `Funda sua vila ninja comigo no KageVillage! Use meu código ${data?.code}.`, url: link }); } catch { /* cancelou */ } }
+    if (navigator.share) { try { await navigator.share({ title: "KageVillage", text: T(`Funda sua vila ninja comigo no KageVillage! Use meu código ${data?.code}.`), url: link }); } catch { /* cancelou */ } }
     else copy(link, "Link");
   }
 
@@ -62,7 +63,7 @@ export default function Convidar() {
         {!data?.invited.length ? <p className="text-sm text-stone-500">Ninguém ainda. Mande o link para quem gosta de Naruto.</p> : (
           <ul className="divide-y divide-stone-800 text-sm">
             {data.invited.map((f, i) => (
-              <li key={i} className="flex items-center gap-3 py-2"><Icon name="vila" className="text-orange-400" /><b>{f.username}</b><span className="text-stone-400">{f.village ?? "—"}</span><span className="ml-auto text-xs text-stone-500">{new Date(f.at).toLocaleDateString("pt-BR")}</span></li>
+              <li key={i} className="flex items-center gap-3 py-2"><Icon name="vila" className="text-orange-400" /><b>{f.username}</b><span className="text-stone-400">{f.village ?? "—"}</span><span className="ml-auto text-xs text-stone-500">{new Date(f.at).toLocaleDateString(LOC)}</span></li>
             ))}
           </ul>
         )}

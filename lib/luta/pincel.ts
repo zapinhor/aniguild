@@ -1,4 +1,5 @@
 // Ferramentas de desenho da luta no canvas. A cena mede sempre 1600 × 840; o componente ajusta a escala ao tamanho da tela.
+import { T } from "../idioma";
 import type { Arte, Quadro } from "./arte";
 export const L = 1600, A = 840, CHAO = 700, QPS = 12;
 
@@ -44,7 +45,7 @@ export function pincel(c: CanvasRenderingContext2D, arte: Arte) {
     for (let i = 0; i < n; i++) { const g = -acaso(i + semente) * 3.14, v = forca * (0.4 + acaso(i + 5) * 0.8); golpe("pedaco", i, x + Math.cos(g) * v * dt, Math.min(chao + 6, y + Math.sin(g) * v * 1.3 * dt + 950 * dt * dt), 0.5 + acaso(i) * 0.6, undefined, 1 - faixa(dt, 0.6, 0.9), dt * (acaso(i + 2) - 0.5) * 14); }
   };
   const texto = (t: string, x: number, y: number, tam: number, cor: string, alfa: number, e = 1) => {
-    c.save(); c.globalAlpha = lim(alfa); c.translate(x, y); c.scale(e, e); c.rotate(-0.06); c.textAlign = "center"; c.lineJoin = "round"; c.font = `italic 900 ${tam}px "Arial Black",system-ui,sans-serif`; c.lineWidth = tam * 0.2; c.strokeStyle = "#1d1226"; c.strokeText(t, 0, 0); c.fillStyle = cor; c.fillText(t, 0, 0); c.restore();
+    t = T(t); c.save(); c.globalAlpha = lim(alfa); c.translate(x, y); c.scale(e, e); c.rotate(-0.06); c.textAlign = "center"; c.lineJoin = "round"; c.font = `italic 900 ${tam}px "Arial Black",system-ui,sans-serif`; c.lineWidth = tam * 0.2; c.strokeStyle = "#1d1226"; c.strokeText(t, 0, 0); c.fillStyle = cor; c.fillText(t, 0, 0); c.restore();
   };
   return { c, arte, golpe, umaVez, ninja, brota, brilho, sombra, lascas, pedras, texto };
 }

@@ -1,5 +1,6 @@
 "use client";
 // Comércio automático (a cada hora cheia: venda de % do estoque total, compra com % do ryō total) e preços por vila, relação ou país.
+import { LOC } from "@/lib/idioma";
 import { useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
@@ -83,7 +84,7 @@ export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: ()
   const [bf, setBf] = useState(fresh(bi, cb));
   const pickBuy = (k: string) => { setBi(k); setBf(fresh(k, t.buys.find((x) => x.item === k))); };
   const used = t.buys.filter((x) => x.item !== bi).reduce((a, x) => a + x.pct, 0), room = 100 - used;
-  const cheia = (Math.floor(now / 3600000) + 1) * 3600000, hora = new Date(cheia).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), falta = Math.max(1, Math.ceil((cheia - now) / 60000));
+  const cheia = (Math.floor(now / 3600000) + 1) * 3600000, hora = new Date(cheia).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }), falta = Math.max(1, Math.ceil((cheia - now) / 60000));
   const total = (k: string) => Math.floor(stock(s.village, k)) + (t.sells.find((x) => x.item === k)?.listed ?? 0);
   // se tudo vender, quanto sobra depois de 24 h (a produção continua entrando)
   const sobra = (k: string, pct: number, keep: number) => { let q = total(k); for (let i = 0; i < 24; i++) { q -= lote(q, pct, keep); q = Math.max(0, q + perDay(k) / 24); } return q; };

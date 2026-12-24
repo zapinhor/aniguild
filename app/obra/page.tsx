@@ -1,5 +1,6 @@
 "use client";
 // Obra do país: as vilas do mesmo país juntam ryō; pronta a obra, quem ajudou ganha uns dias de bônus nas missões.
+import { LOC } from "@/lib/idioma";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Ameaca } from "@/components/Ameaca";
@@ -56,7 +57,7 @@ export default function Obra() {
             <div className="flex justify-between gap-2"><span className="min-w-0 truncate"><b style={{ color: COUNTRIES[o.country as Country]?.color }}>{COUNTRY_NAME[o.country]}</b> <span className="text-stone-400">{o.name}</span></span><span className="tabular-nums">{Math.min(100, o.pct)}%</span></div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full" style={{ width: `${Math.min(100, o.pct)}%`, background: COUNTRIES[o.country as Country]?.color }} /></div></div>)}</div></section>}
           {d.past.length > 0 && <section className="panel"><h2 className="mb-2 font-bold">Obras prontas</h2><div className="max-h-60 space-y-1.5 overflow-y-auto pr-1 text-sm">{d.past.map((p) => <div key={p.id} className="rounded-lg bg-stone-900/60 p-2">
-            <b>{p.name}</b> <span className="text-xs text-stone-500">{new Date(p.done_at).toLocaleDateString("pt-BR")} · {fmt(p.got)} ryō</span>
+            <b>{p.name}</b> <span className="text-xs text-stone-500">{new Date(p.done_at).toLocaleDateString(LOC)} · {fmt(p.got)} ryō</span>
             <div className="text-xs text-stone-400">Você doou {fmt(p.gave)}{p.bonus ? " e ganhou o bônus" : ""}.{p.top ? ` Quem mais doou: ${p.top}.` : ""}</div></div>)}</div></section>}
         </div>
       </div>
@@ -69,7 +70,7 @@ function Doar({ d, mine, reload }: { d: Data; mine?: Share; reload: () => void }
   // a vila só conta depois de 24 horas cheias da fundação, não na virada do dia
   const entra = new Date(state!.village.created_at).getTime() + 86400000;
   if (!mine) return <section className="panel text-sm text-stone-400" data-espera>{d.vault === null && entra > now
-    ? <><h2 className="font-bold text-stone-100">Sua vila ainda não pode doar</h2><p className="mt-1">Ela entra na obra ao completar 24 horas. Faltam <b className="tabular-nums text-amber-200">{until(new Date(entra).toISOString(), now)}</b> ({new Date(entra).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}).</p><p className="mt-1">Se a obra terminar antes disso, a sua vila participa da próxima.</p></>
+    ? <><h2 className="font-bold text-stone-100">Sua vila ainda não pode doar</h2><p className="mt-1">Ela entra na obra ao completar 24 horas. Faltam <b className="tabular-nums text-amber-200">{until(new Date(entra).toISOString(), now)}</b> ({new Date(entra).toLocaleString(LOC, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}).</p><p className="mt-1">Se a obra terminar antes disso, a sua vila participa da próxima.</p></>
     : "Sua vila entra nesta obra em instantes."}</section>;
   const falta = Math.ceil(w.goal - w.got), max = Math.max(0, Math.min(Math.floor(d.ryo), falta)), min = Math.min(500, falta), q = Math.min(max, Math.floor(Number(txt.replace(/\D/g, "")) || 0)), need = Math.max(0, Math.ceil(mine.need - mine.gave)), sobra = Math.floor(d.ryo - (d.vault ?? 0) / 2);
   const atalhos: [string, number][] = [["Mínimo do bônus", Math.max(min, need)], ["O que passa de meio cofre", sobra], ["Tudo que falta", falta]];

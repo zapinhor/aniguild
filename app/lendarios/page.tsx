@@ -1,4 +1,5 @@
 "use client";
+import { LOC } from "@/lib/idioma";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { plain } from "@/components/Finder";
@@ -64,7 +65,7 @@ export default function Lendarios() {
   );
 }
 
-const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const HORA = new Intl.DateTimeFormat(LOC, { hour: "2-digit", minute: "2-digit" });
 function Agenda({ hoje, now }: { hoje: Hoje[]; now: number }) {
   return <div className="mb-5"><h2 className="mb-2 font-bold">Hoje</h2><div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{hoje.map((h) => { const falta = new Date(h.at).getTime() > now; return (
     <div key={h.at} className={`flex items-center gap-2 rounded-xl border p-2 ${h.open ? "border-amber-600 bg-amber-950/30" : "border-stone-800 bg-stone-900/50"}`}>

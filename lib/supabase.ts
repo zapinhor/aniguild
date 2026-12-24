@@ -1,11 +1,17 @@
 "use client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { EN } from "./idioma";
 
 let client: SupabaseClient | null = null;
+// em inglês, anota os nomes dados por jogadores antes de a tela aparecer, para a tradução não mexer neles
+const comNomes: typeof fetch = async (u, o) => {
+  const r = await fetch(u, o); if (!r.ok || r.status === 204 || !String(u instanceof Request ? u.url : u).includes("/rpc/")) return r;
+  const t = await r.text(); window.kvNomes?.(t); return new Response(t, { status: r.status, statusText: r.statusText, headers: r.headers });
+};
 
 export function supabase(): SupabaseClient {
   if (!client) {
-    client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, EN ? { global: { fetch: comNomes } } : undefined);
   }
   return client;
 }

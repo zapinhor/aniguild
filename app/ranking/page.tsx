@@ -1,5 +1,6 @@
 "use client";
 // Rankings: um pódio e uma lista para cada assunto, com a logo, a cor e o Kage de cada vila em destaque.
+import { LOC } from "@/lib/idioma";
 import { useEffect, useMemo, useState } from "react";
 import { ClanPanel } from "@/components/Clans";
 import { Crest } from "@/components/Crest";
@@ -81,7 +82,7 @@ export default function Ranking() {
           {!data ? <p className="text-stone-500">Carregando…</p> : id === "puros" ? <Puros d={data} me={me} clans={state!.clans} /> : id === "linhagens" ? <Linhagens l={velho?.lineages ?? []} vs={data.villages} me={me} /> : id === "aliancas" ? <Aliancas l={velho?.alliances ?? []} />
             : !lista.some((x) => x.n > 0) ? <p className="panel text-sm text-stone-400">Nenhuma vila marcou aqui ainda. A primeira a conseguir assume o topo.</p>
             : <Vilas key={id + f} l={lista} r={r} f={f} me={me} clans={state!.clans} />}
-          {data && <p className="text-xs text-stone-500">Atualizado {ago(data.at, now)}. Os totais contam desde {new Date(data.since).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}, início do jogo.</p>}
+          {data && <p className="text-xs text-stone-500">Atualizado {ago(data.at, now)}. Os totais contam desde {new Date(data.since).toLocaleDateString(LOC, { day: "numeric", month: "long" })}, início do jogo.</p>}
         </section>
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 // Relatório completo de uma missão ou expedição: horários, o que aconteceu, quem foi e como voltou, e o que trouxe.
+import { LOC } from "@/lib/idioma";
 import { useEffect, useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
@@ -11,8 +12,8 @@ import { passos, type Passo, type Report } from "@/lib/relatorio";
 import { rpc } from "@/lib/supabase";
 
 const COR: Record<Passo["tom"], [string, string]> = { saida: ["#38bdf8", "expedicao"], caminho: ["#a8a29e", "mapa"], luta: ["#fb923c", "sword"], emboscada: ["#ef4444", "alert"], bom: ["#34d399", "missoes"], ruim: ["#f87171", "alert"], volta: ["#fbbf24", "vila"] };
-const quando = (t: number) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
-const hhmm = (t: number) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const quando = (t: number) => new Date(t).toLocaleString(LOC, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+const hhmm = (t: number) => new Date(t).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" });
 const dura = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${Math.round(m % 60) ? ` ${Math.round(m % 60)}min` : ""}` : `${Math.max(1, Math.round(m))} min`);
 const SORTE = { bem: ["voltou bem", "text-emerald-300"], ferido: ["ferido", "text-amber-300"], morto: ["morreu", "text-red-400"], capturado: ["capturado", "text-red-400"] } as const;
 

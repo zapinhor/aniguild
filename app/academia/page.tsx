@@ -12,7 +12,7 @@ import { Ficha } from "@/components/Ficha";
 import { TreinoDosNinjas } from "@/components/Treinos";
 import { RelatorioEquipe } from "@/components/RelatorioEquipe";
 import { equipesEmRisco, hora } from "@/lib/exame";
-import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, evMult, facultyIds, formGain, gradeGain, inDays, quality, rankName, sageOf, trainOf, type Resident, type Team } from "@/lib/kv";
+import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, evDe, facultyIds, formGain, gradeGain, inDays, quality, rankName, sageOf, trainOf, type Resident, type Team } from "@/lib/kv";
 
 function Quality({ q, label }: { q: number; label: string }) {
   const x = quality(q);
@@ -52,7 +52,7 @@ export default function Academia() {
   const fs = useSearch(students, s.clans, undefined, { hint: "Pesquisar estudante…" }), tk = useSearch(s.teams, s.clans, (t) => [{ name: t.name }, ...living.filter((r) => r.id === t.leader_id || t.member_ids.includes(r.id))], { min: 5, hint: "Pesquisar equipe ou ninja…" });
   const special = sc.profs.reduce<Record<string, number>>((m, p) => ({ ...m, [p.best]: (m[p.best] ?? 0) + Math.round(p.eff / 10) }), {});
   const spText = Object.entries(special).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${ATTR_SHORT[k as keyof typeof ATTR_SHORT]}`).join(", ");
-  const gain = (prep: number, r: Resident) => gradeGain(prep, sc, evMult(s.clans.find((c) => c.id === r.clan_id), r.purity));
+  const gain = (prep: number, r: Resident) => gradeGain(prep, sc, evDe(s.clans.find((c) => c.id === r.clan_id), r));
   const speed = 1 + 0.25 * lvl + 0.1 * sc.helpers + 0.005 * sc.q;
   const find = (id: number) => living.find((r) => r.id === id);
 

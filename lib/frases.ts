@@ -1,5 +1,7 @@
 // Banco de frases dos moradores. Cada grupo é [começos, finais]: qualquer começo combina com qualquer final do mesmo grupo.
-type G = [string[], string[]];
+import { FRASES_EN } from "./frases.en";
+import { EN } from "./idioma";
+export type G = [string[], string[]];
 export const FRASES: Record<string, G[]> = {
   // ── profissões ──
   agricultor: [[["A terra estava macia hoje", "Choveu de madrugada", "Acordei antes do sol", "Troquei as sementes de canteiro", "Espantei três corvos da horta", "Meu chapéu voou no meio do arrozal", "Achei uma minhoca do tamanho de uma cobra"], ["e a colheita promete.", "e deu gosto de trabalhar.", "mas ainda falta muito para plantar.", "e voltei com lama até os joelhos.", "e o arroz já passou da minha cintura."]]],
@@ -51,7 +53,7 @@ export const FRASES: Record<string, G[]> = {
 const hash = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 /** Sorteia uma frase do grupo; a mesma pessoa mantém a frase enquanto `slot` não muda. */
 export function frase(k: string, id: number, slot: number, vars: Record<string, string> = {}): string {
-  const gs = FRASES[k], g = gs[Math.floor(hash(id, slot + 1) * gs.length)];
+  const gs = (EN ? FRASES_EN : FRASES)[k], g = gs[Math.floor(hash(id, slot + 1) * gs.length)];
   const t = `${g[0][Math.floor(hash(id, slot * 3 + 7) * g[0].length)]} ${g[1][Math.floor(hash(id + 5, slot * 5 + 11) * g[1].length)]}`;
   return t.replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? "");
 }

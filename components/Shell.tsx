@@ -26,6 +26,7 @@ import { AreaTabs, Etiqueta } from "./AreaTabs";
 import { Fora } from "./Fora";
 import { FotoGrande } from "./FotoGrande";
 import { Evolucao } from "./Evolucao";
+import { TrocaIdioma } from "./Idioma";
 import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
 
@@ -74,6 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="px-3 py-1"><VolumeAvisos titulo="Notificações" /></div>
           <button onClick={restartTutorial} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="scroll" className="mr-2" />Rever tutorial</button>
           <button onClick={() => setMuted(!muted)} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name={muted ? "mute" : "sound"} className="mr-2" />{muted ? "Som desligado" : "Som ligado"}</button>
+          <TrocaIdioma className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900" />
           <button onClick={() => supabase().auth.signOut()} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="logout" className="mr-2" />Sair</button>
         </div>
       </aside>
@@ -145,6 +147,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>); })}
             <button onClick={restartTutorial} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="scroll" size={22} />Tutorial</button>
             <button onClick={() => setMuted(!muted)} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name={muted ? "mute" : "sound"} size={22} />{muted ? "Som off" : "Som on"}</button>
+            <TrocaIdioma icone={22} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400" />
             <button onClick={() => supabase().auth.signOut()} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 py-3 text-[11px] text-stone-400"><Icon name="logout" size={22} />Sair</button>
           </div>
         </div>

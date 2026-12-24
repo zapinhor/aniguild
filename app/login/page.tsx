@@ -1,4 +1,5 @@
 "use client";
+import { TrocaIdioma } from "@/components/Idioma";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { useRouter } from "next/navigation";
@@ -75,6 +76,7 @@ export default function Login() {
         {msg && <p className="text-center text-sm text-amber-300" role="status">{msg}</p>}
         {mode !== "criar" && <button type="button" className="block w-full text-center text-sm text-stone-400 underline-offset-2 hover:text-stone-200 hover:underline" onClick={() => go(mode === "entrar" ? "esqueci" : "entrar")}>{mode === "entrar" ? "Esqueci minha senha" : "Voltar para entrar"}</button>}
         <p className="text-center text-[11px] text-stone-500">Fan game sem fins lucrativos, inspirado em animes ninja.</p>
+        <TrocaIdioma className="mx-auto flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200" />
       </form>
     </div>
   );

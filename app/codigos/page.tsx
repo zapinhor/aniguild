@@ -1,4 +1,5 @@
 "use client";
+import { LOC } from "@/lib/idioma";
 import { useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -51,7 +52,7 @@ export default function Codigos() {
               <li key={u.code} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <b className="tracking-widest">{u.code}</b>
                 <span className="flex flex-wrap gap-2 text-stone-400">{Object.entries(u.reward).map(([k, q]) => <Item key={k} k={k} q={q} s={s} />)}</span>
-                <span className="ml-auto text-xs text-stone-500">{new Date(u.at).toLocaleDateString("pt-BR")}</span>
+                <span className="ml-auto text-xs text-stone-500">{new Date(u.at).toLocaleDateString(LOC)}</span>
               </li>
             ))}
           </ul>

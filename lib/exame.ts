@@ -1,4 +1,5 @@
 // Equipes inscritas no Exame Chunin que, do jeito que estão, perdem a vaga na hora da prova. Mesma regra do banco (kv_exam_step): os 3 membros genins e dentro da vila.
+import { LOC } from "./idioma";
 import { rankName, type GameState, type Mission, type Team } from "./kv";
 
 export type Falta = { name: string; why: string; back: string | null };
@@ -24,7 +25,7 @@ export function equipesEmRisco(s: GameState): Risco[] {
 }
 const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 export function hora(iso: string, now: number) {
-  const d = new Date(iso), n = Math.round((dia(d) - dia(new Date(now))) / 86400000), h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  return n === 0 ? `hoje às ${h}` : n === 1 ? `amanhã às ${h}` : `${d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" })} às ${h}`;
+  const d = new Date(iso), n = Math.round((dia(d) - dia(new Date(now))) / 86400000), h = d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" });
+  return n === 0 ? `hoje às ${h}` : n === 1 ? `amanhã às ${h}` : `${d.toLocaleDateString(LOC, { weekday: "long", day: "2-digit", month: "2-digit" })} às ${h}`;
 }
 export const lista = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);

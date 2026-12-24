@@ -1,4 +1,5 @@
 "use client";
+import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { rpc, supabase } from "@/lib/supabase";
@@ -103,14 +104,14 @@ function Lista({ tick }: { tick: number }) {
       ) : l.map((c) => (
         <button key={c.id} onClick={() => openChat(c.id)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-stone-900">
           <Foto w={c} /><span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="truncate text-sm">{c.name}</b><span className="ml-auto shrink-0 text-[10px] text-stone-500">{ago(c.at, now)}</span></span>
-            <span className={`block truncate text-xs ${c.unread ? "font-semibold text-stone-100" : "text-stone-500"}`}>{c.mine ? "Você: " : ""}{c.last}</span></span>
+            <span className={`block truncate text-xs ${c.unread ? "font-semibold text-stone-100" : "text-stone-500"}`}>{c.mine ? <span>Você: </span> : null}<span translate="no">{c.last}</span></span></span>
           {c.unread > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{c.unread}</span>}
         </button>))}
     </div></>);
 }
 
-const hhmm = (x: string) => new Date(x).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const dia = (x: string) => { const d = new Date(x), h = new Date(), o = new Date(h.getTime() - 86400000); return d.toDateString() === h.toDateString() ? "Hoje" : d.toDateString() === o.toDateString() ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" }); };
+const hhmm = (x: string) => new Date(x).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" });
+const dia = (x: string) => { const d = new Date(x), h = new Date(), o = new Date(h.getTime() - 86400000); return d.toDateString() === h.toDateString() ? "Hoje" : d.toDateString() === o.toDateString() ? "Ontem" : d.toLocaleDateString(LOC, { day: "numeric", month: "long" }); };
 
 function Conversa({ id, tick, onRead }: { id: string; tick: number; onRead: () => void }) {
   const { toast } = useGame();
@@ -156,7 +157,7 @@ function Conversa({ id, tick, onRead }: { id: string; tick: number; onRead: () =
         return (<div key={m.id}>
           {novoDia && <div className="my-2 text-center text-[10px] font-semibold uppercase tracking-wider text-stone-600">{dia(m.at)}</div>}
           <div className={`flex ${m.mine ? "justify-end" : "justify-start"} ${p && p.mine !== m.mine && !novoDia ? "mt-2" : ""}`}>
-            <div className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-sm [overflow-wrap:anywhere] ${m.mine ? "rounded-br-md bg-orange-800 text-orange-50" : "rounded-bl-md bg-stone-800 text-stone-100"}`}>{m.body}
+            <div className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-sm [overflow-wrap:anywhere] ${m.mine ? "rounded-br-md bg-orange-800 text-orange-50" : "rounded-bl-md bg-stone-800 text-stone-100"}`}><span translate="no">{m.body}</span>
               <span className={`ml-2 inline-block align-bottom text-[10px] ${m.mine ? "text-orange-200/80" : "text-stone-400"}`}>{hhmm(m.at)}{ultimo && m.read ? " · visto" : ""}</span></div></div></div>);
       })}
     </div>

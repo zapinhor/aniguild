@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { TrocaIdioma } from "./Idioma";
 import { Logo } from "./Logo";
 import { useGame } from "./Game";
 import { COUNTRIES, fmt, rankName, type Country, type Fallen } from "@/lib/kv";
@@ -119,6 +120,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
         <p className="text-sm text-stone-400">Depois de fundar, você gira a roleta e escolhe o clã do seu Kage entre 3 sorteados. Você começa com o Kage, 3 moradores (pelo menos um de um clã), duas casas, a Torre do Kage, 3 Pergaminhos de convocação e recursos para as primeiras obras. Viajantes chegam em levas a cada poucos minutos. Na vila, 1 dia real = 1 ano.</p>
         <button className="btn w-full py-3 text-lg" disabled={busy}>{busy ? "Fundando…" : "Fundar a vila"}</button>
         <button type="button" onClick={() => supabase().auth.signOut()} className="w-full text-sm text-stone-500">Sair da conta</button>
+        <TrocaIdioma className="mx-auto flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200" />
       </form>
     </div>
   );

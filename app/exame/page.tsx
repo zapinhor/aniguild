@@ -1,4 +1,5 @@
 "use client";
+import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { memo, useEffect, useMemo, useState } from "react";
 import { useSearch } from "@/components/Finder";
@@ -25,7 +26,7 @@ const PH = [
   { n: "Lutas preliminares", icon: "sword", d: "Um contra um, sem revanche. Vencer rende muitos pontos, mas lutar bem e perder também conta." },
   { n: "Torneio final", icon: "crown", d: "Mata-mata diante dos Kages. Os juízes avaliam a estratégia (inteligência) e cada vitória." },
 ];
-const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString(LOC, { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Exame() {
   const { state, act } = useGame();

@@ -1,5 +1,6 @@
 "use client";
 // Detalhes de uma missão de outra vila e o envio da emboscada.
+import { LOC } from "@/lib/idioma";
 import { useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
@@ -7,7 +8,7 @@ import { Item, Modal, NinjaPicker } from "./ui";
 import { REL, type Ambush, type AmbushReport, type WorldOp } from "@/lib/ops";
 import { COUNTRY_NAME, stock, until, type GameState, facultyIds } from "@/lib/kv";
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" });
 
 export function AmbushPanel({ s, o, mine, onDone }: { s: GameState; o: WorldOp; mine?: Ambush; onDone: () => void }) {
   const { act } = useGame();

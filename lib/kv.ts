@@ -1,4 +1,5 @@
 // Tipos e textos do KageVillage. As regras moram no banco (RPCs kv_*); aqui só o que a tela precisa mostrar.
+import { LOC } from "./idioma";
 import { OLHO_EV } from "./olho";
 export type Attr = "atk" | "def" | "chakra" | "intel" | "speed" | "charisma";
 export const ATTRS: Attr[] = ["atk", "def", "chakra", "intel", "speed", "charisma"];
@@ -221,7 +222,7 @@ export const BONUS: Record<string, string> = {
 };
 export const OBJECTIVE: Record<string, string> = { saque: "Saque", sequestro: "Sequestro", conquista: "Conquista" };
 /** Dia e hora curtos: 23/12 14:05 */
-export const hm = (x: string) => new Date(x).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+export const hm = (x: string) => new Date(x).toLocaleString(LOC, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 export const itemName = (s: { defs: { items: Record<string, ItemDef> } } | null, k: string) =>
   ({ ryo: "Ryō", food: "Comida", wood: "Madeira", stone: "Pedra", scrolls: "Pergaminho de convocação" } as Record<string, string>)[k] ?? s?.defs.items[k]?.name ?? k;
 export function stock(v: Village, k: string) {

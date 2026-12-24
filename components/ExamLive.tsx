@@ -1,5 +1,6 @@
 "use client";
 // Exame Chunin ao vivo: sala da prova, Floresta da Morte e arena, com a ficha de cada ninja ao tocar nele.
+import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { type Fighter, type Hit } from "./Fight";
@@ -332,7 +333,7 @@ export function ExamStage({ x, clan, clock, open, watch }: LiveProps & { watch: 
       <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600" style={{ width: `${Math.min(100, 100 - ((end - clock) / (x.mins[i] * 60000)) * 100)}%` }} /></div>
       {x.live === 1 ? <Classroom {...{ x, clan, clock, open }} /> : x.live === 2 ? <Forest {...{ x, clan, clock, open }} /> : <Arena {...{ x, clan, clock, open, watch, pick, setPick }} />}
       <div className="mt-3 border-t border-stone-800 pt-2"><h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">Narração</h3>
-        <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">{log.map((l, k) => <li key={`${l.at}${l.t}`} className={l.k === "morto" || l.k === "morte" ? "text-red-300" : k === 0 ? "text-stone-100" : "text-stone-400"}><span className="mr-1.5 tabular-nums text-stone-600">{new Date(l.at!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>{l.t}</li>)}{!log.length && <li className="text-stone-500">Começando…</li>}</ul></div>
+        <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">{log.map((l, k) => <li key={`${l.at}${l.t}`} className={l.k === "morto" || l.k === "morte" ? "text-red-300" : k === 0 ? "text-stone-100" : "text-stone-400"}><span className="mr-1.5 tabular-nums text-stone-600">{new Date(l.at!).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })}</span>{l.t}</li>)}{!log.length && <li className="text-stone-500">Começando…</li>}</ul></div>
     </section>
   );
 }

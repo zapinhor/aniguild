@@ -1,6 +1,7 @@
 @import "tailwindcss";
 :root { color-scheme: dark; --font-ninja: "Shojumaru", "Space Grotesk", system-ui, sans-serif; }
 body { @apply bg-stone-950 text-stone-100 antialiased; }
+html[data-tr] body { visibility: hidden; } /* em inglês, espera a troca dos textos (até 6 s) */
 /* fundo: espirais e shurikens bem apagados, como estampa de tecido ninja */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .045;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23fb923c' stroke-width='2'%3E%3Cpath d='M40 40m-14 0a14 14 0 1 0 28 0a10 10 0 1 0-20 0a6 6 0 1 0 12 0a2 2 0 1 0-4 0'/%3E%3Cpath d='M120 116l4 10 10-2-7 7 5 9-9-5-8 6 2-10-9-5 10-1z'/%3E%3C/svg%3E");

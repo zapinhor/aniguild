@@ -1,5 +1,6 @@
 "use client";
 // Casa de leilões: lances ao vivo, lotes da casa e dos jogadores, e o direito de caçar uma besta com cauda.
+import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BeastArt } from "@/components/Beast";
@@ -22,7 +23,7 @@ type House = { faces?: Record<string, Face>; now: string; me: string; torre: num
   done: { title: string; bid: number; winner: string | null; by?: string | null; mine: boolean; at: string; result: { win?: boolean; refund?: boolean; expired?: boolean } | null }[] };
 type Hunt = { win?: boolean; refund?: boolean; beast?: string; chance?: number };
 const TIPO: Record<string, string> = { raro: "Item raro ou relíquia", pergaminhos: "Pergaminhos", besta: "Direito de caçar uma besta com cauda" };
-const DIA = new Intl.DateTimeFormat("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const DIA = new Intl.DateTimeFormat(LOC, { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 // a foto de quem deu o lance: o avatar do perfil ou, sem ele, o rosto do Kage, com a borda na cor da vila
 function Rosto({ f, size }: { f: Face; size: number }) {

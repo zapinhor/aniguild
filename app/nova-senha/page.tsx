@@ -1,5 +1,6 @@
 "use client";
 // Destino do link "esqueci minha senha": o jogador chega já identificado pelo link e escolhe a senha nova.
+import { TrocaIdioma } from "@/components/Idioma";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,6 +56,7 @@ export default function NovaSenha() {
             <p className="text-center text-sm text-amber-300" role="alert">Este link expirou ou já foi usado. Cada link funciona uma vez só.</p>
             {session ? <Link href="/" className="btn block w-full text-center">Voltar para a vila</Link> : <Link href="/login/?esqueci=1" className="btn block w-full text-center">Pedir outro link</Link>}
           </>}
+        <TrocaIdioma className="mx-auto flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200" />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
@@ -39,7 +40,7 @@ export default function Bestas() {
               {e.theme === "natal" && <span className="rounded bg-red-700 px-2 py-0.5 text-[10px] font-bold uppercase">Evento de Natal</span>}
               <h2 className="font-ninja text-xl">{e.title}</h2>
               <p className="text-sm text-stone-300">{b.name}, a besta de {b.alias}. {b.about}</p>
-              <p className="text-sm text-amber-200"><Icon name="clock" size={14} className="mr-1 inline" />{new Date(e.starts_at).toLocaleString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · em {until(e.starts_at, clock)}</p>
+              <p className="text-sm text-amber-200"><Icon name="clock" size={14} className="mr-1 inline" />{new Date(e.starts_at).toLocaleString(LOC, { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · em {until(e.starts_at, clock)}</p>
               <ul className="space-y-0.5 text-xs text-stone-400"><li><b className="text-stone-200">1º ato:</b> todas as duplas atacam juntas por 5 minutos. A besta revida.</li><li><b className="text-stone-200">2º ato:</b> as 4 duplas de pé que mais feriram a besta lutam entre si pelo selo.</li><li>Contam o poder, a resistência e o chakra, mas a dupla mais forte não vence sempre. Quem cai fica ferido por 2 horas; ninguém morre.</li></ul>
               {own ? <p className="rounded-lg border border-stone-700 bg-stone-900 p-2 text-sm">Sua vila já guarda {own.name}. Desta vez, só dá para assistir.</p> : <div className="flex flex-wrap gap-2 pt-1"><button className="btn" onClick={() => { setSel(e.mine?.filter((id) => s.residents.some((r) => r.id === id && r.status === "morador")) ?? []); setOpen(true); }}>{e.mine?.length ? "Trocar a dupla" : "Escolher 2 ninjas"}</button>{!!e.mine?.length && <button className="btn-ghost" onClick={() => send([])}>Retirar</button>}</div>}
             </div>

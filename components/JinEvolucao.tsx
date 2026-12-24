@@ -1,12 +1,13 @@
 "use client";
 // Linha do controle da besta ao longo dos dias, com o poder de cada momento ao tocar.
+import { LOC } from "@/lib/idioma";
 import { useEffect, useRef, useState } from "react";
 import { FORMAS, MARCOS } from "@/lib/jin";
 import { fmt } from "@/lib/kv";
 
 type P = [number, number, number];   // segundos, controle, poder
 const H = 220, E = 34, D = 12, T = 12, B = 26;
-const quando = (t: number) => new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+const quando = (t: number) => new Date(t * 1000).toLocaleString(LOC, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 export function Evolucao({ track, agora }: { track: P[]; agora: P }) {
   const [i, setI] = useState<number | null>(null), [W, setW] = useState(640), caixa = useRef<HTMLElement>(null), svg = useRef<SVGSVGElement>(null), l = [...track.filter((p) => p[0] < agora[0] - 600), agora];
   // desenha na largura real, para o texto ter o mesmo tamanho no celular e no computador

@@ -9,5 +9,3 @@ const PRECISA = [30, 60, 110, 160];
 export const olhoVivido = (o: Olho) => (o.s <= 3 ? Math.min(100, Math.round((o.x / PRECISA[o.s]) * 100)) : null);
 /** Quem carrega o sangue: os do anime sem sangue Uchiha têm o olho fixo. */
 export const evolui = (o: Olho) => o.b !== 0 && o.s < 6;
-/** Chamado de quem tem o olho aberto no lugar certo do nome da linhagem. */
-export const olhoRotulo = (kk: string | null | undefined, o?: Olho | null) => (o && o.s > 0 && (kk === "Sharingan" || kk === "Rinnegan") ? OLHOS[o.s].curto : kk);
