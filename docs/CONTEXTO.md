@@ -59,11 +59,11 @@ KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mun
 
 | Item | Valor |
 |---|---|
-| Site | https://zapinhor.github.io/aniguild |
+| Site | https://kagevillage.com (o antigo, https://zapinhor.github.io/aniguild, redireciona para ele) |
 | Repositório | `zapinhor/aniguild` (público) |
 | Site no ar | `main`, publicado pelo GitHub Actions (`.github/workflows/pages.yml`) a cada envio |
 | Desenvolvimento | branch `claude/great-darwin-jznoz8` |
-| Tela | Next.js 15 em exportação estática (`output: "export"`, `basePath` /aniguild), React 19, Tailwind 4 |
+| Tela | Next.js 15 em exportação estática (`output: "export"`, `basePath` vazio no domínio próprio), React 19, Tailwind 4 |
 | Banco e login | Supabase (Postgres, Auth, Realtime), plano gratuito |
 | Avisos no celular | função de borda `kv-push` (Web Push), chamada pelo banco só quando há fila |
 
@@ -459,9 +459,9 @@ Publicado em 24/12/2026.
 - **0100:** os enigmas dos lendários aceitam a resposta nas duas línguas, com ou sem acento.
 
 ## 35. Domínio kagevillage.com (migração 0101)
-Código publicado em 24/12/2026. O endereço só passa a valer depois dos passos abaixo na Cloudflare, no Supabase e no GitHub Pages.
+No ar em kagevillage.com desde 24/12/2026, às 19h57 de Brasília.
 - O site descobre sozinho o caminho em que mora: `pages.yml` usa o que o GitHub Pages informa (`/aniguild` no github.io, vazio no domínio próprio). **Depois de ligar o domínio nas configurações do GitHub Pages é preciso publicar de novo** (rodar a ação "Publicar no GitHub Pages"); até isso terminar, o site fica sem estilo por alguns minutos.
-- **Cloudflare:** quatro registros A em `@` (185.199.108.153, .109.153, .110.153, .111.153) e um CNAME `www` → `zapinhor.github.io`, todos com o proxy desligado (nuvem cinza).
+- **Cloudflare:** os registros em `@` levam ao GitHub Pages (185.199.108.153, .109.153, .110.153, .111.153) com o proxy ligado (nuvem laranja), e é a Cloudflare que dá o certificado de segurança. Com o proxy ligado, o GitHub não cria o certificado dele e a caixa Enforce HTTPS fica indisponível: isso é esperado. O `www` (CNAME para `zapinhor.github.io`) ainda não existia na publicação.
 - **Supabase:** Site URL `https://kagevillage.com` e `https://kagevillage.com/**` nos Redirect URLs, senão os e-mails de senha voltam para o endereço antigo.
 - O endereço antigo redireciona. O navegador trata o novo como outro site: cada jogador entra de novo e religa os avisos do celular.
 - **0101:** os avisos do celular guardam de qual endereço vieram; quem liga no novo deixa de receber pelo antigo. O link do aviso é relativo.
