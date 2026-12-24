@@ -1,5 +1,6 @@
 // O desenho de cada golpe. u = tempo dentro do lance (pancada em 1). Tudo é função de u: o mesmo instante dá sempre o mesmo quadro.
 import type { Como } from "./golpes";
+import { ARMAS, FLECHA, MANTOS } from "@/lib/mantos";
 import { QPS, acaso, faixa, lim, mix, sai, vai, type Pincel } from "./pincel";
 
 // mão de quem bate, peito e chão de quem apanha; lado = 1 bate para a direita, -1 para a esquerda
@@ -28,7 +29,8 @@ export function efeito(p: Pincel, z: Cena) {
   } else if (fx === "vento") {
     for (let i = 0; i < 3; i++) { const k = faixa(u, 0.62 + i * 0.09, 0.9 + i * 0.09); if (k > 0 && k < 1) p.golpe("lamina", n, mix(mx, ax, k), mix(my, ay + (i - 1) * 60, k), (0.55 + 0.25 * k) * lado, undefined, 1, giro); }
     if (d >= 0) { const k = sai(faixa(u, 1, 1.2)), al = 1 - faixa(u, 1.35, 1.55); if (al > 0) p.golpe("vendaval", u * 16, ax - 190 * lado, ay, 0.42 * k * lado, 0.7 * k, al); p.lascas(d, ax, ay, 16, ["#ffffff", "#8fe0c0", "#c4f4e0"], 320, s); }
-  } else if (fx === "arma") {
+  } else if (z.como.arma) { armaDoCla(p, z); }
+  else if (fx === "arma") {
     for (let i = 0; i < 4; i++) { const k = faixa(u, 0.68 + i * 0.05, 0.88 + i * 0.05); if (k > 0 && k < 1) p.golpe("shuriken", u * 30 + i, mix(mx, ax, k), mix(my, ay + (i - 1.5) * 46, k) - Math.sin(k * 3.14) * 40, 0.78 * e, undefined, 1, u * 9); }
   } else if (fx === "insetos") {
     const k = vai(faixa(u, 0.55, 1)), al = Math.min(1, faixa(u, 0.45, 0.6)) * (1 - faixa(u, 1.5, 1.75));
@@ -68,3 +70,33 @@ export function envolve(p: Pincel, u: number, x: number, y: number, e: number, c
 }
 // bola de energia na mão durante a corrida
 export const naMao = (p: Pincel, u: number, x: number, y: number, e: number) => { const k = sai(faixa(u, 0.05, 0.35)) * (1 - faixa(u, 1, 1.08)); if (k > 0) { p.brilho(x, y, 190 * e, "#6fb8ff", 0.7 * k); p.golpe("esfera", u * 24, x, y, (0.42 + 0.06 * acaso(Math.floor(u * 24))) * k * e); } };
+
+/* ---------- clãs criados: arma de chakra e manto gigante ---------- */
+const feito = new Map<string, Path2D>(), forma = (d: string) => { let x = feito.get(d); if (!x) feito.set(d, x = new Path2D(d)); return x; };
+function lamina(c: CanvasRenderingContext2D, d: string, x: number, y: number, ex: number, ey: number, giro: number, cor: string, alfa: number) {
+  if (alfa <= 0) return;
+  c.save(); c.globalAlpha *= alfa; c.translate(x, y); c.scale(ex, ey); c.rotate(giro); c.lineJoin = "round"; const q = forma(d);
+  c.strokeStyle = cor; c.globalAlpha *= 0.35; c.lineWidth = 16; c.stroke(q); c.globalAlpha /= 0.35; c.fillStyle = cor; c.fill(q, "evenodd"); c.strokeStyle = "#fff"; c.lineWidth = 2.4; c.stroke(q); c.restore();
+}
+function armaDoCla(p: Pincel, z: Cena) {
+  const { como: { arma, luz }, u, lado, mao: [mx, my], alvo: [ax, ay], e } = z, d = ARMAS[arma!] ?? ARMAS.espada, nasce = sai(faixa(u, 0.2, 0.55)), some = 1 - faixa(u, 1.28, 1.6);
+  if (arma === "arco") {
+    const k = faixa(u, 0.78, 1); lamina(p.c, ARMAS.arco.split(" M-16")[0], mx, my, 1.9 * e * lado, 1.9 * e * nasce, 0, luz, nasce * some);
+    p.brilho(mx, my, 240 * e, luz, 0.7 * nasce * some); if (u > 0.4 && u < 1.12) lamina(p.c, FLECHA, mix(mx, ax, k), mix(my, ay, k), 1.8 * e * lado, 1.8 * e, 0, luz, faixa(u, 0.4, 0.55) * (1 - faixa(u, 1.04, 1.12)));
+    return;
+  }
+  // golpe em arco: a arma sobe, desce no alvo e deixa um rastro; lança e corrente vão em linha reta
+  const reta = arma === "lanca" || arma === "corrente", x = ax - lado * (reta ? mix(420, 170, vai(faixa(u, 0.76, 1))) : 205) * e, y = ay + (reta ? -6 : 34) * e, t = reta ? 2.15 : arma === "martelo" ? 2.2 : 1.95;
+  const ang = (v: number) => (reta ? -0.06 : mix(-2.1, 0.42, vai(faixa(v, 0.74, 1.04))));
+  if (!reta && u > 0.76) for (let i = 4; i > 0; i--) lamina(p.c, d, x, y, t * e * lado, t * e, ang(u - i * 0.035), luz, 0.16 * nasce * some * (1 - faixa(u, 1.05, 1.2)));
+  p.brilho(x, y - 40 * e, 330 * e, luz, 0.6 * nasce * some); lamina(p.c, d, x, y, t * e * lado * mix(0.4, 1, nasce), t * e * mix(0.4, 1, nasce), ang(u), luz, nasce * some);
+}
+/** O manto de chakra (ou a transformação) atrás da pessoa. al = quanto aparece; R = relógio, para a energia respirar. */
+export function manto(p: Pincel, m: string, cor: string, x: number, y: number, e: number, lado: 1 | -1, al: number, R: number) {
+  const t = MANTOS[m]; if (!t || al <= 0) return;
+  const c = p.c, k = 1.86 * e * (0.9 + 0.1 * al) * (1 + 0.012 * Math.sin(R * 3));
+  p.brilho(x, y - 230 * e, 430 * e, cor, 0.5 * al); c.save(); c.globalAlpha *= al; c.translate(x, y + 6); c.scale(k * lado, k); c.lineJoin = "round"; c.lineWidth = 1.8;
+  for (const s of [-1, 1]) { c.save(); c.scale(s, 1); const a = c.globalAlpha;
+    for (const q of t) { if (q.so && s < 0) continue; const d = forma(q.d); c.globalAlpha = a * (q.n === 0 ? 0.34 : q.n === 1 ? 0.55 : 0.8); c.fillStyle = q.n === 2 ? "#fff" : cor; c.fill(d); c.globalAlpha = a * (q.n === 2 ? 0.9 : 0.55); c.strokeStyle = q.n === 2 ? cor : "#fff"; c.stroke(d); } c.restore(); }
+  c.restore();
+}

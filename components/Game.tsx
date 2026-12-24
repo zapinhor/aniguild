@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Fallen, GameState } from "@/lib/kv";
 import { remonta, type Leve, type Memoria } from "@/lib/estado";
+import { guardaTecnicas } from "@/lib/dote";
 import { lerFotos } from "@/lib/fotos";
 import { FORA_MIN, foto, gravarFoto, lerFoto, marcarSaida, type Volta } from "@/lib/fora";
 import { sfx } from "@/lib/sfx";
@@ -86,7 +87,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const live = !!s.exam?.live;
         if (live && examLive.current === false) { tocarAvisos(["exame"]); toast("O Exame Chunin começou! Assista ao vivo na aba Exame Chunin.", "info", { icon: "scroll" }); }
         examLive.current = live;
-        setState(s); setFallen(null);
+        guardaTecnicas(s.clans); setState(s); setFallen(null);
       }
       // só aqui o servidor respondeu de verdade: sem isso nunca mostramos a tela de fundar vila
       fails.current = 0; setOffline(false); setLoaded(true);

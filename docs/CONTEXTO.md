@@ -43,6 +43,7 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 35. [Domínio kagevillage.com](#35-domínio-kagevillagecom-migração-0101)
 36. [Selo Byakugou](#36-selo-byakugou-migração-0102)
 37. [Oito Portões](#37-oito-portões-migração-0102)
+38. [Poder dos clãs criados](#38-poder-dos-clãs-criados-migração-0103)
 
 ---
 
@@ -483,3 +484,18 @@ Publicado em 24/12/2026.
 - **Telas:** `/poderes/` (área Academia), painel na ficha, faixa no Hospital, filtro em Moradores, janela de evolução, sino, celular e notícias. Cálculos em `lib/poderes.ts`, iguais aos do banco.
 - **Personagens do anime** chegam com o que têm no anime: Sakura, Tsunade e Mito com o selo; Guy, Duy, Lee e Kakashi com portões.
 - **Equilíbrio medido** (vitórias contra uma cópia igual sem o poder): 1 portão 59%, 3 portões 67%, 5 portões 74%, 7 portões 78%, selo cheio 73%.
+
+## 38. Poder dos clãs criados (migração 0103)
+Pronto no branch, aguardando o OK para publicar.
+- **O que é:** quem fundou um clã por mutação monta o poder da kekkei genkai dele, no estilo dos traços do Project Zomboid. Vale para clãs novos e para os que já existem; quem tem um clã sem poder recebe aviso no sino e uma faixa em Clãs e linhagens.
+- **Colunas:** `kv_clans.poder` (regras e aparência), `kv_clan_art.poder` (imagem enviada), `kv_residents.dote` (o poder em cada pessoa: `s` 0 dormindo, 1 desperto, 2 forma plena; `x` barra; `p`, `h`, `t`, `r` percentuais que já valem).
+- **6 tipos:** dōjutsu (só com a essência do olhar), poder físico, poder de jutsu, arma do clã, transformação (6 pontos cada) e manto gigante (3 pontos, já vem com o manto).
+- **9 jeitos de despertar, com pontos:** imediato 0, aos 12 anos 1, treino completo 2, ritual do clã 2 (4.000 ryō e 12 h de descanso), no calor da batalha 3, um grande feito 3, sangue puro 4, à beira da morte 5, pela perda 6.
+- **Traços** (`kv_dote_traits()`, iguais em `lib/dote.ts`): 18 benefícios que custam pontos e 12 malefícios que devolvem. Até 6 e 4, saldo nunca negativo, pares opostos não combinam. Alguns valem em tudo (poder, HP, treino, descanso), os outros só nas lutas ao vivo.
+- **Níveis:** desperto dá +3% de poder e metade dos traços; forma plena dá +6% e os traços inteiros. A forma plena enche com o que a pessoa vive, pelos mesmos acontecimentos do Sharingan. Enquanto dorme, nada muda na força da pessoa.
+- **Técnicas:** 2, com nome dado pelo jogador. A primeira vem ao despertar (rank B, rank A na forma plena) e a segunda, rank S, na forma plena. O manto corta pela metade os 4 golpes seguintes.
+- **Trocar:** desenho, nomes e descrição quando quiser. Tipo, despertar e traços: livre na primeira hora, depois de 7 em 7 dias, e a troca faz todos do clã recomeçarem.
+- **Herança:** filhos do clã nascem com o poder dormindo (ou desperto, se for imediato). Na virada de temporada, quem fica leva o clã, o poder e o nível.
+- **Telas:** `components/DoteEditor.tsx` (editor e aba Poder do clã), `components/Dote.tsx` (olho, marca, manto, painel da ficha, janela), `lib/mantos.ts` (silhuetas usadas no SVG e no canvas das lutas). `lib/jutsu.ts` guarda em `PROPRIAS` a cor, a arma e o manto de cada técnica.
+- **Funções dos jogadores:** `kv_poder_set`, `kv_dote_ritual` e `kv_clan_poderes`. As outras `kv_dote_*` são internas.
+- **Equilíbrio medido** (vitórias contra uma cópia igual sem poder, na forma plena): sem traços 56%, imediato com 6 pontos 63%, batalha com 9 pontos 67% sem malefícios e 78% com 4, pela perda até 85%.

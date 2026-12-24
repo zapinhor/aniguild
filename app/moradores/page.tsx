@@ -21,7 +21,7 @@ import { BotaoFav } from "@/components/Favoritos";
 import { QuemFica } from "@/components/Temporada";
 import { isFav } from "@/lib/fotos";
 
-type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes" | "olho" | "poder";
+type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes" | "olho" | "poder" | "dote";
 const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: number) => boolean; aviso?: boolean }[] = [
   { k: "todos", label: "Todos", icon: "pop", is: () => true },
   { k: "favoritos", label: "Favoritos", icon: "heart", is: (r) => isFav(r) },
@@ -35,6 +35,7 @@ const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: numb
   { k: "anime", label: "Do anime", icon: "lendario", is: (r) => !!r.char_id },
   { k: "olho", label: "Sharingan", icon: "olho", is: (r) => !!r.olho && (r.olho.s > 0 || r.olho.b !== 0) },
   { k: "poder", label: "Selo ou portões", icon: "portao", is: (r) => (r.selo?.n ?? 0) > 0 || portoes(r) > 0 },
+  { k: "dote", label: "Poder do clã", icon: "lendario", is: (r) => !!r.dote },
 ];
 type Ordem = "poder" | "genes" | "hp" | "treino" | "idade" | "felicidade" | "nome";
 const tempo = (x?: string | null) => (x ? new Date(x).getTime() : 0);
@@ -72,7 +73,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
 export default function Moradores() {
   const { state } = useGame(), now = useNow(), s = state!;
   const [grupo, setGrupo] = useState<Grupo>("todos"), [pat, setPat] = useState(""), [faixa, setFaixa] = useState(""), [sort, setSort] = useState<Ordem>("poder"), [open, setOpen] = useState<number | null>(null);
-  useEffect(() => { const q = new URLSearchParams(location.search), id = Number(q.get("id")); if (id) setOpen(id); if (q.get("grupo") === "olho") setGrupo("olho"); }, []);   // atalho de outras páginas: /moradores/?id=
+  useEffect(() => { const q = new URLSearchParams(location.search), id = Number(q.get("id")); if (id) setOpen(id); const g = q.get("grupo"); if (g === "olho" || g === "dote") setGrupo(g); }, []);   // atalho de outras páginas: /moradores/?id=
   const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false), [cand, setCand] = useState(false), [filtros, setFiltros] = useState(false), [marcar, setMarcar] = useState(false);
   const [auto, setAuto] = useState(false), [sel, setSel] = useState<Set<number>>(new Set()), [out, setOut] = useState<number[] | null>(null);
   const mood = useMemo(() => liveMood(s, now), [s, now]), feliz = (r: Resident) => mood.happy.get(r.id) ?? r.happiness;
@@ -101,7 +102,7 @@ export default function Moradores() {
         <button className="btn btn-sm ml-auto" onClick={() => setAuto(true)}>{parado ? `Dar trabalho (${parado} parado${parado > 1 ? "s" : ""})` : "Organizar trabalhos"}</button>
       </div>
       <QuemFica />
-      <div className="mb-3 grid grid-cols-5 gap-1.5 lg:grid-cols-11" data-grupos>{GRUPOS.filter((g) => g.k !== "olho" || todos.some((r) => g.is(r, 0))).map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
+      <div className="mb-3 grid grid-cols-5 gap-1.5 lg:grid-cols-11" data-grupos>{GRUPOS.filter((g) => (g.k !== "olho" && g.k !== "dote") || todos.some((r) => g.is(r, 0))).map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
         <button key={g.k} aria-pressed={on} onClick={() => { setGrupo(g.k); if (!["todos", "favoritos", "ninjas", "estudantes", "anime"].includes(g.k)) { setPat(""); setFaixa(""); } setSel(new Set()); }} className={`rounded-xl border px-0.5 py-2 text-center leading-tight ${on ? "border-red-500 bg-red-950/50" : g.aviso && n ? "border-amber-900 bg-amber-950/20 hover:border-amber-700" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"}`}>
           <span className="flex items-center justify-center gap-1.5"><Icon name={g.icon} size={14} className={g.aviso && n ? "text-amber-300" : "text-stone-500"} /><b className="tabular-nums">{n}</b></span><span className="block truncate text-[10px] tracking-tight text-stone-400 sm:text-[11px] sm:tracking-normal">{g.label}</span></button>); })}</div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5" data-patentes>

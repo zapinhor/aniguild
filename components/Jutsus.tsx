@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ELEMENTS, FX_COLOR, fxOf } from "@/lib/jutsu";
+import { ELEMENTS, corDoGolpe } from "@/lib/jutsu";
 import { sfxMove } from "@/lib/sfx";
 import { EFEITO } from "@/lib/luta/vida";
 import { CUSTO, RANKJ, RANK_COR, quando } from "@/lib/genes";
@@ -14,7 +14,7 @@ export function Elements({ list }: { list: string[] }) {
 export const Rank = ({ rk }: { rk: number }) => <b title={`Rank ${RANKJ[rk]}`} className="mr-1.5 inline-grid h-4 w-4 shrink-0 place-items-center rounded text-[10px] text-stone-950" style={{ background: RANK_COR[RANKJ[rk]] }}>{RANKJ[rk]}</b>;
 function Botoes({ list }: { list: Jutsu[] }) {
   const [tudo, setTudo] = useState(false), ord = [...list].sort((a, b) => (b.rk ?? 0) - (a.rk ?? 0)), corta = !tudo && ord.length > 12;
-  return <div className="flex flex-wrap gap-1.5">{(corta ? ord.slice(0, 10) : ord).map((j, i) => <button key={j.n + i} title={j.fx && EFEITO[j.fx] ? EFEITO[j.fx].d : undefined} onClick={() => sfxMove(j.n)} className="rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-left text-xs hover:bg-stone-800" style={{ borderLeft: `3px solid ${FX_COLOR[fxOf(j.n)]}` }}>
+  return <div className="flex flex-wrap gap-1.5">{(corta ? ord.slice(0, 10) : ord).map((j, i) => <button key={j.n + i} title={j.fx && EFEITO[j.fx] ? EFEITO[j.fx].d : undefined} onClick={() => sfxMove(j.n)} className="rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-left text-xs hover:bg-stone-800" style={{ borderLeft: `3px solid ${corDoGolpe(j.n)}` }}>
     <span className="flex items-center">{j.rk !== undefined && <Rank rk={j.rk} />}{j.own && <span className="mr-1 text-amber-300">★</span>}{j.n}</span>{j.rk !== undefined && <span className="block text-[10px] text-stone-500">{j.fx && EFEITO[j.fx] && <b style={{ color: EFEITO[j.fx].c }}>{EFEITO[j.fx].l} · </b>}gasta {CUSTO[j.rk]}</span>}</button>)}
     {corta && <button className="rounded-lg border border-dashed border-stone-700 px-2 py-1 text-xs text-stone-300 hover:bg-stone-800" onClick={() => setTudo(true)}>Mostrar mais {ord.length - 10}</button>}</div>;
 }

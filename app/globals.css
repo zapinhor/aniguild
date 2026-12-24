@@ -200,3 +200,9 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-folha-d { transform-origin: 100% 50%; }
 @media (prefers-reduced-motion: reduce) { .kv-marcas path { animation: none !important; } .kv-folha-e, .kv-folha-d { animation: none !important; transform: scaleX(.12); } }
 @media (prefers-reduced-motion: reduce) { .kv-olho-gira, .kv-olho-abre { animation: none !important; } }
+/* clãs criados: o manto de chakra respira e, ao despertar, sobe do chão */
+.kv-manto { animation: kv-manto 3.2s ease-in-out infinite; transform-origin: 0 0; }
+@keyframes kv-manto { 0%,100% { transform: scale(1); opacity: .92 } 50% { transform: scale(1.018); opacity: 1 } }
+.kv-manto-sobe { animation: kv-manto-sobe 1.3s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes kv-manto-sobe { 0% { clip-path: inset(100% 0 0 0); transform: translateY(12px); } 100% { clip-path: inset(0 0 0 0); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kv-manto, .kv-manto-sobe { animation: none !important; } }

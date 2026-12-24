@@ -1,7 +1,11 @@
 // Família de efeito de cada golpe (desenho e som saem do nome dele) e como ele é gritado em japonês.
 export type Fx = "fogo" | "raio" | "agua" | "vento" | "terra" | "arma" | "ilusao" | "corpo" | "olho" | "madeira" | "areia" | "rasengan" | "insetos" | "sombra";
 export const FX_COLOR: Record<Fx, string> = { fogo: "#fb923c", raio: "#7dd3fc", agua: "#38bdf8", vento: "#a7f3d0", terra: "#a8713a", arma: "#e2e8f0", ilusao: "#c084fc", corpo: "#fde047", olho: "#ef4444", madeira: "#65a30d", areia: "#d6a75c", rasengan: "#60a5fa", insetos: "#a3a3a3", sombra: "#6366f1" };
+// técnicas dos clãs criados pelos jogadores, pelo nome (lib/dote.ts preenche): desenho, cor, arma e manto de cada uma
+export const PROPRIAS = new Map<string, { fx: Fx; cor: string; clan: number; arma?: string; manto?: string; mantoCor?: string; forma?: boolean }>();
+export const corDoGolpe = (t: string) => PROPRIAS.get(t)?.cor ?? FX_COLOR[fxOf(t)];
 export function fxOf(t: string): Fx {
+  const minha = PROPRIAS.get(t); if (minha) return minha.fx;
   const s = t.toLowerCase();
   if (/^portão d|^selo byakugou/.test(s)) return "corpo";
   if (/sharingan|byakugan|rinnegan|tenseigan|tsukuyomi|kotoamatsukami|kamui|izanagi|limbo|susanoo|mangekyou|troca de dimensão/.test(s)) return "olho";

@@ -1,6 +1,21 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.2", em: "2026-12-24T23:30:00Z", titulo: "O poder do seu clã", resumo: "Quem criou um clã agora monta o poder dele: olho, corpo, jutsu, arma, manto ou transformação.", partes: [
+    { t: "Monte o poder", icon: "lendario", l: [
+      "Quem fundou um clã por mutação escolhe entre 6 tipos: dōjutsu, poder físico, poder de jutsu, arma do clã, manto gigante e transformação. Vale também para os clãs que já existem.",
+      "O desenho do olho ou da marca é seu: monte com peças, camadas e cores, sorteie ou envie uma imagem.",
+      "Você dá nome a 2 técnicas e escreve a descrição do poder. O dōjutsu pede a essência do olhar no sangue do clã."] },
+    { t: "Benefícios e malefícios", icon: "diplomacia", l: [
+      "São 18 benefícios e 12 malefícios. Benefício gasta pontos, malefício devolve, e o saldo não pode ficar negativo.",
+      "O manto de chakra, no estilo do Susanoo, aparece gigante nas lutas, em 5 formas, e corta pela metade 4 golpes recebidos."] },
+    { t: "Como desperta", icon: "olho", l: [
+      "São 9 jeitos de despertar. Quanto mais difícil, mais pontos: nascer com o poder não dá nenhum, despertar ao perder alguém dá 6.",
+      "Ao despertar, os traços valem pela metade. Com o que a pessoa vive, ela chega à forma plena e tudo vale inteiro.",
+      "Os filhos herdam o poder. A ficha mostra o nível, a barra e o que falta. Quando ele desperta, vem aviso no sino e uma janela na tela."] },
+    { t: "Onde montar", icon: "clock", l: [
+      "Em Moradores, abra Clãs e linhagens. Na primeira hora você muda tudo à vontade.",
+      "Depois disso, tipo, despertar e traços só mudam de 7 em 7 dias, e a mudança faz todos do clã voltarem ao começo."] }] },
   { v: "1.1", em: "2026-12-24T21:00:00Z", titulo: "Selo e portões", resumo: "Dois poderes do anime que qualquer vila pode buscar, sem depender de clã raro.", partes: [
     { t: "Selo Byakugou", icon: "selo", l: [
       "Ninja médico de plantão no hospital, com 105 de controle de chakra, passa a guardar chakra na testa. Controle é a média de inteligência e chakra.",

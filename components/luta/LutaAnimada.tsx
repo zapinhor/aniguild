@@ -4,7 +4,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { Eye, FightScene, type Fighter, type Hit } from "@/components/Fight";
 import { Avatar } from "@/components/ui";
-import { FX_COLOR, fxOf } from "@/lib/jutsu";
+import { OlhoDoCla, PoderArte } from "@/components/Dote";
+import { PROPRIAS, corDoGolpe, fxOf } from "@/lib/jutsu";
 import { atualiza, daVez, dentro, lanceEm, nova, placar } from "@/lib/luta/agenda";
 import { carregaArte, type Arte } from "@/lib/luta/arte";
 import { desenha } from "@/lib/luta/cena";
@@ -62,7 +63,7 @@ export function LutaAnimada(props: Props) {
   }, [pronta, arte, chave]);
 
   if (falhou === chave || (!pronta && demora)) return <FightScene {...props} />;
-  const cor = FX_COLOR[fxOf(tela.golpe)], olhos = tela.golpe && fxOf(tela.golpe) === "olho";
+  const cor = corDoGolpe(tela.golpe), minha = PROPRIAS.get(tela.golpe), doCla = minha ? clanOf(minha.clan) : null, olhos = tela.golpe && fxOf(tela.golpe) === "olho";
   const sp = quiet ? null : destaque(tela.hit), autor = sp && tela.quem ? (tela.quem[0] ? b : a)[tela.quem[1]] : undefined;
   const rosto = (f: Fighter, lado: 0 | 1, k: number) => {
     const bate = tela.quem?.[0] === lado && tela.quem[1] === k, sofre = tela.quem?.[0] === 1 - lado && tela.quem[2] === k;
@@ -80,9 +81,10 @@ export function LutaAnimada(props: Props) {
           <div className={`mt-1 flex gap-1.5 ${i ? "flex-row-reverse" : ""}`}>{(i ? b : a).map((f, k) => rosto(f, i, k))}{i === 1 && !b.length && beast && <span className="rounded bg-black/60 px-1.5 text-[11px] font-bold text-stone-200">{beast}</span>}</div></div>)}</div>}
       {sp && autor && tela.lance !== null && <div key={`s${tela.lance}`} data-especial className={`kv-corte ${tela.quem![0] ? "kv-corte-e" : ""} pointer-events-none absolute inset-x-0 top-[30%] flex h-[34%] items-center gap-[3%] overflow-hidden px-[6%] ${tela.quem![0] ? "flex-row-reverse text-right" : ""}`} style={{ background: `linear-gradient(${tela.quem![0] ? 270 : 90}deg, ${sp.c}ee, #0c0a09ee 45%, #0c0a0999 80%, transparent)`, borderColor: sp.c }}>
         <Avatar r={{ id: autor.id, name: autor.name, sex: autor.sex, image: autor.image, is_kage: false, tier: autor.tier, age: autor.age ?? 16, kekkei: autor.kekkei, role: "ninja", rank: autor.rank ?? 0 }} clan={clanOf(autor.clan_id)} size={74} country={autor.country} />
+        {doCla?.poder && <span data-arte-tecnica className="shrink-0"><PoderArte clan={doCla} size={64} gira /></span>}
         <div className="min-w-0"><div className="text-[11px] font-bold uppercase tracking-wider text-stone-300">{autor.name}</div><div className={`font-ninja truncate text-white ${tela.golpe.length > 16 ? "text-sm sm:text-xl" : "text-lg sm:text-3xl"}`}>{tela.golpe}!</div><div className="text-xs font-bold sm:text-sm" style={{ color: sp.c }}>{sp.r && `Rank ${sp.r} · `}{sp.l} · −{danoNum(tela.hit!, maxDoAlvo(tela.hit!, a, b))}{hpDe(tela.quem![0] ? a : b) ? " HP" : "%"}</div></div></div>}
       {tela.lance !== null && !quiet && !sp && <div key={tela.lance} className="kv-move pointer-events-none absolute inset-x-0 bottom-[3%] text-center"><span className="font-ninja inline-block border-y px-5 py-0.5 text-sm text-white sm:text-xl" style={{ background: `linear-gradient(90deg, transparent, ${cor}aa, #000c, ${cor}aa, transparent)`, borderColor: cor }}>{tela.golpe}!{tela.hit?.[6] === "esquiva" ? " · Esquivou!" : tela.hit?.[6] === "critico" ? " · Crítico!" : tela.hit?.[6] === "cansado" ? " · sem chakra e sem fôlego" : ""}</span></div>}
-      {tela.lance !== null && olhos && !quiet && !sp && <div key={`o${tela.lance}`} className="kv-move pointer-events-none absolute inset-x-0 top-[24%]"><Eye move={tela.golpe} className="mx-auto w-[clamp(70px,16cqw,130px)]" /></div>}
+      {tela.lance !== null && olhos && !quiet && !sp && <div key={`o${tela.lance}`} className="kv-move pointer-events-none absolute inset-x-0 top-[24%]">{doCla?.poder ? <OlhoDoCla clan={doCla} className="mx-auto w-[clamp(70px,16cqw,130px)]" /> : <Eye move={tela.golpe} className="mx-auto w-[clamp(70px,16cqw,130px)]" />}</div>}
     </div>
   );
 }

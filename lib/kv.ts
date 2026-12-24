@@ -23,7 +23,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; guard_from?: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; dote?: import("./dote").Dote | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
   jin?: import("./jin").Jin | null; fav_by?: string | null; loan_from?: string | null;
 };
@@ -34,7 +34,7 @@ export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vil
 export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; finder?: string; place?: string; at: string };
 export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
-  grade?: number; rarity?: number; genes?: number[]; custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
+  grade?: number; rarity?: number; genes?: number[]; custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string; poder?: import("./dote").Poder | null; olhar?: boolean };
 export type Village = {
   patrol?: boolean; auto_def?: boolean; auto_grad?: boolean; shield_off?: boolean;
   spill_mat?: number; crest?: VCrest | null; color?: string | null; art_at?: string | null;
@@ -105,8 +105,8 @@ export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new
 export type Auto = { k: "m" | "e"; code?: string; region?: number; name?: string; hours?: number };
 export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number; gain?: number };
 // antes (0) e depois (1) de cada ninja: a = [atk, def, chakra, speed, intel], p = poder, t = ensino, f = treino %, k = patente
-export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null; o0?: number; o1?: number; w?: string; sg?: number; h0?: number; h1?: number };
-export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente" | "olho" | "sabio" | "sannin" | "selo" | "portao"; title: string; at: string; auto: boolean; who: EvoWho[] };
+export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null; o0?: number; o1?: number; w?: string; sg?: number; h0?: number; h1?: number; c?: number };
+export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente" | "olho" | "sabio" | "sannin" | "selo" | "portao" | "dote"; title: string; at: string; auto: boolean; who: EvoWho[] };
 export type GameState = {
   evo?: Evo[];
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;

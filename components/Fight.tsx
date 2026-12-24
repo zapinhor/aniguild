@@ -3,7 +3,8 @@
 import { danoNum, hpDe, maxDoAlvo, selo, vidaTxt } from "@/lib/luta/vida";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "./ui";
-import { FX_COLOR, fxOf, type Fx as Kind } from "@/lib/jutsu";
+import { OlhoDoCla } from "./Dote";
+import { FX_COLOR, PROPRIAS, corDoGolpe, fxOf, type Fx as Kind } from "@/lib/jutsu";
 import type { Clan } from "@/lib/kv";
 
 export type Fighter = { id: number; name: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier?: number; age?: number | null; kekkei?: string | null; rank?: number; country?: string; hp?: number | null };
@@ -93,13 +94,13 @@ export function FightScene({ a, b, h, t, win, end, clanOf, place, onPick, colors
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-stone-700 sm:aspect-[16/8.4]" style={{ containerType: "inline-size" }}>
       <div className={`absolute inset-0 ${hot && (fx === "terra" || fx === "fogo" || fx === "rasengan" || hot[2] > 28) ? "kv-quake" : ""}`}><Backdrop place={place} /></div>
-      {hot && <div key={`f${hot[0]}`} className="kv-flashbg pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at ${hot[1] === 1 ? 74 : 26}% 65%, ${FX_COLOR[fx]}77, transparent 55%)` }} />}
+      {hot && <div key={`f${hot[0]}`} className="kv-flashbg pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at ${hot[1] === 1 ? 74 : 26}% 65%, ${corDoGolpe(hot[5])}77, transparent 55%)` }} />}
       {quiet ? <p key={quiet} className="kv-pop absolute inset-x-[6%] top-[7%] mx-auto w-fit rounded-lg bg-black/70 px-3 py-1.5 text-center text-xs text-stone-100 sm:text-sm">{quiet}</p> : <div className="absolute inset-x-[4%] top-[4%] flex items-start gap-3">{[0, 1].map((i) => <div key={i} className={`flex-1 ${i ? "text-right" : ""}`}><div className={`h-3 overflow-hidden rounded-full border border-black/60 bg-stone-900/90 ${i ? "flex justify-end" : ""}`}><div className="h-full transition-all duration-500" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></div><div className="mt-0.5 text-[11px] font-bold tabular-nums text-white [text-shadow:0_1px_3px_#000]">{vidaTxt(hp[i], hpDe(i ? b : a))}</div></div>)}</div>}
       <div className={`absolute inset-x-[7%] bottom-[7%] flex items-end ${quiet ? "kv-stroll justify-center" : "justify-between"}`}>{team(a, 0)}{team(b, 1)}</div>
       {hot && <>
         <div key={hot[0]} className={`pointer-events-none absolute top-[48%] h-[26%] w-[20%] ${still ? "kv-burst" : hot[1] === 1 ? "kv-shot-r" : "kv-shot-l"}`} style={still ? { left: hot[1] === 1 ? "68%" : "12%" } : undefined}><Fx kind={fx} move={hot[5]} /></div>
         <b key={`d${hot[0]}`} className="kv-float absolute text-2xl text-red-400 [text-shadow:0_2px_4px_#000] sm:text-3xl" style={{ left: hot[1] === 1 ? "76%" : "18%", top: "36%" }}>{hot[6] === "esquiva" ? "esquivou" : `−${danoNum(hot, maxDoAlvo(hot, a, b))}`}</b>
-        <div key={`n${hot[0]}`} className="kv-move absolute inset-x-0 top-[20%] text-center"><span className="font-ninja inline-block border-y px-5 py-0.5 text-sm text-white sm:text-xl" style={{ background: `linear-gradient(90deg, transparent, ${FX_COLOR[fx]}aa, #000c, ${FX_COLOR[fx]}aa, transparent)`, borderColor: FX_COLOR[fx] }}>{hot[5]}!{selo(hot) && ` · ${selo(hot)}`}</span>{fx === "olho" && <Eye move={hot[5]} className="mx-auto mt-1 w-[clamp(70px,16cqw,130px)]" />}</div>
+        <div key={`n${hot[0]}`} className="kv-move absolute inset-x-0 top-[20%] text-center"><span className="font-ninja inline-block border-y px-5 py-0.5 text-sm text-white sm:text-xl" style={{ background: `linear-gradient(90deg, transparent, ${corDoGolpe(hot[5])}aa, #000c, ${corDoGolpe(hot[5])}aa, transparent)`, borderColor: corDoGolpe(hot[5]) }}>{hot[5]}!{selo(hot) && ` · ${selo(hot)}`}</span>{fx === "olho" && (PROPRIAS.has(hot[5]) ? <OlhoDoCla clan={clanOf(PROPRIAS.get(hot[5])!.clan)} className="mx-auto mt-1 w-[clamp(70px,16cqw,130px)]" /> : <Eye move={hot[5]} className="mx-auto mt-1 w-[clamp(70px,16cqw,130px)]" />)}</div>
       </>}
     </div>
   );

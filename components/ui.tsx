@@ -90,7 +90,7 @@ export function Rosto({ r, clan, country }: { r: Rostinho; clan?: Clan | null; c
   return foto ? <img data-foto src={foto} alt="" className="h-full w-full object-cover" />
     : r.look ? <KageFace look={r.look} />
     : r.image ? <img src={r.image} alt="" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} />
-    : r.id !== undefined ? <NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, olho: r.olho?.s, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /> : null;
+    : r.id !== undefined ? <NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, olho: r.olho?.s, iris: r.dote?.s && clan?.id === r.dote.c && clan.poder?.t === "olho" ? clan.poder.e.i : undefined, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /> : null;
 }
 /** Coração dos favoritos, no canto do retrato. */
 export const Coracao = ({ size = 14, className = "" }: { size?: number; className?: string }) => <svg data-fav viewBox="0 0 24 24" width={size} height={size} className={className} role="img" aria-label="Favorito"><path d="M12 21s-9-5.6-9-12.2A5.1 5.1 0 0112 5.6a5.1 5.1 0 019 3.2C21 15.4 12 21 12 21z" fill="#fb7185" stroke="#1c1917" strokeWidth="2.4" strokeLinejoin="round" /></svg>;

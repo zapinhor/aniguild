@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
 import { RumoKage, Treino, TreinoSannin } from "@/components/Evolucao";
+import { DotePainel } from "@/components/Dote";
 import { OlhoPainel } from "@/components/Olho";
 import { PoderTag, PoderesPainel } from "@/components/Poderes";
 import { Attrs, ClanTag, Modal, RetratoGrande, SpecTag, Traits, Bar } from "@/components/ui";
@@ -35,7 +36,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
   const s = state!;
   const live = s.residents.find((r) => r.id === id);
   useEffect(() => setFoto(false), [id]);
-  useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage, live?.olho?.s, live?.olho?.c, live?.portao?.g, live?.portao?.m, (live?.selo?.c ?? 0) >= 100]);
+  useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage, live?.olho?.s, live?.olho?.c, live?.portao?.g, live?.portao?.m, (live?.selo?.c ?? 0) >= 100, live?.dote?.s]);
   const r = live ?? full;
   const clan = (cid: number | null) => s.clans.find((c) => c.id === cid) ?? null;
   if (!r) return <Modal open onClose={onClose} title="…"><p className="text-stone-500">Carregando…</p></Modal>;
@@ -64,7 +65,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
           {r.status === "morador" && !r.char_id && age(r) < 25 && (() => { const a = age(r), alvo = a < 12 ? 12 : a < 16 ? 16 : 25; return <div className="text-[11px] text-sky-300">Cresce {a < 12 ? 4 : 2} anos por dia: faz {alvo} em {until(new Date(now + (daysTo(alvo) - daysTo(a)) * 86400000).toISOString(), now)}.</div>; })()}
           <div className="flex flex-wrap items-center gap-1"><ClanTag clan={c} kekkei={r.kekkei} kekkei2={r.kekkei2} olho={r.olho} id={r.id} /><PoderTag r={r} /><PurityTag r={r} long /></div>
           <div className="flex flex-wrap items-center gap-1"><SpecTag r={r} /><Traits traits={r.traits} /></div>
-          {c?.kekkei_desc && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
+          {c?.kekkei_desc && !c.poder?.d && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
         </div>
         <div className="text-right">
           <div className="text-lg font-bold" style={{ color: happyColor(h) }}>{Math.round(h)}%</div>
@@ -85,6 +86,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
         <span className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-0.5 tabular-nums sm:grid-cols-6">{ATTRS.map((a) => <span key={a} className="flex justify-between gap-1"><span className="text-stone-400">{ATTR_SHORT[a]}</span><b className="text-emerald-300">{comBesta(live[a], live.jin!.m, a)}</b></span>)}</span><span className="mt-1 block text-[11px] text-stone-500">Atributos com a força da besta. Os de cima são os da própria pessoa.</span></Link>}
       <Genes r={{ ...(r as Resident), hp: r.hp ?? full?.hp, ev: full?.ev }} />
       <OlhoPainel r={r as Resident} meu={!!live && live.status === "morador" && !live.loan_from} hist={full?.olho} />
+      <DotePainel r={r as Resident} meu={!!live && live.status === "morador" && !live.loan_from} />
       <PoderesPainel r={r as Resident} meu={!!live && live.status === "morador" && !live.loan_from} />
       {treino && live && <div data-treino className="mt-3 space-y-2.5 rounded-lg border border-orange-900/60 bg-orange-950/10 p-3"><Treino form={treino.form} rank={live.rank} />
         <p className="text-[11px] text-stone-400">{treino.form >= 100 ? `Força máxima de ${rankName(live.rank).toLowerCase()}. Próximo passo: ${nextRank(live.rank)}.` : `100% em ${inDays(treino.days)}, com até +${treino.gain} em cada atributo nesta patente. Missões aceleram.`}{treino.up > 0 ? <> Nesta patente já ganhou <b className="text-emerald-300">+{treino.up} de poder</b>.</> : null}{live.rank === 0 && treino.q === null && treino.form < 100 ? <b className="text-amber-300"> Sem equipe, o treino é bem mais lento.</b> : null}</p>

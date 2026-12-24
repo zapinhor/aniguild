@@ -1,10 +1,11 @@
 // A cena inteira da luta em um instante: quem está onde, em que pose, e o golpe por cima.
 import type { Fighter } from "@/components/Fight";
-import { BASE, daVez, dentro, lanceEm, type Agenda, type Lance, type Placar } from "./agenda";
+import { BASE, daVez, dentro, lanceEm, pancada, type Agenda, type Lance, type Placar } from "./agenda";
 import type { Arte, Lugar, Mov } from "./arte";
 import { fotoJa } from "@/lib/fotos";
 import { porte } from "./elenco";
-import { efeito, envolve, naMao } from "./efeitos";
+import { PROPRIAS } from "../jutsu";
+import { efeito, envolve, manto, naMao } from "./efeitos";
 import { comoAnimar, type Como } from "./golpes";
 import { A, CHAO, L, QPS, acaso, faixa, lim, mix, pincel, sai, vai } from "./pincel";
 import { CABECA, SOBE, TAMANHO, foto } from "./rosto";
@@ -90,9 +91,17 @@ export function desenha(c: CanvasRenderingContext2D, z: Entrada) {
   if (z.fera) p.sombra(feraCasa.x, CHAO, 2.6);
   for (const a of atores) p.sombra(a.x, a.chao, a.e, a.alt);
   if (z.fera) desenhaFera();
+  // manto que já foi chamado: fica atrás da pessoa até segurar 4 golpes
+  if (!z.passeio) times.forEach((lista, q) => {
+    const i = g.lances.findLastIndex((x) => x.hit[1] === q + 1 && x.hit[6] === "manto" && pancada(x) <= T); if (i < 0 || !lista.length || P.caiu[q] !== null) return;
+    const m = PROPRIAS.get(g.lances[i].hit[5]); if (!m?.manto || g.lances.slice(i + 1).filter((x) => x.hit[1] !== q + 1 && x.hit[6] !== "esquiva" && pancada(x) <= T).length >= 4) return;
+    const a = atores[q ? z.a.length + daVez(g.lances[i].hit, lista.length) : daVez(g.lances[i].hit, lista.length)]; if (a === age && como?.manto) return;
+    manto(p, m.manto, m.mantoCor ?? m.cor, a.x, a.y - a.alt, a.e, a.lado, 0.62, z.calmo ? 0 : R);
+  });
   for (const a of [...atores].sort((s, t) => s.y - t.y)) if (a !== age) poe(a);
   if (age) {
     if (!z.calmo && como?.jeito === "corpo" && (age.mov === "corrida" || age.mov === "salto")) for (const [d, al] of [[80, 0.14], [42, 0.26]]) poe({ ...age, x: age.x - age.lado * d * (u > 1.2 ? -1 : 1) }, al);
+    if (como?.manto) manto(p, como.manto, como.mantoCor ?? como.luz, age.x, age.y - age.alt, age.e, age.lado, z.calmo ? 1 : vai(faixa(u, 0.04, 0.42)) * (l!.hit[6] === "manto" ? 1 - 0.38 * faixa(u, 1.4, 1.8) : 1 - faixa(u, 1.4, 1.75)), z.calmo ? 0 : R);
     if (como?.aura && !z.calmo) envolve(p, u, age.x, age.y - age.alt, age.e, como.aura);
     poe(age);
     if (como?.fx === "rasengan") naMao(p, u, age.x + age.lado * (age.mov === "corrida" ? -40 : 150) * age.e, age.y - age.alt - (age.mov === "corrida" ? 210 : 250) * age.e, age.e);

@@ -6,6 +6,7 @@ import { PORTOES, SELO_CONTROLE, SELO_COR, controle, corpo, oitavoTrava, portaoD
 import { inDays } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
 import { useGame, useNow } from "./Game";
+import { DoteTag } from "./Dote";
 import { Icon } from "./Icon";
 import { Bar } from "./ui";
 
@@ -30,12 +31,11 @@ export function PortaoArte({ g, aberto, size = 30 }: { g: number; aberto: boolea
     <text x="20" y="29" textAnchor="middle" fontSize="15" fontWeight="900" fontFamily="serif" fill={aberto ? "#1c0f07" : "#a8a29e"}>{p.k}</text></svg>;
 }
 
-type P = { selo?: Resident["selo"]; portao?: Resident["portao"]; id?: number };
+type P = { selo?: Resident["selo"]; portao?: Resident["portao"]; dote?: Resident["dote"]; id?: number };
 /** Etiquetas curtas de quem já tem um dos poderes. */
 export function PoderTag({ r }: { r: P }) {
   const g = portoes(r), cheio = seloCheio(r), n = r.selo?.n ?? 0;
-  if (!g && !n) return null;
-  return <>{n > 0 && <span data-selo-tag title={cheio ? "Selo Byakugou cheio: salva a vida uma vez" : `Selo Byakugou guardando chakra: ${Math.floor(r.selo!.c)}%`} className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px]" style={{ background: "#a855f722", color: SELO_COR }}><SeloArte c={r.selo!.c} size={13} id={`t${r.id ?? 0}`} />Byakugou{cheio ? "" : ` ${Math.floor(r.selo!.c)}%`}</span>}
+  return <><DoteTag d={r.dote} />{n > 0 && <span data-selo-tag title={cheio ? "Selo Byakugou cheio: salva a vida uma vez" : `Selo Byakugou guardando chakra: ${Math.floor(r.selo!.c)}%`} className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px]" style={{ background: "#a855f722", color: SELO_COR }}><SeloArte c={r.selo!.c} size={13} id={`t${r.id ?? 0}`} />Byakugou{cheio ? "" : ` ${Math.floor(r.selo!.c)}%`}</span>}
     {g > 0 && <span data-portao-tag={g} title={PORTOES[g - 1].nome} className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] ${g === 8 ? "kv-pulse font-bold" : ""}`} style={{ background: `${PORTOES[g - 1].cor}22`, color: PORTOES[g - 1].cor }}><b className="font-serif">{PORTOES[g - 1].k}</b>{g === 8 ? "8º portão" : g === 1 ? "1 portão" : `${g} portões`}</span>}</>;
 }
 
