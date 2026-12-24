@@ -32,6 +32,15 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 24. [Combinados com o dono do jogo](#24-combinados-com-o-dono-do-jogo)
 25. [Histórico](#25-histórico)
 26. [Jinchuuriki](#26-jinchuuriki)
+27. [Fotos dos moradores e favoritos](#27-fotos-dos-moradores-e-favoritos-migração-0094)
+28. [Foto grande ao tocar no retrato](#28-foto-grande-ao-tocar-no-retrato-migração-0095)
+29. [Ninjas sem limite de atributo](#29-ninjas-sem-limite-de-atributo-migração-0096)
+30. [Temporadas e a virada para a 1.0](#30-temporadas-e-a-virada-para-a-10-migração-0097)
+31. [Sharingan que desperta e evolui](#31-sharingan-que-desperta-e-evolui-migração-0098)
+32. [Treino sannin separado da patente](#32-treino-sannin-separado-da-patente-migração-0099)
+33. [Notas da versão](#33-notas-da-versão)
+34. [Inglês e português](#34-inglês-e-português-migração-0100)
+35. [Domínio kagevillage.com](#35-domínio-kagevillagecom-migração-0101)
 
 ---
 
@@ -405,3 +414,51 @@ Publicado em 24/12/2026.
 - **Não mudou:** o máximo de cada atributo ao nascer (`kv_birth`) e o limite do treino solo do Kage (100 + 4 por nível). Sem o de nascença, cada geração nasceria mais forte sem parar: na simulação, passa de 1.000 por atributo na 3ª geração com sangue lendário.
 - O ganho perdido no teto antes da mudança não volta. `kv_rank_cap` ficou sem uso.
 - **Simulação** (criança de 696 de poder, escola com qualidade 120): sannin com 1.337 antes e 2.522 agora. Nas lutas, 1,5 vez o poder do rival vence 84%, e o dobro vence 97%.
+
+## 30. Temporadas e a virada para a 1.0 (migração 0097)
+Pronto no branch, aguardando o OK para publicar.
+- **Temporada 0** é o playtest. **Temporada 1** é a versão 1.0 e começa em 01/01/2027 à 0h de Brasília (03:00 UTC). O menu mostra a temporada e a contagem; a tela da Vila tem o quadro com quem fica e os prêmios que a vila está ganhando.
+- **Relógio:** publicar a 0097 já agenda a virada no `pg_cron` (`kv_temporada_vira`, tenta a cada minuto das 03:00 às 03:59 UTC). Avisos em 30/12 às 21h, 31/12 às 12h e às 23h de Brasília. Para adiar: mudar `temporada_fim` em `kv_config` e os quatro agendamentos `kv_temporada_*`.
+- **`kv_season_reset`:** copia todas as tabelas `kv_*` (menos as chaves dos avisos) para o esquema `kv_temporada0`, entrega os prêmios, guarda o que fica em `kv_legacy` e zera o resto. Tudo numa transação: se algo falhar, nada muda.
+- **O que some:** vilas, moradores, construções, dinheiro, relíquias, negócios, guerras, alianças, amizades, chat e notícias. Os códigos de resgate antigos ficam desligados.
+- **O que fica:** contas, perfis, avisos do celular, nome, logo e cor da vila (o nome fica reservado para o dono), títulos e cosméticos, e **1 morador genérico** por jogador.
+- **Quem fica** (`kv_keep`, `kv_set_keep`): só genéricos moradores fixos. Sem escolha, vai o mais forte. Volta com a idade, a patente, os genes, os atributos, as fotos, o Sharingan e o Modo Sábio que tinha; sem cônjuge, cargo, besta ou relíquia.
+- **Clã criado por mutação:** se quem fica é de um clã assim (primeiro ou segundo sangue), o clã, o poder, a logo e a imagem continuam. Os outros clãs criados são apagados.
+- **Prêmios** (`kv_awards`): os 3 primeiros de 18 rankings. Mortes e desertores não dão prêmio. Título e moldura do 1º ao 3º, fundo só para o 1º. O jogador escolhe o que usar no Perfil (`kv_set_cos`, `kv_cos`).
+
+## 31. Sharingan que desperta e evolui (migração 0098)
+Pronto no branch, aguardando o OK para publicar.
+- **Coluna `olho`** em `kv_residents`: `s` nível, `x` o que já viveu, `b` de onde vem o sangue (0 = não evolui), `h` história, `c` quando recebeu células Senju.
+- **Níveis:** adormecido, 1, 2 e 3 tomoe, Mangekyō, Mangekyō Eterno e Rinnegan. Cada nível soma genes (IV) e treino na hora e aumenta todo ganho futuro (EV): +5, 10, 15, 25, 35 e 50%.
+- **O que conta:** missão, expedição, emboscada, guerra, defesa da vila, exames chunin e jounin (internos e externos), ameaça do país, besta com cauda, lendários, batalhas e treinos do Kage, festival, promoção, ferimento, casamento, filho e treino completo (`kv_eye_event`, chamado por gatilhos). A chance cresce com o que a pessoa já viveu, e a barra cheia garante até 3 tomoe.
+- **Mangekyō:** vem quase sempre de perder alguém da família ou da equipe (`kv_eye_loss`), a partir de 12 anos. **Eterno:** cirurgia no Hospital nível 2 com os olhos de pai, mãe, filho ou irmão com Mangekyō, vivo ou morto. **Rinnegan:** Eterno + linhagem Senju (células implantadas há 5 dias, sangue de nascença ou o Sábio dos Seis Caminhos na vila) + beira da morte ou velhice.
+- **Avisos:** janela na tela, sino, celular e, do Mangekyō em diante, notícias. A ficha mostra o olho, o nível, a barra e a história. Moradores tem o grupo Sharingan.
+- Quem já tinha o Sharingan começou com 1 tomoe. Personagens do anime chegam com o olho que têm no anime.
+- **Ritmo medido:** metade dos Uchiha ativos chega ao Mangekyō em cerca de 50 dias.
+
+## 32. Treino sannin separado da patente (migração 0099)
+Pronto no branch, aguardando o OK para publicar.
+- Quem aprende o Modo Sábio ganha a barra `sage_form`, logo abaixo da barra da patente. Quem não aprendeu não vê.
+- **Dias para 100%** (genin, chunin, jounin, jounin de elite, nível Kage): perfeito 7,0 / 6,1 / 5,4 / 4,8 / 4,4; imperfeito 10,5 / 9,1 / 8,1 / 7,2 / 6,6.
+- Completa, a pessoa luta como patente máxima (perfeito) ou jounin (imperfeito) mesmo sendo genin, e ganha +20 ou +10 em cada atributo, mais o bônus do sangue e do olho. Exemplo medido: genin perfeito de 478 para 1.200 de poder.
+
+## 33. Notas da versão
+Pronto no branch, aguardando o OK para publicar.
+- Página `/novidades/`, ao lado de Notícias. O texto mora em `lib/notas.ts`, a nota mais nova em cima. **Toda atualização publicada a partir da 1.0 ganha uma nota**, em português ali e em inglês no dicionário.
+
+## 34. Inglês e português (migração 0100)
+Pronto no branch, aguardando o OK para publicar.
+- **O código e o banco continuam em português.** Em inglês, `public/i18n/pagina.js` troca os textos da tela usando o dicionário `public/i18n/en.json` (frase em português → inglês, com lacunas `{0}`) e o motor `public/i18n/motor.js`. Em português nada disso é baixado.
+- **Detecção:** aparelho em português abre em português; qualquer outro idioma abre em inglês. `?lang=en` ou `?lang=pt` no endereço também troca. O botão com o globo fica no menu, no login e na criação da vila. A escolha fica em `localStorage` (`kv-lang`).
+- **Fica como o jogador escreveu:** chat e nomes (`translate="no"` ou a lista de nomes lida das respostas do banco, em `lib/supabase.ts`).
+- **Também em inglês:** datas (`LOC`), falas dos moradores (`lib/frases.en.ts`), textos dentro das lutas, caixas de confirmação e avisos do celular (`public/sw.js`).
+- **Ao criar um texto novo:** acrescentar a linha em `en.json` e rodar `node scripts/i18n/testa.mjs`. `scripts/i18n/extrai.mjs` lista os textos do código. Texto sem tradução aparece em português, sem quebrar nada.
+- **0100:** os enigmas dos lendários aceitam a resposta nas duas línguas, com ou sem acento.
+
+## 35. Domínio kagevillage.com (migração 0101)
+Pronto no branch, aguardando o OK para publicar.
+- O site descobre sozinho o caminho em que mora: `pages.yml` usa o que o GitHub Pages informa (`/aniguild` no github.io, vazio no domínio próprio). **Depois de ligar o domínio nas configurações do GitHub Pages é preciso publicar de novo** (rodar a ação "Publicar no GitHub Pages"); até isso terminar, o site fica sem estilo por alguns minutos.
+- **Cloudflare:** quatro registros A em `@` (185.199.108.153, .109.153, .110.153, .111.153) e um CNAME `www` → `zapinhor.github.io`, todos com o proxy desligado (nuvem cinza).
+- **Supabase:** Site URL `https://kagevillage.com` e `https://kagevillage.com/**` nos Redirect URLs, senão os e-mails de senha voltam para o endereço antigo.
+- O endereço antigo redireciona. O navegador trata o novo como outro site: cada jogador entra de novo e religa os avisos do celular.
+- **0101:** os avisos guardam de qual endereço vieram; quem liga no novo deixa de receber pelo antigo. O link do aviso é relativo.
