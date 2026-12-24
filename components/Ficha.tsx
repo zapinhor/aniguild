@@ -13,6 +13,9 @@ import { PurityTag } from "@/components/Clans";
 import { Genes } from "@/components/Genes";
 import { DismissNinjas, canDismiss } from "@/components/Jobs";
 import { FamilyTree } from "@/components/FamilyTree";
+import { BotaoFav } from "@/components/Favoritos";
+import { FotoMorador } from "@/components/FotoMorador";
+import { useTemFoto } from "@/lib/fotos";
 import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { FN_LABEL, WORK_MAX, fitColor, fitness, workBonus, workHours, workLevel, workNext, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
@@ -26,9 +29,10 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
   const { state, act } = useGame();
   const now = useNow();
   const [full, setFull] = useState<Full | null>(null);
-  const [tab, setTab] = useState<"ficha" | "familia">("ficha"), [leave, setLeave] = useState(false);
+  const [tab, setTab] = useState<"ficha" | "familia">("ficha"), [leave, setLeave] = useState(false), [foto, setFoto] = useState(false), temFoto = useTemFoto(id);
   const s = state!;
   const live = s.residents.find((r) => r.id === id);
+  useEffect(() => setFoto(false), [id]);
   useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage]);
   const r = live ?? full;
   const clan = (cid: number | null) => s.clans.find((c) => c.id === cid) ?? null;
@@ -44,6 +48,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
 
   async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? (r!.rank < 0 ? `${r!.name} entrou na academia ninja.` : `${r!.name} agora é ninja.`) : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
 
+  if (foto && live) return <Modal open onClose={onClose} title={`Fotos de ${r.name}`}><FotoMorador r={live} onDone={() => setFoto(false)} /></Modal>;
   return (
     <Modal open wide={tab === "familia"} onClose={onClose} title={r.name}>
       <div className="mb-3 flex gap-1.5">{([["ficha", "Ficha e jutsus"], ["familia", "Árvore da família"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}</div>
@@ -64,6 +69,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
           <div className="text-[10px] text-stone-500">felicidade</div>
         </div>
       </div>
+      {live?.status === "morador" && <div className="mt-3 flex flex-wrap gap-2"><BotaoFav r={live} texto />{!live.loan_from && <button data-trocar-foto className="btn-ghost btn-sm" onClick={() => setFoto(true)}><Icon name="camera" size={16} />{temFoto ? "Trocar ou tirar fotos" : "Escolher fotos"}</button>}</div>}
       {thoughts.length > 0 && r.status === "morador" && (
         <div className="mt-3 flex gap-3 rounded-xl border border-stone-800 bg-stone-900 p-3">
           <div className="flex w-16 shrink-0 flex-col items-center gap-1 text-center text-[11px] font-semibold" style={{ color: emo.color }}><MoodFace e={emo} size={34} />{emo.label}</div>

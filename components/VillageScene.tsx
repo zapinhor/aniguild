@@ -5,9 +5,8 @@ import { memo, useMemo, useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { HospitalPanel } from "./Hospital";
-import { KageFace } from "./KageFace";
-import { NinjaFace } from "./NinjaFace";
-import { Avatar, Modal } from "./ui";
+import { Avatar, Coracao, Modal, Rosto } from "./ui";
+import { favPrimeiro, favoritos } from "@/lib/fotos";
 import { workLevel } from "@/lib/work";
 import { liveMood, thoughtNow } from "@/lib/mood";
 import { CASA, NICHO, PREDIO, VILA } from "@/lib/vila";
@@ -120,8 +119,8 @@ export function VillageScene() {
   const now = useNow(), s = state!;
   const [sel, setSel] = useState<Sel | null>(null);
   const d = new Date(now), hour = d.getHours(), xmas = d.getMonth() === 11 && d.getDate() >= 10 || d.getMonth() === 0 && d.getDate() <= 6;
-  const slot = Math.floor(now / 600000);
-  const people = useMemo(() => { const home = s.residents.filter((r) => r.status === "morador" && !(r.busy_until && new Date(r.busy_until).getTime() > Date.now()) && age(r) >= 3); return [...home].sort((a, b) => hash(a.id + slot * 7) - hash(b.id + slot * 7)).slice(0, Math.min(WALK.length, 3 + Math.floor(home.length / 8))); }, [s.residents, slot]);
+  const slot = Math.floor(now / 600000), favs = favoritos(s);
+  const people = useMemo(() => { const home = s.residents.filter((r) => r.status === "morador" && !(r.busy_until && new Date(r.busy_until).getTime() > Date.now()) && age(r) >= 3); return favPrimeiro([...home].sort((a, b) => hash(a.id + slot * 7) - hash(b.id + slot * 7)), favs).slice(0, Math.min(WALK.length, 3 + Math.floor(home.length / 8))); }, [s.residents, slot, favs]);
   const b = sel?.kind === "b" ? sel.k : null, r: Resident | null = sel?.kind === "r" ? s.residents.find((x) => x.id === sel.id) ?? null : null;
   const lvl = b ? s.buildings[b]?.level ?? 0 : 0, end = b ? s.buildings[b]?.building_until ?? null : null;
   const inn = b && lvl ? inside(b, s, now) : null;
@@ -136,7 +135,7 @@ export function VillageScene() {
             <Scene s={s} hour={hour} xmas={xmas} pick={setSel} />
             {people.map((p, i) => { const [x1, y1, x2, y2] = WALK[i]; return (
               <button key={p.id} aria-label={p.name} onClick={() => setSel({ kind: "r", id: p.id })} className="kv-walk absolute h-6 w-6 md:h-8 md:w-8" style={{ "--x1": `${x1}%`, "--y1": `${y1}%`, "--x2": `${x2}%`, "--y2": `${y2}%`, animationDuration: `${15 + (p.id % 9)}s`, animationDelay: `${-(p.id % 13)}s` } as React.CSSProperties}>
-                <span className={`kv-hop block h-full w-full overflow-hidden rounded-full border-2 bg-stone-200 shadow-md ${p.is_kage ? "border-amber-400" : p.role === "ninja" ? "border-orange-700" : "border-stone-600"}`}>{p.look ? <KageFace look={p.look} /> : p.image ? <img src={p.image} alt="" className="h-full w-full object-cover object-top" /> : <NinjaFace p={{ id: p.id, sex: p.sex, age: age(p), clan: s.clans.find((c) => c.id === p.clan_id)?.name, kekkei: p.kekkei, role: p.role, rank: p.rank, is_kage: p.is_kage, country: s.village.country }} />}</span>
+                <span className={`kv-hop block h-full w-full overflow-hidden rounded-full border-2 bg-stone-200 shadow-md ${favs.has(p.id) ? "border-rose-400" : p.is_kage ? "border-amber-400" : p.role === "ninja" ? "border-orange-700" : "border-stone-600"}`}><Rosto r={{ ...p, age: age(p) }} clan={s.clans.find((c) => c.id === p.clan_id)} /></span>{favs.has(p.id) && <Coracao size={15} className="absolute -left-1.5 -top-1.5" />}
               </button>); })}
           </div>
         </div>

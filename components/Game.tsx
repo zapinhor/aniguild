@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Fallen, GameState } from "@/lib/kv";
 import { remonta, type Leve, type Memoria } from "@/lib/estado";
+import { lerFotos } from "@/lib/fotos";
 import { FORA_MIN, foto, gravarFoto, lerFoto, marcarSaida, type Volta } from "@/lib/fora";
 import { sfx } from "@/lib/sfx";
 import { AVISOS, avisoDe, tocarAvisos } from "@/lib/avisos";
@@ -139,6 +140,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("visibilitychange", back); window.addEventListener("pagehide", sair);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", back); window.removeEventListener("pagehide", sair); if (retry.current) clearTimeout(retry.current); };
   }, [uid, refresh]);
+  // fotos escolhidas pelos jogadores: um índice pequeno ao entrar e a cada 5 minutos com o jogo na tela
+  useEffect(() => {
+    if (!uid) return;
+    lerFotos(); const t = setInterval(() => { if (document.visibilityState === "visible") lerFotos(); }, 300000);
+    return () => clearInterval(t);
+  }, [uid]);
   // ?convite=CODIGO em qualquer link guarda o código para a fundação da vila
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("convite");

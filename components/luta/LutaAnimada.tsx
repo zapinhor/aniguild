@@ -9,6 +9,7 @@ import { atualiza, daVez, dentro, lanceEm, nova, placar } from "@/lib/luta/agend
 import { carregaArte, type Arte } from "@/lib/luta/arte";
 import { desenha } from "@/lib/luta/cena";
 import { elenco } from "@/lib/luta/elenco";
+import { temFoto } from "@/lib/fotos";
 import { L } from "@/lib/luta/pincel";
 import { corVida, danoNum, destaque, hpDe, maxDoAlvo, vidaTxt } from "@/lib/luta/vida";
 
@@ -27,7 +28,7 @@ export function LutaAnimada(props: Props) {
 
   useEffect(() => {
     let vivo = true; setDemora(false);
-    const corpos = elenco([...agora.current.a, ...agora.current.b]), espera = setTimeout(() => vivo && setDemora(true), 1500);
+    const corpos = elenco([...agora.current.a, ...agora.current.b].map((f) => ({ ...f, image: f.image ?? (temFoto(f.id) ? "foto" : null) }))), espera = setTimeout(() => vivo && setDemora(true), 1500);
     carregaArte(place, corpos).then((x) => { if (vivo) setArte({ chave, arte: x, corpos }); }).catch((e) => { console.warn("Luta animada indisponível, usando a cena simples:", e); if (vivo) setFalhou(chave); }).finally(() => clearTimeout(espera));
     return () => { vivo = false; clearTimeout(espera); };
   }, [chave, place]);

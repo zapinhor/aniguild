@@ -6,22 +6,26 @@ import { BASE, LANDMARKS, LANDS } from "@/lib/geo";
 import { FOE, REL, route, whereIs, type Op, type OpNinja, type Pt, type VillageDot } from "@/lib/ops";
 import { CrestMark, flagColor, npcFlag } from "./VillageCrest";
 import { TIERS, type Clan, type Flag } from "@/lib/kv";
+import { favoritos, useFoto } from "@/lib/fotos";
+import { useGame } from "./Game";
 
 const W = 1200, H = 706, R = H / W;
 type View = { x: number; y: number; w: number };
 const fit = (v: View): View => { const w = Math.min(W, Math.max(150, v.w)); return { w, x: Math.min(W - w, Math.max(0, v.x)), y: Math.min(H - w * R, Math.max(0, v.y)) }; };
 
 function Token({ r, clan, country, x, y, rad, cls = "" }: { r: OpNinja; clan?: Clan | null; country: string; x: number; y: number; rad: number; cls?: string }) {
-  const ring = TIERS[r.tier]?.color ?? (r.is_legend ? "#fbbf24" : "#fef3c7"), id = `tk${r.id}`;
+  const ring = TIERS[r.tier]?.color ?? (r.is_legend ? "#fbbf24" : "#fef3c7"), id = `tk${r.id}`, minha = useFoto(r.id), fav = favoritos(useGame().state).has(r.id);
   return (
     <g transform={`translate(${x},${y})`}><g className={cls}>
       <title>{r.name}</title>
       <ellipse cy={rad * 1.02} rx={rad * 0.95} ry={rad * 0.32} fill="#000" opacity=".35" />
       <circle cy={rad * 0.16} r={rad} fill="#44403c" />
+      {fav && <circle r={rad * 1.2} fill="none" stroke="#fb7185" strokeWidth={rad * 0.2} />}
       <circle r={rad} fill={clan?.color ?? "#78716c"} stroke={ring} strokeWidth={rad * 0.17} />
       <clipPath id={id}><circle r={rad * 0.86} /></clipPath>
       <g clipPath={`url(#${id})`}>
-        {r.image ? <image href={r.image} x={-rad} y={-rad} width={rad * 2} height={rad * 2.7} preserveAspectRatio="xMidYMin slice" />
+        {minha ? <image href={minha} x={-rad} y={-rad} width={rad * 2} height={rad * 2} preserveAspectRatio="xMidYMid slice" />
+          : r.image ? <image href={r.image} x={-rad} y={-rad} width={rad * 2} height={rad * 2.7} preserveAspectRatio="xMidYMin slice" />
           : <svg x={-rad} y={-rad} width={rad * 2} height={rad * 2}><NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country }} /></svg>}
       </g>
     </g></g>

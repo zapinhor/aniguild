@@ -38,6 +38,11 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-tier-5::before { inset: -5px; background: conic-gradient(from 0deg, #fffbeb, #f59e0b, #c4b5fd, #ffffff, #fbbf24, #a78bfa, #fffbeb); box-shadow: 0 0 16px 3px rgba(253,230,138,.7), 0 0 34px 8px rgba(167,139,250,.35); animation: kv-spin 5s linear infinite; }
 .kv-tier-5::after { content: ""; position: absolute; inset: -11px; z-index: -2; border-radius: 9999px; border: 1.5px dashed rgba(253,230,138,.65); animation: kv-spin 14s linear infinite reverse; }
 .kv-god-mark { z-index: 2; line-height: 1; padding: 1px 3px; border-radius: 4px; background: #1c1917; color: #fde68a; border: 1px solid #f59e0b; font-family: serif; font-weight: 900; }
+/* favoritos: anel rosa por fora de qualquer outra borda */
+.kv-fav { box-shadow: 0 0 0 2px #fb7185, 0 0 12px 2px rgba(251,113,133,.55); }
+.kv-fav.ring-2 { box-shadow: 0 0 0 2px #fbbf24, 0 0 0 4px #fb7185, 0 0 14px 4px rgba(251,113,133,.5); }
+.kv-tier-3.kv-fav, .kv-tier-4.kv-fav { box-shadow: 0 0 0 5px #fb7185, 0 0 14px 5px rgba(251,113,133,.5); }
+.kv-tier-5.kv-fav { box-shadow: 0 0 0 7px #fb7185, 0 0 18px 7px rgba(251,113,133,.5); }
 .kv-god-card { border-color: #f59e0b !important; background: radial-gradient(circle at 12% 0%, rgba(253,230,138,.20), transparent 45%), radial-gradient(circle at 90% 100%, rgba(167,139,250,.20), transparent 50%), #0c0a09; box-shadow: 0 0 22px rgba(245,158,11,.25); }
 /* fichas do mapa ao vivo */
 @keyframes kv-hop { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }

@@ -21,8 +21,8 @@ export const TAMANHO = 100, SOBE = 7, LADO = 256;   // na escala da folha: diâm
 
 const fotos = new Map<string, HTMLCanvasElement | null>();   // null = ainda carregando ou falhou: fica a cabeça desenhada
 // A foto recortada em círculo, com o mesmo enquadramento do retrato (ui.tsx: cover, 50% 18%). Nunca trava a luta: aparece quando chegar.
-export function foto(url: string, cor: string): HTMLCanvasElement | null {
-  const chave = `${url}|${cor}`, ja = fotos.get(chave);
+export function foto(url: string, cor: string, nome = url): HTMLCanvasElement | null {
+  const chave = `${nome}|${cor}`, ja = fotos.get(chave);
   if (ja !== undefined) return ja;
   if (fotos.size >= 24) fotos.delete(fotos.keys().next().value!);
   fotos.set(chave, null);

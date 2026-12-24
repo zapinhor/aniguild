@@ -381,3 +381,11 @@ A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração expl
 ### Publicado junto
 - **Dar trabalho:** em Moradores, escolher entre só quem está sem trabalho e todos os civis.
 - **Patente e treino:** filtro em Moradores e na Academia por patente e por % do treino, com o resumo de cada patente e o tempo que falta para cada ninja.
+
+## 27. Fotos dos moradores e favoritos (migração 0094)
+Pronto no branch, aguardando o OK para publicar.
+- **Fotos:** na ficha de qualquer morador da própria vila, "Escolher fotos". São três por pessoa: criança (até 11 anos), adolescente (12 a 15) e adulto (16 em diante). A foto troca sozinha com a idade; se faltar a da fase atual, continua a da fase anterior. Fase que já passou não recebe foto nova.
+- A imagem é recortada e diminuída no aparelho (até 256×256 e 40 mil caracteres). Todos os jogadores veem. A foto original (API ou desenho) nunca é alterada: tirar a foto escolhida volta para ela.
+- Quem está na vila por empréstimo só troca de foto na vila de origem. Limite de 200 fotos por vila; no limite, saem primeiro as de quem já se foi.
+- **Como chega às telas:** `kv_photo_index` devolve quem tem foto e a versão que vale agora (lido ao entrar e a cada 5 minutos, vazio se nada mudou). `components/ui.tsx` (`Rosto`/`Avatar`) procura pelo número da pessoa, então vale em todas as telas, no mapa ao vivo e nas lutas desenhadas. A imagem fica guardada no aparelho e é baixada uma vez por versão (`lib/logos.ts`, `lib/fotos.ts`).
+- **Favoritos:** coração no cartão e na ficha, até 30 por vila. Anel rosa e coração no retrato em todas as telas, primeiro lugar nas listas e escolhas de ninja (`components/Finder.tsx`), grupo próprio em Moradores, faixa na tela da vila e passeio garantido no desenho da vila. Só o dono vê. A marca guarda a vila (`fav_by`), então quem muda de vila deixa de ser destaque.

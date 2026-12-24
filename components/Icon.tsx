@@ -22,6 +22,7 @@ const P: Record<string, React.ReactNode> = {
   sound: <><path d="M4 10v4h4l5 4V6L8 10z" /><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" /></>,
   mute: <><path d="M4 10v4h4l5 4V6L8 10z" /><path d="M16 9l5 6M21 9l-5 6" /></>,
   logout: <><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3a1.5 1.5 0 011.5 1.5v9A1.5 1.5 0 0120 20H4a1.5 1.5 0 01-1.5-1.5v-9A1.5 1.5 0 014 8z" /><circle cx="12" cy="13.5" r="3.5" /></>,
   heart: <><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z" /></>,
   hospital: <><path d="M4 20V7l8-4 8 4v13H4z" /><path d="M12 9v6M9 12h6" /></>,
   sabio: <><circle cx="12" cy="7" r="3" /><path d="M4 19c2-1 4-1.5 5-4l-1-3c2-2 6-2 8 0l-1 3c1 2.5 3 3 5 4M4 19h16" /></>,

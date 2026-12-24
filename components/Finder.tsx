@@ -2,6 +2,8 @@
 // Pesquisa e filtros para todas as listas de pessoas do jogo.
 import { useState } from "react";
 import { genePct } from "@/lib/genes";
+import { favPrimeiro, favoritos } from "@/lib/fotos";
+import { useGame } from "./Game";
 import { ATTRS, ATTR_LABEL, TIERS, rankName, type Clan, type Resident } from "@/lib/kv";
 
 export const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -10,9 +12,9 @@ const PAGE = 40;
 // Só a pesquisa por nome, clã ou linhagem. Some em listas curtas.
 type Named = { name: string; clan_id?: number | null; kekkei?: string | null };
 export function useSearch<T>(list: T[], clans: Clan[], get: (x: T) => Named | readonly Named[] = (x) => x as unknown as Named, { min = 9, hint = "Pesquisar nome ou clã…" } = {}) {
-  const [q, setQ] = useState(""), words = plain(q).split(/\s+/).filter(Boolean);
+  const [q, setQ] = useState(""), words = plain(q).split(/\s+/).filter(Boolean), favs = favoritos(useGame().state);
   const text = (n: Named) => plain(`${n.name} ${clans.find((c) => c.id === n.clan_id)?.name ?? ""} ${n.kekkei ?? ""}`);
-  const shown = words.length ? list.filter((x) => { const g = get(x); return ([g].flat() as Named[]).some((n) => { const t = text(n); return words.every((w) => t.includes(w)); }); }) : list;
+  const shown = favPrimeiro(words.length ? list.filter((x) => { const g = get(x); return ([g].flat() as Named[]).some((n) => { const t = text(n); return words.every((w) => t.includes(w)); }); }) : list, favs, get);
   const box = list.length < min && !q ? null : <div className="mb-2"><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={hint} aria-label="Pesquisar" className="input text-sm" />
     {q && <p className="mt-1 text-[11px] text-stone-500">{shown.length ? `${shown.length} de ${list.length}` : "Ninguém com esse nome."}</p>}</div>;
   return { box, shown, q };
@@ -20,9 +22,9 @@ export function useSearch<T>(list: T[], clans: Clan[], get: (x: T) => Named | re
 
 export function useFinder(list: Resident[], clans: Clan[], best: string, compact = false) {
   const [q, setQ] = useState(""), [rank, setRank] = useState(""), [clan, setClan] = useState(""), [tier, setTier] = useState(""), [sort, setSort] = useState(""), [n, setN] = useState(PAGE), [open, setOpen] = useState(!compact);
-  const clanName = (id: number | null) => clans.find((c) => c.id === id)?.name ?? "", rankOf = (r: Resident) => (r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "Civil");
+  const favs = favoritos(useGame().state), clanName = (id: number | null) => clans.find((c) => c.id === id)?.name ?? "", rankOf = (r: Resident) => (r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "Civil");
   const words = plain(q).split(/\s+/).filter(Boolean);
-  const found = list.filter((r) => {
+  let found = list.filter((r) => {
     if (rank && rankOf(r) !== rank) return false;
     if (clan && String(r.clan_id ?? "") !== clan) return false;
     if (tier === "anime" ? !r.char_id : tier === "vila" ? !!r.char_id : tier ? String(r.tier) !== tier : false) return false;
@@ -30,6 +32,7 @@ export function useFinder(list: Resident[], clans: Clan[], best: string, compact
     return words.every((w) => t.includes(w));
   });
   if (sort) found.sort((a, b) => sort === "genes" ? (genePct(b) ?? 0) - (genePct(a) ?? 0) : sort === "nome" ? a.name.localeCompare(b.name, "pt-BR") : (b[sort as "power"] as number) - (a[sort as "power"] as number));
+  found = favPrimeiro(found, favs);   // quem o jogador favoritou abre qualquer lista
   const ranks = [...new Set(list.map(rankOf))], cl = [...new Set(list.map((r) => r.clan_id).filter((x): x is number => !!x))].map((id) => ({ id, name: clanName(id) })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const tiers = [...new Set(list.map((r) => r.tier ?? 0))].filter((t) => TIERS[t]).sort((a, b) => b - a), on = !!(q || rank || clan || tier);
   const set = (f: (v: string) => void) => (e: { target: { value: string } }) => { f(e.target.value); setN(PAGE); };

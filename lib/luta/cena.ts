@@ -2,6 +2,7 @@
 import type { Fighter } from "@/components/Fight";
 import { BASE, daVez, dentro, lanceEm, type Agenda, type Lance, type Placar } from "./agenda";
 import type { Arte, Lugar, Mov } from "./arte";
+import { fotoJa } from "@/lib/fotos";
 import { porte } from "./elenco";
 import { efeito, naMao } from "./efeitos";
 import { comoAnimar, type Como } from "./golpes";
@@ -62,8 +63,8 @@ export function desenha(c: CanvasRenderingContext2D, z: Entrada) {
   const atores: Ator[] = [];
   let maoX = deBate.x + 175 * lado * deBate.e, maoY = deBate.y - 268 * deBate.e;
   times.forEach((lista, q) => lista.forEach((f, k) => {
-    const casa = ca[q][k], dir = (q ? -1 : 1) as 1 | -1, n = z.corpos[q ? z.a.length + k : k];
-    let a: Ator = { ...casa, n, mov: "parado", i: Math.floor(R * 8 + k * 3 + q * 5), alt: 0, lado: dir, alfa: 1, chao: casa.y, rosto: f.image ? foto(f.image, TIERS[f.tier ?? 0]?.color ?? "#f5f5f4") : null };
+    const minha = fotoJa(f.id), cor = TIERS[f.tier ?? 0]?.color ?? "#f5f5f4", casa = ca[q][k], dir = (q ? -1 : 1) as 1 | -1, n = z.corpos[q ? z.a.length + k : k];
+    let a: Ator = { ...casa, n, mov: "parado", i: Math.floor(R * 8 + k * 3 + q * 5), alt: 0, lado: dir, alfa: 1, chao: casa.y, rosto: minha ? foto(minha.url, cor, minha.chave) : f.image ? foto(f.image, cor) : null };
     if (z.passeio) {                                    // antes do combate: a equipe corre pela mata, de um lado ao outro
       const f1 = (R % 14) / 14, vem = f1 >= 0.5; a = { ...a, mov: "corrida", i: Math.floor(R * 14 + k * 2), x: 800 + (vem ? -1 : 1) * (mix(-330, 330, vem ? f1 * 2 - 1 : f1 * 2) - k * 190 + 190), y: CHAO, chao: CHAO, e: 0.9, lado: vem ? -1 : 1 };
       if (z.calmo) a = { ...a, mov: "parado", x: 800 + (k - 1) * 220 };

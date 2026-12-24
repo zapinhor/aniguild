@@ -6,6 +6,7 @@ import { KageFace } from "./KageFace";
 import { Modal } from "./ui";
 import { LAND } from "./VillageScene";
 import { CORES, PECAS, SUGERE, lookInicial, lookNovo, type KageCor, type KageLook, type KagePeca } from "@/lib/kage";
+import { mudouFoto, useTemFoto } from "@/lib/fotos";
 import type { Resident } from "@/lib/kv";
 
 type Aba = "rosto" | "olhos" | "cabelo" | "roupa" | "cabeca" | "extras";
@@ -14,7 +15,7 @@ const um = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], quase = (n: 
 const DUAS = new Set(["roupa-monge", "roupa-manto", "roupa-armadura", "roupa-colete", "roupa-capa", "roupa-haori", "roupa-general", "roupa-pelo", "roupa-cachecol", "roupa-gola", "acess-raposa"]);
 
 export function KageEditor({ r, country, onClose }: { r: Resident; country: string; onClose: () => void }) {
-  const { act } = useGame();
+  const { act } = useGame(), temFoto = useTemFoto(r.id);
   const [l, setL] = useState<KageLook>(() => (r.look ? lookNovo(r.look) : lookInicial(r.sex, country)));
   const [aba, setAba] = useState<Aba>("cabelo"), [busy, setBusy] = useState(false), [solto, setSolto] = useState({ cabelo2: l.cabelo2 !== l.cabelo, iris2: l.iris2 !== l.iris });
   const save = async (v: KageLook | null) => { setBusy(true); const ok = await act("kv_kage_look", { p_look: v }, v ? "Aparência do Kage salva." : "O Kage voltou à aparência original."); setBusy(false); if (ok !== null || !v) onClose(); };
@@ -40,6 +41,7 @@ export function KageEditor({ r, country, onClose }: { r: Resident; country: stri
   const B = (k: KagePeca) => l[k] !== "sem" && l[k] !== "nenhum" && l[k] !== "nenhuma";
   return (
     <Modal open wide onClose={onClose} title="Aparência do Kage">
+      {temFoto && <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-700/50 bg-amber-950/30 p-2 text-xs text-amber-200">Seu Kage está com uma foto escolhida, e ela aparece no lugar deste desenho.<button className="btn-ghost btn-sm" disabled={busy} onClick={async () => { const ok = await act("kv_resident_photo_set", { p_id: r.id, p_fase: 2, p_photo: "" }, "Foto tirada. O desenho voltou a aparecer."); if (ok) mudouFoto(r.id, (ok as { ver: string | null }).ver, 2, ""); }}>Tirar a foto</button></p>}
       <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
         <div className="sticky -top-4 z-10 -mx-4 flex items-end gap-3 border-b border-stone-800 bg-stone-950 px-4 pb-3 pt-1 sm:static sm:mx-0 sm:block sm:space-y-2 sm:self-start sm:border-0 sm:p-0">
           <div data-kage-previa className="aspect-square w-32 shrink-0 overflow-hidden rounded-2xl border-2 sm:w-full" style={{ borderColor: (LAND[country] ?? LAND.fogo).accent }}><KageFace look={l} /></div>

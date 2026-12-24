@@ -12,6 +12,7 @@ import { BeastBanner, JinBanner } from "@/components/Beast";
 import { ClanDistricts, FaixaTag, RaridadeClas } from "@/components/Clans";
 import { PORTAO } from "@/lib/clans";
 import { VillageScene } from "@/components/VillageScene";
+import { FaixaFavoritos } from "@/components/Favoritos";
 import { MoodFace } from "@/components/Mood";
 import { LEVELS, emotionOf, happinessFactors, levelOf, liveMood, thoughtNow } from "@/lib/mood";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
@@ -40,6 +41,7 @@ export default function Vila() {
   return (
     <div className="space-y-4">
       <VillageScene />
+      <FaixaFavoritos />
       <Metas />
       <ClanDistricts />
       <JinBanner />

@@ -8,6 +8,7 @@ import type { Emotion } from "@/lib/mood";
 import { useState } from "react";
 import { useFinder } from "./Finder";
 import { useGame } from "./Game";
+import { favoritos, useFoto, useTemFoto } from "@/lib/fotos";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
 const RES = { ryo: { color: "#fbbf24", label: "Ryō" }, food: { color: "#a3e635", label: "Comida" }, wood: { color: "#d97706", label: "Madeira" }, stone: { color: "#a8a29e", label: "Pedra" } };
@@ -78,20 +79,30 @@ export function Attrs({ r, compact }: { r: Resident; compact?: boolean }) {
   );
 }
 
-export function Avatar({ r, clan, size = 40, country }: { r: Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number }; clan?: Clan | null; size?: number; country?: string }) {
-  const { state } = useGame();
+type Rostinho = Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; role?: string; rank?: number; tier?: number };
+/** Só o rosto, do tamanho de quem chama: foto escolhida pelo jogador, aparência do Kage, foto do anime ou desenho. */
+export function Rosto({ r, clan, country }: { r: Rostinho; clan?: Clan | null; country?: string }) {
+  const { state } = useGame(), foto = useFoto(r.id);
+  return foto ? <img data-foto src={foto} alt="" className="h-full w-full object-cover" />
+    : r.look ? <KageFace look={r.look} />
+    : r.image ? <img src={r.image} alt="" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} />
+    : r.id !== undefined ? <NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /> : null;
+}
+/** Coração dos favoritos, no canto do retrato. */
+export const Coracao = ({ size = 14, className = "" }: { size?: number; className?: string }) => <svg data-fav viewBox="0 0 24 24" width={size} height={size} className={className} role="img" aria-label="Favorito"><path d="M12 21s-9-5.6-9-12.2A5.1 5.1 0 0112 5.6a5.1 5.1 0 019 3.2C21 15.4 12 21 12 21z" fill="#fb7185" stroke="#1c1917" strokeWidth="2.4" strokeLinejoin="round" /></svg>;
+
+export function Avatar({ r, clan, size = 40, country }: { r: Rostinho; clan?: Clan | null; size?: number; country?: string }) {
+  const { state } = useGame(), foto = useTemFoto(r.id), fav = r.id !== undefined && favoritos(state).has(r.id);
   const c = clan?.color ?? "#78716c";
   const tier = r.tier ?? 0;
   return (
-    <div title={TIERS[tier]?.label} className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${tier >= 3 ? `kv-tier kv-tier-${tier}` : r.is_legend ? "ring-2 ring-amber-400" : ""}`}
+    <div title={TIERS[tier]?.label} className={`relative grid shrink-0 place-items-center rounded-full font-black text-stone-950 ${tier >= 3 ? `kv-tier kv-tier-${tier}` : r.is_legend ? "ring-2 ring-amber-400" : ""} ${fav ? "kv-fav" : ""}`}
       style={{ width: size, height: size, background: `radial-gradient(circle at 30% 30%, ${c}, ${c}88)`, fontSize: size * 0.42 }}>
-      {r.look ? <div className="h-full w-full overflow-hidden rounded-full"><KageFace look={r.look} /></div>
-        : r.image ? <span className="absolute inset-0 overflow-hidden rounded-full"><img src={r.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} /></span>
-        : r.id !== undefined ? <div className="h-full w-full overflow-hidden rounded-full"><NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /></div>
-        : r.name[0]}
-      {r.is_kage && (r.look ? r.look.chapeu === "sem" : r.image || r.id === undefined) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
+      {foto || r.look || r.image || r.id !== undefined ? <span className="absolute inset-0 overflow-hidden rounded-full"><Rosto r={r} clan={clan} country={country} /></span> : r.name[0]}
+      {r.is_kage && (foto || (r.look ? r.look.chapeu === "sem" : r.image || r.id === undefined)) && <span className="absolute -top-1.5 -right-1.5 text-amber-400"><Icon name="crown" size={14} /></span>}
       {r.is_legend && !r.is_kage && tier < 5 && <span className="absolute -top-1.5 -right-1.5 text-amber-300"><Icon name="lendario" size={13} /></span>}
       {tier === 5 && <span className="kv-god-mark absolute -top-2 left-1/2 -translate-x-1/2" style={{ fontSize: Math.max(9, size * 0.24) }}>神</span>}
+      {fav && <Coracao size={Math.min(24, Math.max(13, Math.round(size * 0.36)))} className="absolute -left-1 -top-1" />}
       <span className={`absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] ${r.sex === "M" ? "bg-sky-900 text-sky-200" : "bg-pink-900 text-pink-200"}`}>{r.sex === "M" ? "♂" : "♀"}</span>
     </div>
   );
