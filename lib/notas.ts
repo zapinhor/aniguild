@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.2", em: "2026-12-24T23:30:00Z", titulo: "O poder do seu clã", resumo: "Quem criou um clã agora monta o poder dele: olho, corpo, jutsu, arma, manto ou transformação.", partes: [
+  { v: "1.2", em: "2026-12-24T22:15:00Z", titulo: "O poder do seu clã", resumo: "Quem criou um clã agora monta o poder dele: olho, corpo, jutsu, arma, manto ou transformação.", partes: [
     { t: "Monte o poder", icon: "lendario", l: [
       "Quem fundou um clã por mutação escolhe entre 6 tipos: dōjutsu, poder físico, poder de jutsu, arma do clã, manto gigante e transformação. Vale também para os clãs que já existem.",
       "O desenho do olho ou da marca é seu: monte com peças, camadas e cores, sorteie ou envie uma imagem.",

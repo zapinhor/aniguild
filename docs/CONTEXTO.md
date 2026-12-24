@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0102**. Feito lendo o repositório inteiro (105 migrações, 38 telas, 677 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0103**. Feito lendo o repositório inteiro (106 migrações, 38 telas, 692 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -486,7 +486,7 @@ Publicado em 24/12/2026.
 - **Equilíbrio medido** (vitórias contra uma cópia igual sem o poder): 1 portão 59%, 3 portões 67%, 5 portões 74%, 7 portões 78%, selo cheio 73%.
 
 ## 38. Poder dos clãs criados (migração 0103)
-Pronto no branch, aguardando o OK para publicar.
+Publicado em 24/12/2026.
 - **O que é:** quem fundou um clã por mutação monta o poder da kekkei genkai dele, no estilo dos traços do Project Zomboid. Vale para clãs novos e para os que já existem; quem tem um clã sem poder recebe aviso no sino e uma faixa em Clãs e linhagens.
 - **Colunas:** `kv_clans.poder` (regras e aparência), `kv_clan_art.poder` (imagem enviada), `kv_residents.dote` (o poder em cada pessoa: `s` 0 dormindo, 1 desperto, 2 forma plena; `x` barra; `p`, `h`, `t`, `r` percentuais que já valem).
 - **6 tipos:** dōjutsu (só com a essência do olhar), poder físico, poder de jutsu, arma do clã, transformação (6 pontos cada) e manto gigante (3 pontos, já vem com o manto).
