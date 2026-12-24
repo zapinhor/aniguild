@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0093**. Feito lendo o repositório inteiro (96 migrações, 36 telas, 585 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0094**. Feito lendo o repositório inteiro (97 migrações, 36 telas, 592 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -383,7 +383,7 @@ A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração expl
 - **Patente e treino:** filtro em Moradores e na Academia por patente e por % do treino, com o resumo de cada patente e o tempo que falta para cada ninja.
 
 ## 27. Fotos dos moradores e favoritos (migração 0094)
-Pronto no branch, aguardando o OK para publicar.
+Publicado em 24/12/2026.
 - **Fotos:** na ficha de qualquer morador da própria vila, "Escolher fotos". São três por pessoa: criança (até 11 anos), adolescente (12 a 15) e adulto (16 em diante). A foto troca sozinha com a idade; se faltar a da fase atual, continua a da fase anterior. Fase que já passou não recebe foto nova.
 - A imagem é recortada e diminuída no aparelho (até 256×256 e 40 mil caracteres). Todos os jogadores veem. A foto original (API ou desenho) nunca é alterada: tirar a foto escolhida volta para ela.
 - Quem está na vila por empréstimo só troca de foto na vila de origem. Limite de 200 fotos por vila; no limite, saem primeiro as de quem já se foi.
