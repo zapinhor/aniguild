@@ -16,7 +16,8 @@ export const AREAS: Area[] = [
   { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
   { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra", torre: 4 }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }] },
   { label: "Lendários", icon: "lendario", telas: [{ href: "/lendarios/", label: "Lendários", torre: 5 }] },
-  { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }, { href: "/ranking/", label: "Ranking" }] },
+  { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }] },
+  { label: "Ranking", icon: "ranking", telas: [{ href: "/ranking/", label: "Ranking" }] },
   { label: "Convites e códigos", icon: "convidar", telas: [{ href: "/convidar/", label: "Convidar amigos" }, { href: "/codigos/", label: "Códigos" }] },
 ];
 // na barra de baixo do celular

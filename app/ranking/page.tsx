@@ -1,6 +1,8 @@
 "use client";
 // Rankings: um pódio e uma lista para cada assunto, com a logo, a cor e o Kage de cada vila em destaque.
 import { useEffect, useMemo, useState } from "react";
+import { ClanPanel } from "@/components/Clans";
+import { Crest } from "@/components/Crest";
 import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -10,7 +12,7 @@ import { VillageCrest, flagColor } from "@/components/VillageCrest";
 import { COUNTRY_NAME, KAGE_TITLES, ago, fmt, rankName, until, type Clan, type Flag, type Resident } from "@/lib/kv";
 
 type Card = Pick<Resident, "id" | "name" | "sex"> & { image?: string; look?: Resident["look"]; clan_id?: number; tier: number; kekkei?: string; rank: number; age: number; is_kage?: boolean };
-type V = { id: string; name: string; user: string; country: string; flag: Flag; torre: number; tag: string | null; titles: string[]; kage: Card | null; prestige: number; approval: number; pop: number; ryo: number; strong: number; best: { name: string; pw: number }[] | null; clans: number; muts?: { name: string | null; kk: string; color: string }[]; chunin: number; jonin: number;
+type V = { id: string; name: string; user: string; country: string; flag: Flag; torre: number; tag: string | null; titles: string[]; kage: Card | null; prestige: number; approval: number; pop: number; ryo: number; strong: number; best: { name: string; pw: number }[] | null; clans: number; muts?: { id?: number; name: string | null; kk: string; color: string }[]; chunin: number; jonin: number;
   missions: Record<string, [number, number]>; exped: [number, number]; kage_pw: number; dead: number; desert: number; births: number; anime: number; legends: number; deals: Record<string, number> };
 type Data = { at: string; since: string; villages: V[]; pure: (Card & { purity: number; pw: number; v: string })[] };
 type Velho = { season: { id: number; ends_at: string } | null; alliances: { id: number; name: string; tag: string; territories: number; members: number; prestige: number }[]; lineages: { clan: string; color: string; village: string; n: number; avg: number }[] };
@@ -42,7 +44,7 @@ const GRUPOS: { nome: string; l: R[] }[] = [
     { id: "expedicoes", nome: "Expedições", icon: "expedicao", de: "Expedições que voltaram com sucesso.", un: ["expedição", "expedições"], val: (v) => v.exped[0], sub: (v) => v.exped[1] ? `${v.exped[1]} feitas · ${Math.round((100 * v.exped[0]) / v.exped[1])}% de sucesso` : "" },
     { id: "negocios", nome: "Negociações", icon: "mercado", de: "Negócios fechados no mercado, entre vilas e nos leilões.", un: ["negócio", "negócios"], filtros: [["", "Todas"], ["mercado", "Mercado"], ["negocios", "Negócios"], ["leiloes", "Leilões"]], val: (v, f) => soma(v.deals, DEALS[f]), sub: (v, f) => DEALS[f].filter((k) => v.deals[k]).map((k) => pl(v.deals[k], ...TIPOS[k])).join(" · ") } ] },
   { nome: "Coleção", l: [
-    { id: "clas", nome: "Clãs por mutação", icon: "conselho", de: "Clãs e kekkei genkai que a vila descobriu por mutação.", un: ["descoberto", "descobertos"], val: (v) => v.clans, sub: (v) => (v.muts ?? []).map((m) => (m.name ? `${m.name} (${m.kk})` : m.kk)).join(" · ") },
+    { id: "clas", nome: "Clãs por mutação", icon: "conselho", de: "Clãs e kekkei genkai que a vila descobriu por mutação. Toque em um para ver o poder e os moradores.", un: ["descoberto", "descobertos"], val: (v) => v.clans },
     { id: "anime", nome: "Personagens do anime", icon: "convocar", de: "Personagens do anime que moram na vila.", un: ["personagem", "personagens"], val: (v) => v.anime, sub: (v) => (v.legends ? pl(v.legends, "é lendário", "são lendários") : "") },
     { id: "lendarios", nome: "Lendários", icon: "lendario", de: "Ninjas lendários que moram na vila.", un: ["lendário", "lendários"], val: (v) => v.legends, sub: (v) => pl(v.anime, "personagem do anime", "personagens do anime") } ] },
   { nome: "Perdas", l: [
@@ -87,6 +89,7 @@ const Rosto = ({ c, size, country, clans }: { c: Card; size: number; country: st
 type Linha = { v: V; n: number; pos: number };
 
 function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string; clans: Clan[] }) {
+  const [cla, setCla] = useState<number | null>(null), muts = r.id === "clas" ? (v: V) => <Muts v={v} clans={clans} open={setCla} /> : null;
   const topo = l.slice(0, 3).filter((x) => x.n > 0), resto = l.slice(topo.length), max = l[0].n;
   const valor = (n: number) => r.un[0] === "%" ? `${fmt(n)}%` : fmt(n);
   return (<>
@@ -101,6 +104,7 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
         <b className={`mt-1 block font-black tabular-nums text-amber-200 ${i === 0 ? "text-3xl" : "text-xl"}`}>{valor(x.n)}</b>
         {r.un[0] !== "%" && <span className="block text-xs text-stone-400">{x.n === 1 ? r.un[0] : r.un[1]}</span>}
         {r.sub?.(x.v, f) && <p className="mt-1 text-xs leading-snug text-stone-400">{r.sub(x.v, f)}</p>}
+        {muts?.(x.v)}
       </article>); })}</div>
     <div className="space-y-1.5">{resto.map((x) => { const cor = flagColor(x.v.flag); return (
       <div key={x.v.id} data-linha={x.pos} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-l-4 p-2.5 text-sm sm:gap-3 ${x.v.id === me ? "outline outline-1 outline-red-600" : ""}`} style={{ borderColor: `${cor}55`, borderLeftColor: cor, backgroundImage: `linear-gradient(90deg, ${cor}38, ${cor}0a 55%, transparent)` }}>
@@ -109,9 +113,18 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
         <span className="min-w-0 flex-1"><b className="block truncate">{x.v.name}{x.v.tag && <span className="ml-1 text-xs font-normal text-sky-300">[{x.v.tag}]</span>}{x.v.id === me && <span className="ml-1.5 text-xs font-normal text-red-300">sua vila</span>}</b>
           <span className="block truncate text-xs text-stone-400">{x.v.kage?.name ?? "Sem Kage"} · {COUNTRY_NAME[x.v.country]}{KAGE_TITLES[x.v.torre] ? ` · ${KAGE_TITLES[x.v.torre]}` : ""}</span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-800"><span className="block h-full rounded-full" style={{ width: `${max ? Math.max(x.n > 0 ? 2 : 0, (100 * x.n) / max) : 0}%`, background: cor }} /></span>
-          {r.sub?.(x.v, f) && <span className="mt-0.5 block text-xs text-stone-500">{r.sub(x.v, f)}</span>}</span>
+          {r.sub?.(x.v, f) && <span className="mt-0.5 block text-xs text-stone-500">{r.sub(x.v, f)}</span>}{muts?.(x.v)}</span>
         <b className="shrink-0 text-right text-lg tabular-nums text-amber-200">{valor(x.n)}</b>
-      </div>); })}</div></>);
+      </div>); })}</div>
+    {cla !== null && <ClanPanel id={cla} mundo onClose={() => setCla(null)} />}</>);
+}
+
+// os clãs que a vila descobriu: cada um abre a ficha com o logo, o poder e os moradores
+function Muts({ v, clans, open }: { v: V; clans: Clan[]; open: (id: number) => void }) {
+  if (!v.muts?.length) return null;
+  return <span className="mt-2 flex flex-wrap justify-center gap-1.5 [[data-linha]_&]:justify-start">{v.muts.map((m) => { const c = clans.find((k) => k.id === m.id); return (
+    <button key={m.kk} type="button" data-mut disabled={!c} onClick={() => c && open(c.id)} className="flex max-w-full items-center gap-2 rounded-lg border bg-stone-950/70 py-1 pl-1 pr-2.5 text-left transition hover:bg-stone-800" style={{ borderColor: `${m.color}99` }}>
+      {c && <Crest clan={c} size={32} />}<span className="min-w-0"><b className="block truncate text-xs" style={{ color: m.color }}>{m.name ?? "Clã sem nome"}</b><span className="block truncate text-[11px] text-stone-300">{m.kk}</span></span></button>); })}</span>;
 }
 
 function Puros({ d, me, clans }: { d: Data; me: string; clans: Clan[] }) {

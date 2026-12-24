@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { rpc } from "@/lib/supabase";
 import { STAGES, stageOf, type Codex, type Gene } from "@/lib/clans";
-import { ATTR_LABEL, age, rankName, type Clan, type Crest as C, type Resident } from "@/lib/kv";
+import { ATTR_LABEL, age, rankName, type Clan, type Crest as C, type Flag, type Resident } from "@/lib/kv";
 import { Built, Crest, FRAMES, SYMBOLS, shrink } from "./Crest";
 import { FamilyTree } from "./FamilyTree";
 import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { useRpc } from "./useRpc";
 import { Avatar, Modal } from "./ui";
+import { VillageCrest } from "./VillageCrest";
 import { LAND } from "./VillageScene";
 
 let book: Codex | null = null, bookKey = "";
@@ -77,10 +78,21 @@ export function ClanDistricts() {
   );
 }
 
-export function ClanPanel({ id, onClose }: { id: number; onClose: () => void }) {
+type Mundo = { id: string; name: string; country: string; flag: Flag; n: number; list: Resident[] }[];
+// todos os moradores do clã, vila por vila; os da própria vila abrem a árvore da família
+function NoMundo({ c, me, onOpen }: { c: Clan; me: string; onOpen: (id: number) => void }) {
+  const { data } = useRpc<Mundo>("kv_clan_people", { p_clan: c.id });
+  if (!data) return <p className="text-sm text-stone-500">Carregando…</p>;
+  if (!data.length) return <p className="text-sm text-stone-500">Ninguém deste clã está vivo hoje.</p>;
+  return <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">{data.map((v) => <section key={v.id} data-cla-vila><h3 className="mb-1.5 flex items-center gap-2 text-sm"><VillageCrest flag={v.flag} size={24} /><b className="min-w-0 truncate">{v.name}</b><span className="shrink-0 text-xs text-stone-400">{v.n} {v.n === 1 ? "morador" : "moradores"}{v.id === me ? " · sua vila" : ""}</span></h3>
+    <div className="grid gap-1.5 sm:grid-cols-2">{v.list.map((r) => { const meu = v.id === me, corpo = <><Avatar r={r} clan={c} size={38} country={v.country} /><span className="min-w-0"><b className="block truncate text-sm">{r.name}</b><span className="block truncate text-[11px] text-stone-400">{Math.floor(age(r))} anos · {r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · poder {r.power}</span><PurityTag r={r} /></span></>, cl = "flex min-w-0 items-center gap-2 rounded-xl border border-stone-800 bg-stone-900/60 p-1.5 text-left";
+      return meu ? <button key={r.id} onClick={() => onOpen(r.id)} className={`${cl} hover:border-stone-600`}>{corpo}</button> : <div key={r.id} className={cl}>{corpo}</div>; })}</div></section>)}</div>;
+}
+
+export function ClanPanel({ id, onClose, mundo }: { id: number; onClose: () => void; mundo?: boolean }) {
   const { state } = useGame(), s = state!, c = s.clans.find((x) => x.id === id), codex = useCodex(), gene = codex?.clans.find((g) => g.id === id);
   const { data: page } = useRpc<{ image: string | null; world: number; top: { village: string; n: number; purity: number }[] }>("kv_clan_page", { p_clan: id });
-  const [who, setWho] = useState<number | null>(null), [tab, setTab] = useState<"gente" | "sangue">("gente"), [edit, setEdit] = useState(false), [lim, setLim] = useState(40);
+  const [who, setWho] = useState<number | null>(null), [tab, setTab] = useState<"mundo" | "gente" | "sangue">(mundo ? "mundo" : "gente"), [edit, setEdit] = useState(false), [lim, setLim] = useState(40);
   const clan = (x: number | null) => s.clans.find((k) => k.id === x) ?? null, living = s.residents.filter((r) => r.status === "morador"), by = new Map(living.map((r) => [r.id, r]));
   const members = living.filter((r) => r.clan_id === id).sort((a, b) => (b.purity ?? 0) - (a.purity ?? 0) || b.power - a.power), sel = who === null ? null : by.get(who);
   const done = new Set<number>(), rows = members.flatMap((r) => { if (done.has(r.id)) return []; const m = r.spouse_id ? by.get(r.spouse_id) ?? null : null; done.add(r.id); if (m) done.add(m.id); return [{ r, m }]; });
@@ -88,7 +100,7 @@ export function ClanPanel({ id, onClose }: { id: number; onClose: () => void }) 
   if (!c) return null;
   const chip = (r: Resident) => <button key={r.id} onClick={() => setWho(r.id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left hover:bg-stone-800"><Avatar r={r} clan={clan(r.clan_id)} size={38} /><span className="min-w-0"><b className="block truncate text-sm">{r.name}</b><span className="block truncate text-[11px] text-stone-400">{Math.floor(age(r))} anos · {r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · poder {r.power}</span>{r.clan_id === id ? <PurityTag r={r} /> : <span className="text-[11px] font-semibold" style={{ color: clan(r.clan_id)?.color ?? "#a8a29e" }}>{clan(r.clan_id)?.name ?? "sem clã"}</span>}</span></button>;
   return (
-    <Modal open wide onClose={onClose} title={`Clã ${c.name}`}>
+    <Modal open wide onClose={onClose} title={c.custom && !c.named ? `Clã ${c.name} (sem nome oficial)` : `Clã ${c.name}`}>
       <div className="relative mb-3 overflow-hidden rounded-xl border p-3" style={{ borderColor: c.color + "66", background: `radial-gradient(circle at 12% 30%, ${c.color}33, #0c0a09 70%)` }}>
         {page?.image && <img src={page.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />}
         <div className="relative flex items-center gap-3"><Crest clan={c} size={76} /><div className="min-w-0"><div className="font-bold" style={{ color: c.color }}>{c.kekkei ?? gene?.gift ?? "Herança do clã"}{!c.kekkei && <span className="ml-1 text-xs font-normal text-stone-400">desperta com 60% de pureza</span>}</div>
@@ -97,9 +109,9 @@ export function ClanPanel({ id, onClose }: { id: number; onClose: () => void }) 
           {c.custom && gene && <p className="text-xs text-fuchsia-200">Mutação de {clan(c.parent_a ?? null)?.name} e {clan(c.parent_b ?? null)?.name}. Primeira pessoa: {gene.founder}, em {gene.village}.</p>}</div></div>
       </div>
       {sel ? <><div className="mb-2 flex items-center gap-2"><button className="btn-ghost btn-sm" onClick={() => setWho(null)}>← Voltar ao clã</button><b className="truncate">{sel.name}</b><PurityTag r={sel} /></div><FamilyTree id={sel.id} clan={clan} onOpen={(x) => { if (by.has(x)) setWho(x); }} /></>
-        : <><div className="mb-3 flex flex-wrap gap-1.5">{([["gente", `Moradores (${members.length})`], ["sangue", "Sangue e golpes"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}{(s.village.master || (c.mine && c.named)) && <button className="chip" onClick={() => setEdit(!edit)}>{edit ? "Fechar edição" : "Trocar logo e imagem"}</button>}</div>
+        : <><div className="mb-3 flex flex-wrap gap-1.5">{([...(c.custom ? [["mundo", `No mundo (${page?.world ?? "…"})`] as const] : []), ["gente", c.custom ? `Na sua vila (${members.length})` : `Moradores (${members.length})`] as const, ["sangue", "Sangue e golpes"] as const]).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}{(s.village.master || (c.mine && c.named)) && <button className="chip" onClick={() => setEdit(!edit)}>{edit ? "Fechar edição" : "Trocar logo e imagem"}</button>}</div>
           {edit && <div className="mb-3"><ClanForm clan={c} onDone={() => setEdit(false)} /></div>}
-          {tab === "gente" ? <><p className="mb-2 text-xs text-stone-500">Toque em alguém para abrir a árvore da família.</p>{fc.box}<div className="grid max-h-[55vh] overflow-y-auto pr-1 gap-1.5 sm:grid-cols-2">{fc.shown.slice(0, lim).map(({ r, m }) => <div key={r.id} className={`flex items-center gap-1 rounded-xl border border-stone-800 bg-stone-900/60 p-1 ${m ? "sm:col-span-2" : ""}`}>{chip(r)}{m && <><span className="shrink-0 text-pink-400" title="casados">♥</span>{chip(m)}</>}</div>)}</div>
+          {tab === "mundo" ? <NoMundo c={c} me={s.village.id} onOpen={(x) => { if (by.has(x)) setWho(x); }} /> : tab === "gente" ? <><p className="mb-2 text-xs text-stone-500">Toque em alguém para abrir a árvore da família.</p>{fc.box}<div className="grid max-h-[55vh] overflow-y-auto pr-1 gap-1.5 sm:grid-cols-2">{fc.shown.slice(0, lim).map(({ r, m }) => <div key={r.id} className={`flex items-center gap-1 rounded-xl border border-stone-800 bg-stone-900/60 p-1 ${m ? "sm:col-span-2" : ""}`}>{chip(r)}{m && <><span className="shrink-0 text-pink-400" title="casados">♥</span>{chip(m)}</>}</div>)}</div>
             {fc.shown.length > lim && <button className="btn-ghost btn-sm mt-2 w-full" onClick={() => setLim(lim + 60)}>Mostrar mais</button>}{!members.length && <p className="text-sm text-stone-500">Ninguém deste clã mora na sua vila.</p>}</>
           : <Blood c={c} gene={gene} top={page?.top ?? []} />}</>}
     </Modal>
@@ -110,7 +122,7 @@ function Blood({ c, gene, top }: { c: Clan; gene?: Gene; top: { village: string;
   const power = c.kekkei ?? gene?.gift ?? "herança do clã";
   return <div className="space-y-2">
     {STAGES.map((st, i) => <div key={st.label} className="rounded-xl border border-stone-800 bg-stone-900/60 p-2.5 text-sm"><div className="flex flex-wrap items-center gap-2"><b style={{ color: st.color }}>{st.label}</b><span className="text-xs text-stone-500">{i === 0 ? "menos de 60%" : `${st.min}% ou mais`}</span><span className="ml-auto text-xs text-stone-300">+{st.power + 3 * Math.min(c.depth ?? 0, 5)}% de poder · atributos até {st.cap}</span></div>
-      <p className="mt-0.5 text-xs text-stone-400">{i === 0 ? (c.kekkei ? `${power} na forma básica.` : "A herança do clã ainda dorme.") : <>{gene?.awakens?.[i - 1] ?? `${power} ${["", "nobre", "em forma pura", "em forma primordial"][i]}`}. Golpe novo: <b className="text-stone-200">{gene?.moves[i - 1]?.replace(/: ?(genjutsu|insetos|madeira|sombra|osso|fogo|água|vento|raio|terra|gelo|espada|mente|chakra|areia|vapor|lava|chama negra de fogo)$/, "") ?? "…"}</b></>}</p></div>)}
+      <p className="mt-0.5 text-xs text-stone-400">{i === 0 ? (c.kekkei ? `${power} na forma básica.` : "A herança do clã ainda dorme.") : <>{gene?.awakens?.[i - 1] ?? `${power} ${["", "nobre", "em forma pura", "em forma primordial"][i]}`}. Golpe novo: <b className="text-stone-200">{gene?.moves?.[i - 1]?.replace(/: ?(genjutsu|insetos|madeira|sombra|osso|fogo|água|vento|raio|terra|gelo|espada|mente|chakra|areia|vapor|lava|chama negra de fogo)$/, "") ?? "…"}</b></>}</p></div>)}
     <p className="text-xs text-stone-500">Casar duas pessoas do clã dá ao filho a média da pureza dos pais mais 20. Casar fora divide a pureza por dois e soma 10. O aumento de poder vale para quem herda a kekkei genkai.</p>
     {top.length > 0 && <div className="text-xs text-stone-400"><b className="text-stone-300">Vilas com o sangue mais puro:</b> {top.map((t) => `${t.village} (${t.purity}%, ${t.n})`).join(" · ")}</div>}
   </div>;
