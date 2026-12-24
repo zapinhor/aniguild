@@ -3,6 +3,7 @@ import type { GameState, Relic, RelicDef, Resident } from "./kv";
 
 export const TIER = { 1: { l: "Rara", c: "#38bdf8" }, 2: { l: "Épica", c: "#c084fc" }, 3: { l: "Lendária", c: "#fbbf24" } } as const;
 export const KIND = { arma: { l: "Arma", pl: "Armas" }, amuleto: { l: "Acessório", pl: "Acessórios" }, jutsu: { l: "Jutsu proibido", pl: "Jutsus proibidos" }, vila: { l: "Tesouro da vila", pl: "Tesouros da vila" } } as const;
+export const VALOR = [0, 1500, 6000, 20000];   // referência para negociar: o leilão do mundo abre em 1.500 e 6.000
 const pct = (n: number) => `${n > 0 ? "+" : "−"}${Math.round(Math.abs(n) * 100)}%`;
 const FX: Record<string, (n: number) => string> = {
   pw: (n) => `${pct(n)} de poder`, guarda: (n) => (n > 0 ? `${Math.round(n * 100)}% menos mortes e ferimentos` : `${Math.round(-n * 100)}% mais ferimentos`),

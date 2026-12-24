@@ -1,11 +1,13 @@
 "use client";
 // Negócios entre vilas: pedir por clã, contratar, trocar, emprestar ninja, casal de puro sangue e resgate de prisioneiros.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Contraproposta, textoTermos, type Itens } from "@/components/Contraproposta";
 import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Pessoa, Separa, casado, chance, type P } from "@/components/Morador";
+import { NegocioReliquias } from "@/components/NegocioReliquias";
 import { PedidosCla, type Ask } from "@/components/PedidosCla";
 import { useRpc } from "@/components/useRpc";
 import { Tabs } from "@/components/ui";
@@ -14,10 +16,10 @@ import { fmt, until } from "@/lib/kv";
 type Kind = "contratar" | "trocar" | "emprestar" | "casal";
 type Pact = { id: number; kind: Kind | "par"; ask?: number | null; items?: Itens; round?: number; before?: { ryo: number; days?: number | null; items: Itens; res?: string | null; swap?: string | null } | null; ryo: number; days: number | null; status: string; expires_at: string; seller: string; buyer: string | null; by: string; seller_name: string; seller_country: string; buyer_name: string | null; buyer_country: string | null; res: P[]; swap: P[]; kids: number };
 type Away = P & { until: string; village: string; price: number };
-type Data = { asks?: Ask[]; my_asks?: Ask[]; me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
+type Data = { relic_in?: number; asks?: Ask[]; my_asks?: Ask[]; me: string; torre: number; ryo: number; room: number; villages: { id: string; name: string; country: string; embargo: { tag: string; mine: boolean } | null }[]; incoming: Pact[]; mine: Pact[]; ads: Pact[]; done: Pact[]; lent: Away[]; borrowed: Away[]; taken: Away[]; held: Away[];
   districts: { clan_id: number; founders: string; from: string; at: string; n: number }[] };
 type People = { id: string; name: string; country: string; list: P[] };
-type Tab = "ofertas" | "cla" | "propor" | "anunciar" | "fora";
+type Tab = "ofertas" | "reliquias" | "cla" | "propor" | "anunciar" | "fora";
 
 const KIND: Record<Kind, { l: string; d: string }> = {
   contratar: { l: "Contratar", d: "A pessoa se muda de vez. O outro Kage precisa aceitar e a própria pessoa também decide: quem está feliz e tem família perto pede mais." },
@@ -29,22 +31,36 @@ const NOME = (p: Pact) => p.kind === "par" ? "Casal por clã" : p.ask ? "Pedido 
 const FEITO: Record<string, string> = { aceita: "fechado", recusada: "recusado", negada: "a pessoa não quis", vencida: "venceu" };
 const suggest = (k: Kind, a: P[], b?: P, days = 1) => { const w = a.reduce((x, r) => x + r.worth, 0), r10 = (n: number) => Math.round(n / 10) * 10; return k === "casal" ? r10(w * 2) : k === "emprestar" ? Math.max(100, r10(w * 0.08 * days)) : k === "trocar" ? r10(w - (b?.worth ?? 0)) : r10(w); };
 
+// os avisos e as notícias abrem direto na aba certa, mesmo com a página já aberta
+function PeloLink({ abrir }: { abrir: (aba: string | null, vila: string | null, r: string | null) => void }) {
+  const q = useSearchParams(), aba = q.get("aba"), vila = q.get("vila"), r = q.get("r"), n = q.get("n");
+  useEffect(() => { abrir(aba, vila, r); }, [aba, vila, r, n]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export default function Negocios() {
+  const [abre, setAbre] = useState<{ aba: string | null; vila: string | null; r: string | null; k: number }>({ aba: null, vila: null, r: null, k: 0 });
+  return <><Suspense><PeloLink abrir={(aba, vila, r) => setAbre((x) => ({ aba, vila, r, k: x.k + 1 }))} /></Suspense><Tela abre={abre} /></>;
+}
+
+function Tela({ abre }: { abre: { aba: string | null; vila: string | null; r: string | null; k: number } }) {
   const { state } = useGame(), s = state!;
   const { data, reload } = useRpc<Data>("kv_negocios", undefined, 15000);
   const [tab, setTab] = useState<Tab>("ofertas"), [alvo, setAlvo] = useState("");
-  useEffect(() => { const q = new URLSearchParams(window.location.search).get("vila"); if (q) { setAlvo(q); setTab("propor"); } }, []);
+  useEffect(() => { if (abre.vila) { setAlvo(abre.vila); setTab("propor"); } else if (abre.aba === "reliquias") setTab("reliquias"); }, [abre]);
   if (!data) return <p className="text-stone-500">Carregando…</p>;
   if (s.village.master) return <div className="space-y-3"><h1 className="h1">Negócios</h1><p className="panel text-sm text-amber-300">A vila mestre fica de fora dos negócios: com ryō infinito, ninguém conseguiria disputar os moradores com ela. Só o resgate de prisioneiros de guerra continua.</p><Fora d={data} reload={reload} /></div>;
   const ajuda = (data.asks ?? []).filter((a) => a.fit).length;
-  const n = data.incoming.length, f = data.lent.length + data.borrowed.length + data.taken.length + data.held.length;
+  const n = data.incoming.length, nr = data.relic_in ?? 0, f = data.lent.length + data.borrowed.length + data.taken.length + data.held.length;
   return (
     <div>
       <h1 className="h1">Negócios</h1>
-      <p className="sub">Contrate, troque ou empreste moradores com outras vilas. Quem vende recebe o ryō na hora, com 5% de taxa. Quem propõe deixa o dinheiro guardado e recebe tudo de volta se não der certo.</p>
-      <Tabs value={tab} onChange={setTab} items={[["ofertas", `Ofertas${n ? ` (${n})` : ""}`], ["cla", `Pedidos por clã${ajuda ? ` (${ajuda})` : ""}`], ["propor", "Fazer oferta"], ["anunciar", "Anunciar"], ["fora", `Empréstimos e resgates${f ? ` (${f})` : ""}`]]} />
+      <p className="sub">Contrate, troque ou empreste moradores com outras vilas e negocie relíquias. Quem vende recebe o ryō na hora, com 5% de taxa. Quem propõe deixa o dinheiro guardado e recebe tudo de volta se não der certo.</p>
+      <Tabs value={tab} onChange={setTab} items={[["ofertas", `Ofertas${n ? ` (${n})` : ""}`], ["reliquias", `Relíquias${nr ? ` (${nr})` : ""}`], ["cla", `Pedidos por clã${ajuda ? ` (${ajuda})` : ""}`], ["propor", "Fazer oferta"], ["anunciar", "Anunciar"], ["fora", `Empréstimos e resgates${f ? ` (${f})` : ""}`]]} />
       {data.torre < 2 && <p className="panel mb-3 text-sm text-amber-300">Para negociar, sua vila precisa da Torre do Kage nível 2.</p>}
+      {tab === "ofertas" && nr > 0 && <button data-tem-reliquia onClick={() => setTab("reliquias")} className="mb-3 flex w-full items-center gap-2 rounded-xl border border-fuchsia-700 bg-fuchsia-950/40 p-3 text-left text-sm text-fuchsia-100 hover:bg-fuchsia-950/70"><Icon name="reliquia" size={18} /><b className="flex-1">{nr === 1 ? "Uma proposta por relíquia espera" : `${nr} propostas por relíquia esperam`} a sua resposta</b><span className="text-xs">ver</span></button>}
       {tab === "ofertas" && <Ofertas d={data} reload={reload} />}
+      {tab === "reliquias" && <NegocioReliquias key={abre.k} foco={abre.r} onMuda={reload} />}
       {tab === "cla" && <PedidosCla asks={data.asks ?? []} mine={data.my_asks ?? []} ryo={data.ryo} room={data.room} torre={data.torre} presos={data.mine.filter((p) => p.seller === data.me).flatMap((p) => p.res.map((r) => r.id))} reload={reload} ofertas={() => setTab("ofertas")} />}
       {tab === "propor" && <Propor key="p" d={data} alvo={alvo} setAlvo={setAlvo} done={() => { reload(); setTab("ofertas"); }} />}
       {tab === "anunciar" && <Propor key="a" d={data} own alvo={s.village.id} setAlvo={() => {}} done={() => { reload(); setTab("ofertas"); }} />}

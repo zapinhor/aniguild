@@ -16,12 +16,13 @@ import { semCla } from "./KageClan";
 const FORA = ["convocacao", "codigo"];   // o próprio jogador acabou de fazer e viu na tela
 const GRUPOS: { id: string; nome: string; kinds: string[] | null }[] = [
   { id: "tudo", nome: "Tudo", kinds: null },
-  { id: "negocios", nome: "Negócios", kinds: ["negocio", "leilao", "aposta", "mercado", "rota", "presente", "reserva"] },
+  { id: "negocios", nome: "Negócios", kinds: ["negocio", "leilao", "aposta", "mercado", "rota", "presente", "reserva", "reliquiamundo"] },
   { id: "guerra", nome: "Guerra e perdas", kinds: ["guerra", "golpe", "ameaca", "besta", "morte", "desercao"] },
   { id: "ninjas", nome: "Ninjas", kinds: ["missao", "expedicao", "exame", "academia", "treino", "sabio", "reliquia", "pergaminho", "lendario", "kage"] },
 ];
 const IR: Record<string, string> = { mercado: "/mercado/", missao: "/missoes/", expedicao: "/expedicoes/", exame: "/exame/", povo: "/", guerra: "/guerra/", morte: "/moradores/", chegada: "/moradores/", familia: "/moradores/", casamento: "/casamentos/", obra: "/construcoes/", academia: "/academia/", hospital: "/hospital/", kage: "/kage/",
-  diplomacia: "/diplomacia/", negocio: "/negocios/", reserva: "/reserva/", leilao: "/leilao/", pais: "/obra/", besta: "/bestas/", lendario: "/lendarios/", pergaminho: "/convocar/" };
+  diplomacia: "/diplomacia/", negocio: "/negocios/", reserva: "/reserva/", leilao: "/leilao/", pais: "/obra/", besta: "/bestas/", lendario: "/lendarios/", pergaminho: "/convocar/", reliquia: "/reliquias/" };
+const REL = "/negocios/?aba=reliquias", destino = (l: LogEntry) => l.kind === "reliquiamundo" ? `${REL}&n=${l.id}` : l.kind === "negocio" && /aba Relíquias/.test(l.text) ? `${REL}&n=${l.id}` : IR[avisoDe(l.kind)] ?? "/";
 const chave = (id: string) => `kv-sino:${id}`;
 const lerVisto = (id: string) => { try { const n = Number(localStorage.getItem(chave(id))); return n > 0 ? n : null; } catch { return null; } };
 const MIN = 8000, JANELA = 600_000, TETO = 30;   // no máximo uma leitura adiantada a cada 8 s e 30 a cada 10 minutos; depois disso vale o ritmo normal
@@ -83,7 +84,7 @@ function Painel({ log, marca, fundo, fechar }: { log: LogEntry[]; marca: number;
         {g === "tudo" && espera.length > 0 && <section className="mb-2 rounded-xl border border-amber-900/70 bg-amber-950/20 p-1.5"><h3 className="px-1.5 pb-1 text-xs font-bold text-amber-200">Esperando por você</h3>
           {espera.map(([h, x]) => <Link key={h} href={h} onClick={fechar} className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs hover:bg-amber-950/50"><span className="min-w-0 flex-1">{x.title}</span>{x.n ? <b className="rounded-full bg-amber-600 px-1.5 text-[11px] text-white">{x.n}</b> : <span className="text-amber-300">ver</span>}</Link>)}</section>}
         {lista.map((l) => { const a = avisoDe(l.kind), novo = l.id > marca, neg = l.kind === "negocio"; return (
-          <Link key={l.id} href={IR[a] ?? "/"} onClick={fechar} data-aviso={l.kind} className={`flex gap-2.5 rounded-lg border-l-2 p-2 hover:bg-stone-900 ${novo ? "bg-stone-900/80" : ""} ${neg ? "border-amber-500" : novo ? "border-orange-600" : "border-transparent"}`}>
+          <Link key={l.id} href={destino(l)} onClick={fechar} data-aviso={l.kind} className={`flex gap-2.5 rounded-lg border-l-2 p-2 hover:bg-stone-900 ${novo ? "bg-stone-900/80" : ""} ${neg ? "border-amber-500" : novo ? "border-orange-600" : "border-transparent"}`}>
             <Icon name={AVISOS[a].icon} size={17} className={`mt-0.5 shrink-0 ${neg ? "text-amber-300" : a === "morte" || a === "guerra" ? "text-red-400" : "text-orange-300"}`} />
             <span className="min-w-0 flex-1"><span className={`block [overflow-wrap:anywhere] ${novo ? "text-stone-100" : "text-stone-300"}`}>{l.text}</span><span className="text-[11px] text-stone-500">{AVISOS[a].nome} · {ago(l.at, now)}</span></span>
           </Link>); })}

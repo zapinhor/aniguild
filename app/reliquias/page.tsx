@@ -21,6 +21,7 @@ export default function Reliquias() {
   return (
     <div className="space-y-4">
       <div><h1 className="h1">Relíquias</h1><p className="sub !mb-0">Itens raros que saem das <Link href="/expedicoes/" className="text-orange-300 underline">expedições</Link> e dos <Link href="/leilao/" className="text-orange-300 underline">leilões</Link>. Armas e acessórios fortalecem um ninja, jutsus proibidos ficam nele para sempre e tesouros melhoram a vila inteira.</p></div>
+      <Link href="/negocios/?aba=reliquias" data-ir-negocio className="flex items-center gap-2 rounded-xl border border-fuchsia-800 bg-fuchsia-950/30 p-3 text-sm text-fuchsia-100 hover:bg-fuchsia-950/60"><Icon name="diplomacia" size={18} /><span className="flex-1"><b>Negociar com outras vilas</b><span className="block text-xs text-stone-400">Veja quem tem cada relíquia e faça uma oferta em ryō, itens ou troca.</span></span></Link>
       <Tabs value={tab} onChange={setTab} items={[["minhas", `Da minha vila (${all.length})`], ["forja", "Forja"], ["colecao", "Todas as relíquias"]]} />
       {tab === "minhas" && <>
         <section className="panel" data-salao><div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-bold">Salão da vila</h2><span className="text-xs text-stone-500">{placed.length} de {n} lugar{n > 1 ? "es" : ""}{torre < 6 ? ` · mais ${torre < 4 ? "com a Torre do Kage 4, 5 e 6" : torre === 4 ? "com a Torre do Kage 5 e 6" : "com a Torre do Kage 6"}` : ""}</span></div>
