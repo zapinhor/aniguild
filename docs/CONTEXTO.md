@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0095**. Feito lendo o repositório inteiro (98 migrações, 36 telas, 594 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0096**. Feito lendo o repositório inteiro (99 migrações, 36 telas, 594 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -398,7 +398,7 @@ Publicado em 24/12/2026.
 - Foto do anime aparece inteira, sem o corte do círculo (a API só oferece perto de 230×350). Kage e desenhos crescem sem perder qualidade.
 
 ## 29. Ninjas sem limite de atributo (migração 0096)
-Pronto no branch, aguardando o OK para publicar.
+Publicado em 24/12/2026.
 - **Antes:** cada atributo parava em 100 a 150 (pela pureza), mais 10 por patente, e o que passava se perdia. Quem nascia acima disso não ganhava nada na formatura nem no treino de genin.
 - **Agora:** formatura (`kv_graduate_in`), treino da patente (`kv_form_add`), provas (`kv_score_gain`), bônus dos exames externos (`kv_exam_boost`) e nomeação (`kv_pick_jonin`) somam o ganho inteiro. Vale para todas as vilas.
 - **Não vira infinito:** cada ganho acontece uma vez por patente, e o treino da patente para em 100%. O crescimento termina no sannin com 100%.
