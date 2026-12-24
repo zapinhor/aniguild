@@ -6,14 +6,14 @@ export function fxOf(t: string): Fx {
   if (/sharingan|byakugan|rinnegan|tenseigan|tsukuyomi|kotoamatsukami|kamui|izanagi|limbo|susanoo|mangekyou|troca de dimensão/.test(s)) return "olho";
   if (/rasen|bijuu dama|esferas? da verdade|palma de vácuo|shinra|atração/.test(s)) return "rasengan";
   if (/raio|chidori|raikiri|relâmpago|kirin|trovão|lariat|liger|laser/.test(s)) return "raio";
-  if (/fogo|amaterasu|explos|c4 |bomba|lava|chamas|argila|ardente|incinerante|portões|noite|tigre do meio/.test(s)) return "fogo";
+  if (/fogo|amaterasu|explos|c4 |bomba|lava|chamas|brasa|cinzas|fênix|sol poente|argila|ardente|incinerante|portões|noite|tigre do meio/.test(s)) return "fogo";
   if (/areia|deserto/.test(s)) return "areia";
-  if (/água|gelo|tubar|ácid|névoa|bolha|vapor|samehada/.test(s)) return "agua";
+  if (/água|gelo|tubar|dilúvio|sangue|ácid|névoa|bolha|vapor|samehada/.test(s)) return "agua";
   if (/inseto|abelha|escamas/.test(s)) return "insetos";
   if (/sombra(?! )|possessão|costura da|estrangulamento da|agulhas da sombra|efêmera/.test(s) && !/clone|shuriken|serpente/.test(s)) return "sombra";
   if (/madeira|árvore|esporos/.test(s) && !/genjutsu/.test(s)) return "madeira";
-  if (/vento|poeira|furacão|tornado|tufão|onda|corrente de ar|bashosen/.test(s)) return "vento";
-  if (/pedra|terra|barro|pântano|meteoro|rocha|cristal|golem|rashomon|chão|chibaku/.test(s)) return "terra";
+  if (/vento|poeira|furacão|tornado|tufão|onda|corrente de ar|bashosen|vácuo|vendaval/.test(s)) return "vento";
+  if (/pedra|terra|barro|pântano|meteoro|lama|montanha|continente|rocha|cristal|golem|rashomon|chão|chibaku/.test(s)) return "terra";
   if (/shuriken|kunai|fios|espada|lâmina|agulha|marionete|foice|papel|osso|flecha|corte|naginata|dardo|corrente|garra|faca|teia/.test(s)) return "arma";
   if (/genjutsu|clone|mente|ilus|substitu|selo|edo tensei|invoca|palma mística|cura|sexy|corvos|modo sábio|flauta|serpente|leitura|ritual/.test(s)) return "ilusao";
   return "corpo";

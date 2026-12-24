@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { type Fighter, type Hit } from "./Fight";
+import { Golpe } from "./luta/Golpe";
+import { corVida, danoNum, hpDe, maxDoAlvo, vidaTxt } from "@/lib/luta/vida";
 import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
 import { JutsuList } from "./Jutsus";
 import { sai } from "@/lib/transmissao";
@@ -16,9 +18,9 @@ import { De, Marcado, VillageCrest, flagColor, npcFlag, useFlag } from "./Villag
 
 export type ExamNinja = { id: number; resident_id: number | null; village_id: string | null; team_key: number; team: string; name: string; vname: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number; power: number | null; kekkei: string | null; traits: string[] | null; age: number | null;
-  p1: number; p2: number; p3: number; p4: number; total: number; place: number | null; out_phase: number | null; fate: "morto" | "ferido" | null; note: string | null; promoted: boolean; late?: boolean; moves?: string[] | null };
+  p1: number; p2: number; p3: number; p4: number; total: number; place: number | null; out_phase: number | null; fate: "morto" | "ferido" | null; note: string | null; promoted: boolean; late?: boolean; moves?: string[] | null; hp?: number | null };
 export type ExamLog = { p: number; t: string; at?: string; v?: string; r?: string; k?: string | null; n?: number; d?: number };
-export type Duel = { i: number; p: number; r: string; a: number; b: number; s: string; e: string; known?: string; w?: number; f?: string | null; h: [number, 1 | 2, number, number, number, string][] };
+export type Duel = { i: number; p: number; r: string; a: number; b: number; s: string; e: string; known?: string; w?: number; f?: string | null; h: Hit[] };
 export type ForestTeam = { k: number; x: number; y: number; s: string; e: string; vs: number | null; won?: boolean; tower?: string | null };
 export type Exam = { id: number; phase: number; live: number | null; resolved: boolean; extra: boolean; ends_at: string; times: string[]; mins: number[]; teams: number; villages: number; ninjas: ExamNinja[]; entrants: ExamNinja[]; log: ExamLog[]; duels: Duel[]; forest: ForestTeam[];
   players: Record<string, { village: string; country: string; player: string; torre: number; kage: string | null; avatar: string | null; flag?: Flag }>;
@@ -93,11 +95,11 @@ export function DuelView({ d, x, clan, clock, open, big }: { d: Duel; x: Exam; c
       <div className={`min-w-0 flex-1 ${i ? "text-right" : ""} ${lose ? "opacity-60" : ""}`}>
         <div className={`flex items-center gap-2 ${i ? "flex-row-reverse" : ""}`}>
           <span className="relative"><span className={now ? (flash && !hit ? (i ? "kv-clash-r block" : "kv-clash block") : hit ? "kv-bump block" : "") : ""}><Face n={n} clan={clan} size={big ? 64 : 40} onClick={() => open(n)} country={n.village_id ? x.players[n.village_id]?.country : undefined} /></span>
-            {hit && <b key={last[0]} className="kv-float absolute -top-3 left-1/2 text-lg text-red-400">−{last[2]}</b>}</span>
+            {hit && <b key={last[0]} className="kv-float absolute -top-3 left-1/2 text-lg text-red-400">{last[6] === "esquiva" ? "esquivou" : `−${danoNum(last, hpDe([n]))}`}</b>}</span>
           <button onClick={() => open(n)} className={`min-w-0 ${i ? "text-right" : "text-left"}`}><div className={`truncate font-bold ${big ? "" : "text-sm"} ${win ? "text-amber-300" : ""}`}>{n.name}</div><div className={`flex items-center gap-1 text-[10px] text-stone-500 ${i ? "justify-end" : ""}`}><De n={n} /><span className="hidden truncate sm:inline">{n.village_id && x.players[n.village_id] ? ` · ${x.players[n.village_id].player}` : ""}</span></div>{big && <div className="text-[10px] text-stone-400">poder {n.power}</div>}</button>
         </div>
-        <div className={`mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-800 ${i ? "flex justify-end" : ""}`}><div className="h-full rounded-full transition-all duration-700" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></div>
-        <div className="text-[10px] tabular-nums text-stone-500">{hp[i]} de vida</div>
+        <div className={`mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-800 ${i ? "flex justify-end" : ""}`}><div className="h-full rounded-full transition-all duration-700" style={{ width: `${hp[i]}%`, background: corVida(hp[i]) }} /></div>
+        <div className="text-[11px] tabular-nums text-stone-300">{vidaTxt(hp[i], hpDe([n]))}</div>
       </div>);
   };
   return (
@@ -106,14 +108,14 @@ export function DuelView({ d, x, clan, clock, open, big }: { d: Duel; x: Exam; c
       <div className="flex items-start gap-2 sm:gap-4">{Side(a, 0)}<div className={`shrink-0 pt-3 font-black text-stone-600 ${big ? "text-2xl" : ""}`}>VS</div>{Side(b, 1)}</div>
       {big && <div className="mt-2 min-h-[64px] space-y-0.5 text-xs text-stone-400">
         {done && <p className="font-bold text-amber-200">{d.w === a.id ? a.name : b.name} venceu!{d.f === "morto" ? ` ${d.w === a.id ? b.name : a.name} não resistiu ao golpe.` : d.f === "ferido" ? ` ${d.w === a.id ? b.name : a.name} saiu ferido.` : ""}</p>}
-        {hits.slice(-3).reverse().map((h, i) => <p key={h[0]} className={i === 0 && !done ? "text-stone-100" : ""}><b>{h[1] === 1 ? a.name : b.name}</b>: {h[5]}! <span className="text-red-300">−{h[2]}</span></p>)}
+        {hits.slice(-3).reverse().map((h, i) => <p key={h[0]} className={i === 0 && !done ? "text-stone-100" : ""}><b>{h[1] === 1 ? a.name : b.name}</b>: {h[5]}! <Golpe h={h} max={maxDoAlvo(h, [a], [b])} /></p>)}
         {!hits.length && t >= 0 && <p>Os dois se encaram…</p>}
       </div>}
     </div>
   );
 }
 
-const fighter = (n: ExamNinja, x: Exam): Fighter => ({ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, clan_id: n.clan_id, tier: n.tier, age: n.age ?? 14, kekkei: n.kekkei, country: n.village_id ? x.players[n.village_id]?.country : undefined });
+const fighter = (n: ExamNinja, x: Exam): Fighter => ({ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, clan_id: n.clan_id, tier: n.tier, age: n.age ?? 14, kekkei: n.kekkei, hp: n.hp, country: n.village_id ? x.players[n.village_id]?.country : undefined });
 const Names = ({ l, r, x }: { l: ExamNinja[]; r: ExamNinja[]; x: Exam }) => <div className="mt-2 flex items-start justify-between gap-3 text-sm">{[l, r].map((ns, i) => ns.length > 0 && <div key={i} className={`min-w-0 ${i ? "ml-auto text-right" : ""}`}><b className="block truncate">{ns.length === 1 ? ns[0].name : ns[0].team}</b><span className={`flex items-center gap-1 text-[11px] text-stone-400 ${i ? "justify-end" : ""}`}><De n={ns[0]} size={16} />{ns[0].village_id && x.players[ns[0].village_id] ? ` · ${x.players[ns[0].village_id].player}` : ""}</span>{ns.length > 1 && <span className="block text-[11px] text-stone-500">{ns.map((n) => n.name).join(", ")}</span>}</div>)}</div>;
 
 // a luta por dentro: arena, ninjas de corpo inteiro e cada golpe
@@ -128,7 +130,7 @@ export function DuelArena({ d, x, clan, clock, open }: { d: Duel; x: Exam; clan:
       <Names l={[a]} r={[b]} x={x} />
       <div className="mt-1 min-h-[52px] space-y-0.5 text-xs text-stone-400">
         {done && <p className="font-bold text-amber-200">{d.w === a.id ? a.name : b.name} venceu!{d.f === "morto" ? ` ${d.w === a.id ? b.name : a.name} não resistiu ao golpe.` : d.f === "ferido" ? ` ${d.w === a.id ? b.name : a.name} saiu ferido.` : ""}</p>}
-        {last.map((h, i) => <p key={h[0]} className={i === 0 && !done ? "text-stone-100" : ""}><b>{h[1] === 1 ? a.name : b.name}</b>: {h[5]}! <span className="text-red-300">−{h[2]}</span></p>)}
+        {last.map((h, i) => <p key={h[0]} className={i === 0 && !done ? "text-stone-100" : ""}><b>{h[1] === 1 ? a.name : b.name}</b>: {h[5]}! <Golpe h={h} max={maxDoAlvo(h, [a], [b])} /></p>)}
         {!last.length && t >= 0 && <p>Os dois se encaram…</p>}
       </div>
     </div>);
@@ -218,7 +220,7 @@ export function ForestInside({ x, t, clan, clock, open, onClose }: LiveProps & {
       <FightScene place="mata" a={(fighting ? A : me).map((n) => fighter(n, x))} b={(fighting ? B : []).map((n) => fighter(n, x))} beast={fighting && !foe ? "Feras gigantes" : undefined} h={fighting ? h : []} t={now} win={fighting ? win : null} end={secs} clanOf={clan} onPick={(f) => { const n = x.ninjas.find((z) => fighter(z, x).id === f.id); if (n) open(n); }}
         quiet={fighting ? undefined : clock < s ? `${who?.name} ${WALKS[Math.floor(rnd(Math.floor(clock / 9000) + t.k) * WALKS.length)]}` : t.tower && clock >= ms(t.tower) ? "A equipe chegou à torre com os dois pergaminhos." : t.tower ? "Os pergaminhos estão na mochila. Agora é correr até a torre." : "Sem pergaminho, a equipe procura outra chance."} />
       {fighting ? <><Names l={A} r={B} x={x} />
-        <p className="mt-2 min-h-5 text-sm">{win !== null && now >= secs ? <b className="text-amber-200">{win === 1 ? `${A[0]?.team} (${A[0]?.vname}) venceu e ficou com os pergaminhos.` : foe ? `${B[0]?.team} (${B[0]?.vname}) venceu e ficou com os pergaminhos.` : "As feras encurralaram a equipe."}</b> : hot ? <><b>{hot[1] === 1 ? A[Math.round(hot[0]) % Math.max(1, A.length)]?.name : B[Math.round(hot[0]) % Math.max(1, B.length)]?.name ?? "As feras"}</b>: {hot[5]}! <span className="text-red-300">−{hot[2]}</span></> : "As equipes se estudam entre as árvores…"}</p></> : null}
+        <p className="mt-2 min-h-5 text-sm">{win !== null && now >= secs ? <b className="text-amber-200">{win === 1 ? `${A[0]?.team} (${A[0]?.vname}) venceu e ficou com os pergaminhos.` : foe ? `${B[0]?.team} (${B[0]?.vname}) venceu e ficou com os pergaminhos.` : "As feras encurralaram a equipe."}</b> : hot ? <><b>{hot[1] === 1 ? A[Math.round(hot[0]) % Math.max(1, A.length)]?.name : B[Math.round(hot[0]) % Math.max(1, B.length)]?.name ?? "As feras"}</b>: {hot[5]}! <Golpe h={hot} max={maxDoAlvo(hot, A, B)} /></> : "As equipes se estudam entre as árvores…"}</p></> : null}
       {past && <button className="btn-ghost btn-sm mt-3" onClick={() => setFrom(clock)}>Ver a luta de novo</button>}
     </Modal>);
 }
@@ -280,7 +282,7 @@ function LutaCartao({ d, x, clan, clock, meu, onClick }: { d: Duel; x: Exam; cla
   const lado = (n: ExamNinja, i: 0 | 1) => <span className={`flex min-w-0 flex-1 flex-col gap-1.5 ${i ? "items-end text-right" : ""} ${done && d.w !== n.id ? "opacity-50" : ""}`}>
     <span className={`flex w-full min-w-0 items-center gap-2 ${i ? "flex-row-reverse" : ""}`}><Marcado n={n} size={40}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14, kekkei: n.kekkei }} clan={clan(n.clan_id)} size={40} country={n.village_id ? x.players[n.village_id]?.country : undefined} /></Marcado>
       <span className="min-w-0"><b className={`block truncate text-sm ${done && d.w === n.id ? "text-amber-300" : ""}`}>{n.name}</b><span className="flex text-[10px] text-stone-500"><De n={n} /></span></span></span>
-    <span className={`flex h-2 w-full overflow-hidden rounded-full bg-stone-800 ${i ? "justify-end" : ""}`}><span className="h-full rounded-full" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></span></span>;
+    <span className={`flex h-2 w-full overflow-hidden rounded-full bg-stone-800 ${i ? "justify-end" : ""}`}><span className="h-full rounded-full" style={{ width: `${hp[i]}%`, background: corVida(hp[i]) }} /></span><span className="text-[11px] tabular-nums text-stone-300">{vidaTxt(hp[i], hpDe([n]))}</span></span>;
   return (
     <button type="button" data-luta={d.i} onClick={onClick} className={`block w-full rounded-xl border bg-stone-950/60 p-3 text-left hover:bg-stone-900 ${meu ? "border-orange-600" : "border-stone-800 hover:border-stone-600"}`}>
       <span className="mb-2 flex items-center justify-between gap-2 text-[11px]"><b className="uppercase tracking-wider text-orange-300">{meu ? "Sua vila está lutando" : d.r}</b><span className="tabular-nums text-stone-400">{done ? "encerrada" : t < 0 ? `começa em ${mmss(-t * 1000)}` : `lutando · ${mmss(t * 1000)}`}</span></span>

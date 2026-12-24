@@ -68,6 +68,7 @@ function Destaque({ w, kind, alvo }: { w: EvoWho; kind: Evo["kind"]; alvo: numbe
       <div className="mt-4 space-y-3 rounded-xl border border-stone-800 bg-stone-900/60 p-3 text-left">
         <Treino form={w.f1} de={mudou ? 0 : w.f0} rank={w.k1} />
         <p className="text-xs text-stone-400">{w.f1 >= 100 ? `Força máxima desta patente. Próximo passo: ${nextRank(w.k1)}.` : mudou ? "O treino da patente nova começa agora. Complete para ficar bem mais forte." : `+${(w.f1 - w.f0).toFixed(1).replace(".", ",")}% de treino.`}</p>
+        {!!w.mv?.length && <p data-golpe-novo className="text-xs text-stone-300"><b className="text-amber-300">{w.mv.length === 1 ? "Aprendeu um golpe:" : `Aprendeu ${w.mv.length} golpes:`}</b> {w.mv.join(", ")}.</p>}
         <RumoKage power={w.p1} alvo={alvo} /></div>
     </div>);
 }

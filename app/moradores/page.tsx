@@ -10,6 +10,8 @@ import { RelicIcon } from "@/components/RelicIcon";
 import { TIER, fxText, relicDef } from "@/lib/relics";
 import Link from "next/link";
 import { PurityTag } from "@/components/Clans";
+import { GeneTag, Genes } from "@/components/Genes";
+import { genePct } from "@/lib/genes";
 import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs";
 import { FamilyTree } from "@/components/FamilyTree";
 import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
@@ -30,7 +32,7 @@ const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: numb
   { k: "solteiros", label: "Solteiros", icon: "casamentos", is: (r) => age(r) >= 16 && !r.spouse_id },
   { k: "anime", label: "Do anime", icon: "lendario", is: (r) => !!r.char_id },
 ];
-type Ordem = "poder" | "treino" | "idade" | "felicidade" | "nome";
+type Ordem = "poder" | "genes" | "hp" | "treino" | "idade" | "felicidade" | "nome";
 // patente dos ninjas; quem é ANBU também aparece na patente dele. O Kage fica de fora, porque o cargo dele é outro
 const PATENTS: { k: string; label: string; is: (r: Resident) => boolean }[] = [
   { k: "estudante", label: "Estudante", is: (r) => r.rank < 0 }, ...RANKS.map((label, i) => ({ k: "p" + i, label, is: (r: Resident) => r.rank === i })), { k: "anbu", label: "ANBU", is: (r) => !!r.anbu },
@@ -52,7 +54,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
         <Avatar r={r} clan={clan} size={46} />
         <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><b className={`truncate ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</b><TierTag r={r} />{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}</span>
           <span className="block truncate text-xs text-stone-300">{roleLabel(r)}{civil && r.job ? ` nível ${workLevel(r, r.job)}` : ""} <span className="text-stone-500">· {Math.floor(age(r))} anos</span></span>
-          <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} /></span></span>
+          <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} /> <GeneTag r={r} /></span></span>
         <span className="shrink-0 space-y-0.5 text-right text-xs tabular-nums"><span title="Poder" className="flex items-center justify-end gap-1 font-bold text-stone-200"><Icon name="sword" size={12} className="text-stone-500" />{r.power}</span><span title={`Felicidade: ${e.label}`} className="flex items-center justify-end gap-1" style={{ color: happyColor(h) }}><MoodFace e={e} size={16} />{Math.round(h)}%</span></span>
       </button>
       {(st || time || r.spec) && <div className="flex flex-wrap items-center gap-1.5 text-[11px]">{st && <span className="inline-flex items-center gap-1 rounded bg-amber-950/70 px-1.5 py-0.5 text-amber-200"><Icon name={st === "Ferido" ? "hospital" : "clock"} size={11} />{st}{volta ? ` · ${until(volta, now)}` : ""}</span>}{time && <span className="rounded bg-stone-800 px-1.5 py-0.5 text-stone-300">{time.leader_id === r.id ? "Lidera " : ""}{time.name}</span>}<SpecTag r={r} /></div>}
@@ -72,6 +74,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
 export default function Moradores() {
   const { state } = useGame(), now = useNow(), s = state!;
   const [grupo, setGrupo] = useState<Grupo>("todos"), [pat, setPat] = useState(""), [sort, setSort] = useState<Ordem>("poder"), [open, setOpen] = useState<number | null>(null);
+  useEffect(() => { const id = Number(new URLSearchParams(location.search).get("id")); if (id) setOpen(id); }, []);   // atalho de outras páginas: /moradores/?id=
   const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false), [cand, setCand] = useState(false), [filtros, setFiltros] = useState(false), [marcar, setMarcar] = useState(false);
   const [auto, setAuto] = useState(false), [sel, setSel] = useState<Set<number>>(new Set()), [out, setOut] = useState<number[] | null>(null);
   const mood = useMemo(() => liveMood(s, now), [s, now]), feliz = (r: Resident) => mood.happy.get(r.id) ?? r.happiness;
@@ -81,7 +84,7 @@ export default function Moradores() {
     if (pat) l = l.filter((r) => hasPatent(r, pat));
     if (place) l = l.filter((r) => { const d = doing(r), b = bestFns(r, s, 1)[0]; return !!b && !r.is_kage && (!d || !b.fns.includes(d) && b.score - (canDo(r, d) ? fitness(r, d, s) : 0) >= 15); });
     if (fn) return l.filter((r) => worksAs(r, fn, s) || (cand && canDo(r, fn))).sort((a, b) => fitness(b, fn, s) - fitness(a, fn, s) || b.power - a.power);
-    const k: Record<Ordem, (r: Resident) => number> = { idade: (r) => -r.age, poder: (r) => -r.power, treino: (r) => -(trainOf(s, r)?.form ?? -1), felicidade: (r) => mood.happy.get(r.id) ?? r.happiness, nome: () => 0 };
+    const k: Record<Ordem, (r: Resident) => number> = { idade: (r) => -r.age, poder: (r) => -r.power, genes: (r) => -(genePct(r) ?? 0), hp: (r) => -(r.hp ?? 0), treino: (r) => -(trainOf(s, r)?.form ?? -1), felicidade: (r) => mood.happy.get(r.id) ?? r.happiness, nome: () => 0 };
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name, "pt-BR") : k[sort](a) - k[sort](b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
   }, [todos, s, grupo, pat, sort, fn, place, cand, mood]);
   const se = useSearch(list, s.clans, undefined, { min: 0, hint: "Pesquisar nome, clã ou linhagem…" }), [lim, setLim] = useState(24);
@@ -104,7 +107,7 @@ export default function Moradores() {
           <span className="flex items-center justify-center gap-1.5"><Icon name={g.icon} size={14} className={g.aviso && n ? "text-amber-300" : "text-stone-500"} /><b className="tabular-nums">{n}</b></span><span className="block truncate text-[11px] text-stone-400">{g.label}</span></button>); })}</div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5" data-patentes>
         <div className="flex flex-wrap items-start gap-2"><div className="min-w-0 flex-1 basis-full sm:basis-48 [&>div]:mb-0">{se.box}</div>
-          <select aria-label="Ordenar" value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as Ordem)} className="input !w-auto !py-2 text-sm disabled:opacity-40"><option value="poder">Mais fortes</option><option value="treino">Mais treinados</option><option value="felicidade">Menos felizes</option><option value="idade">Mais velhos</option><option value="nome">Nome</option></select>
+          <select aria-label="Ordenar" value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as Ordem)} className="input !w-auto !py-2 text-sm disabled:opacity-40"><option value="poder">Mais fortes</option><option value="genes">Melhores genes</option><option value="hp">Mais HP</option><option value="treino">Mais treinados</option><option value="felicidade">Menos felizes</option><option value="idade">Mais velhos</option><option value="nome">Nome</option></select>
           <button aria-expanded={filtros} className={`chip !py-2.5 ${filtros || ativos.length ? "chip-on" : ""}`} onClick={() => setFiltros(!filtros)}>Filtros{ativos.length ? ` (${ativos.length})` : ""}</button></div>
         {ativos.length > 0 && !filtros && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-stone-400">Mostrando só: {ativos.map((a) => <span key={a} className="chip chip-on">{a}</span>)}<button className="text-orange-300 underline" onClick={limpa}>limpar</button></div>}
         {filtros && <div className="mt-3 space-y-3 border-t border-stone-800 pt-3">
@@ -180,6 +183,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
       )}
 
       <div className="mt-4"><Attrs r={r as Resident} /></div>
+      <Genes r={{ ...(r as Resident), hp: r.hp ?? full?.hp, ev: full?.ev }} />
       {treino && live && <div data-treino className="mt-3 space-y-2.5 rounded-lg border border-orange-900/60 bg-orange-950/10 p-3"><Treino form={treino.form} rank={live.rank} />
         <p className="text-[11px] text-stone-400">{treino.form >= 100 ? `Força máxima de ${rankName(live.rank).toLowerCase()}. Próximo passo: ${nextRank(live.rank)}.` : `100% em ${inDays(treino.days)}, com até +${treino.gain} em cada atributo nesta patente. Missões aceleram.`}{treino.up > 0 ? <> Nesta patente já ganhou <b className="text-emerald-300">+{treino.up} de poder</b>.</> : null}{live.rank === 0 && treino.q === null && treino.form < 100 ? <b className="text-amber-300"> Sem equipe, o treino é bem mais lento.</b> : null}</p>
         <RumoKage power={live.power} alvo={s.config.kage_power ?? 800} /></div>}
@@ -187,7 +191,7 @@ function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpe
         <div className="space-y-1.5">{live.gear.it.map((c) => { const d = relicDef(s, c); return d && <div key={c} className="flex items-center gap-2 text-xs"><RelicIcon code={c} d={d} size={34} /><span className="min-w-0"><b className="block truncate" style={{ color: TIER[d.tier].c }}>{d.name}{c === live.forbidden ? " · aprendido" : ""}</b><span className="text-emerald-300">{fxText(d).join(" · ")}</span></span></div>; })}</div></div>}
       {full?.kit && r.role === "ninja" && <div className="mt-3 space-y-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2.5">
         <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-stone-400">Natureza do chakra</span><Elements list={full.kit.elements} /></div>
-        <JutsuList list={full.kit.jutsus} /><p className="text-[10px] text-stone-500">★ {r.char_id ? "jutsus próprios do anime" : "jutsu do clã ou conquistado"}. São os golpes usados nas lutas ao vivo; toque para ouvir.{!r.char_id && r.rank < 2 && r.rank >= 0 ? " Novos jutsus vêm com a patente." : ""}</p></div>}
+        <JutsuList list={full.kit.jutsus} next={full.kit.next} /><p className="text-[10px] text-stone-500">★ {r.char_id ? "jutsus próprios do anime" : "jutsu do clã ou conquistado"}. São os golpes usados nas lutas ao vivo; toque para ouvir. Golpes novos vêm com a patente e com o treino, e nenhum aprendido se perde.</p></div>}
       {live && adult && <div className="mt-2 grid grid-cols-2 gap-3 rounded-lg bg-stone-900 p-2">
         {([["Ensino", live.teach, "#38bdf8", "Forma genins melhores como professor e evolui a equipe como líder. Vem de INT, CAR, talento e prática."], ["Reputação", live.rep, "#f472b6", "Sobe com missões cumpridas e alunos promovidos; cai com falhas e mortes na equipe."]] as const).map(([l, x, c, d]) => (
           <div key={l} title={d}><div className="flex justify-between text-[11px] text-stone-400"><span>{l}</span><b className="text-stone-200">{x}</b></div><Bar value={x} color={c} /><p className="mt-1 text-[10px] leading-snug text-stone-500">{d}</p></div>))}

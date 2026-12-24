@@ -11,10 +11,10 @@ import { sfx } from "@/lib/sfx";
 
 type Place = "sapos" | "cobras" | "lesmas";
 type Data = { now: string; tries: { id: number; name: string; place: Place; started_at: string; ends_at: string; p: number; i: number; result: string | null }[]; people: { id: number; parts: { k: string; v: number; m: number }[]; base: number; bond: Record<Place, number> }[] };
-const PLACES: { k: Place; name: string; sub: string; about: string; color: string }[] = [
-  { k: "sapos", name: "Monte Myoboku", sub: "A terra dos sapos", about: "Fontes de óleo e plantas maiores que casas. Quem erra a medida da energia vira estátua de sapo.", color: "#f59e0b" },
-  { k: "cobras", name: "Caverna Ryuchi", sub: "O covil das serpentes", about: "A Serpente Branca testa a coragem de quem entra. Quem hesita é engolido pela dúvida.", color: "#a78bfa" },
-  { k: "lesmas", name: "Floresta Shikkotsu", sub: "O reino das lesmas", about: "Neblina ácida e silêncio. Só a calma absoluta sente a energia que cura.", color: "#5eead4" },
+const PLACES: { k: Place; name: string; sub: string; about: string; dom: string; color: string }[] = [
+  { k: "sapos", name: "Monte Myoboku", sub: "A terra dos sapos", about: "Fontes de óleo e plantas maiores que casas. Quem erra a medida da energia vira estátua de sapo.", dom: "Golpe sábio de força bruta e mais dano a luta toda", color: "#f59e0b" },
+  { k: "cobras", name: "Caverna Ryuchi", sub: "O covil das serpentes", about: "A Serpente Branca testa a coragem de quem entra. Quem hesita é engolido pela dúvida.", dom: "Mais velocidade; o golpe sábio não falha e tira a vez do alvo", color: "#a78bfa" },
+  { k: "lesmas", name: "Floresta Shikkotsu", sub: "O reino das lesmas", about: "Neblina ácida e silêncio. Só a calma absoluta sente a energia que cura.", dom: "Mais HP, cura durante a luta e 40% menos risco de morrer ou se ferir em missões e guerras", color: "#5eead4" },
 ];
 const ART = "https://s4.anilist.co/file/anilistcdn/character/large/";
 // personagens de cada lugar, com a arte oficial; o primeiro é o destaque
@@ -61,10 +61,10 @@ export default function Sabios() {
   const block = (r: NonNullable<ReturnType<typeof by>>, tried: boolean) => tried ? "já tentou aqui" : r.medic ? "de plantão no hospital" : staff.has(r.id) ? "trabalha na academia" : ms(r.busy_until) > now ? "fora da vila" : ms(r.injured_until) > now ? "ferido" : ms(r.rest_until) > now ? "descansando" : null;
   return (
     <div className="space-y-4">
-      <div><h1 className="h1">Treino sábio</h1><p className="sub !mb-0">Leve 1 morador por vez a cada lugar. São 3 dias fora e <b>uma única tentativa</b> por pessoa em cada um: quem falha nunca mais pode voltar lá. Sábio perfeito ganha +35% de poder; imperfeito, +15%.</p></div>
+      <div><h1 className="h1">Treino sábio</h1><p className="sub !mb-0">Leve 1 morador por vez a cada lugar. São 3 dias fora e <b>uma única tentativa</b> por pessoa em cada um: quem falha nunca mais pode voltar lá. Sábio perfeito ganha +35% de poder; imperfeito, +15%. Cada lugar também dá um dom próprio nas lutas.</p></div>
       <div className="grid gap-4 lg:grid-cols-3">{PLACES.map((x) => { const t = data?.tries.find((q) => q.place === x.k && !q.result), r = t && by(t.id), pct = t ? Math.min(100, ((now - ms(t.started_at)) / (ms(t.ends_at) - ms(t.started_at))) * 100) : 0; return (
         <section key={x.k} className="overflow-hidden rounded-2xl border bg-stone-950" style={{ borderColor: x.color + "88" }}><Cast k={x.k} color={x.color} />
-          <div className="space-y-2 p-4"><div><b className="font-ninja text-lg" style={{ color: x.color }}>{x.name}</b><div className="text-[11px] uppercase tracking-wider text-stone-500">{x.sub}</div></div><p className="min-h-[60px] text-sm text-stone-300">{x.about}</p>
+          <div className="space-y-2 p-4"><div><b className="font-ninja text-lg" style={{ color: x.color }}>{x.name}</b><div className="text-[11px] uppercase tracking-wider text-stone-500">{x.sub}</div></div><p className="min-h-[60px] text-sm text-stone-300">{x.about}</p><p className="text-sm"><b style={{ color: x.color }}>Dom nas lutas:</b> <span className="text-stone-300">{x.dom}.</span></p>
             {t ? <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-2.5"><div className="flex items-center gap-2.5">{r && <Avatar r={r} clan={clan(r.clan_id)} size={42} />}<div className="min-w-0 flex-1 text-sm"><b className="block truncate">{t.name}</b><span className="text-xs text-stone-400">volta em {until(t.ends_at, now)}</span></div><span className="text-right text-[11px]"><b className="block text-emerald-300">{t.p}% perfeito</b><span className="text-amber-300">{t.i}% imperfeito</span></span></div><div className="mt-2"><Bar value={pct} color={x.color} /></div></div>
               : <button className="btn w-full" disabled={!data} onClick={() => { setPlace(x.k); setWho(null); }}>Levar um morador</button>}</div></section>); })}</div>
 

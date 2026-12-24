@@ -1,4 +1,6 @@
 "use client";
+import { vidaTxt } from "@/lib/luta/vida";
+import { Genes } from "@/components/Genes";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
@@ -12,7 +14,7 @@ import { ATTRS, ATTR_COLOR, ago, fmt, roleLabel, until, type Attr, type GameStat
 
 type Place = { key: string; name: string; land: string; minutes: number; power: number; waves: string[]; ryo: number; xp: number; attr: Attr; items?: Record<string, number> };
 type Defs = { treinos: Record<string, { name: string; desc: string }>; intensidades: { name: string; minutes: number; ryo: number; xp: number; risk: number }[]; tecnicas: Record<string, { name: string; desc: string }>; lugares: Place[] };
-type Report = { kind: "treino" | "batalha"; code: string; level?: number; gain: number; xp: number; hurt: boolean; at: string; up: number | null; afk?: boolean; win?: boolean; first?: boolean; rounds?: { foe: string; dmg: number; hp: number; won: boolean }[]; power?: number; need?: number; ryo?: number; items?: Record<string, number>; attr?: Attr };
+type Report = { kind: "treino" | "batalha"; code: string; level?: number; gain: number; xp: number; hurt: boolean; at: string; up: number | null; hp_max?: number; afk?: boolean; win?: boolean; first?: boolean; rounds?: { foe: string; dmg: number; hp: number; won: boolean; mv?: string }[]; power?: number; need?: number; ryo?: number; items?: Record<string, number>; attr?: Attr };
 type AfkPlan = { from: number; to: number; h: number; ryo: number; xp: number };
 export type MyKage = { id: number | null; level: number; xp: number; xp0: number; xp1: number; cap: number; campo: number; points: number; skills: Record<string, number>; cleared: string[]; wins: number; losses: number; power: number;
   act: { kind: "treino" | "batalha"; code: string; level: number | null; start: string; end: string; afk?: AfkPlan | null } | null; afk?: Record<string, AfkPlan>; gains: Record<string, number[]>; chances: Record<string, number>; reports: Report[]; defs: Defs };
@@ -61,6 +63,8 @@ export default function MeuKage() {
             <div><div className="mb-1 flex justify-between text-xs"><b className="text-orange-300">Nível {k.level}</b><span className="tabular-nums text-stone-400">{k.level >= 30 ? "nível máximo" : `${fmt(k.xp - k.xp0)}/${fmt(k.xp1 - k.xp0)} XP`}</span></div><Bar value={k.xp - k.xp0} max={k.xp1 - k.xp0} color="#f97316" /></div>
             <div className="grid grid-cols-3 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-stone-100">{fmt(k.power)}</b>poder</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-emerald-300">{k.wins}</b>vitórias</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-red-300">{k.losses}</b>derrotas</div></div>
             <Attrs r={r} />
+            <Genes r={{ ...r, ev: 3 * (k.level - 1) }} />
+            <Link href={`/moradores/?id=${r.id}`} className="btn-ghost btn-sm mt-2">Ver golpes e jutsus</Link>
             <p className="text-[11px] text-stone-500">Limite de cada atributo: {k.cap} (sobe 4 por nível). Vira jounin no nível 5, jounin de elite no 12 e sannin no 20.</p>
           </div>
           {k.reports.length > 0 && <div className="panel space-y-1.5"><h2 className="text-sm font-bold">Últimos resultados</h2>{k.reports.map((x, i) => (
@@ -121,8 +125,8 @@ function Battle({ x, r, s }: { x: Report; r: Resident; s: GameState }) {
   const hp = n ? rounds[n - 1].hp : 100, over = n >= rounds.length;
   return (
     <div className="space-y-3 text-sm">
-      <div className="flex items-center gap-3"><Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={52} /><div className="flex-1"><div className="mb-1 flex justify-between text-xs"><b>{r.name}</b><span className="tabular-nums">{hp}/100 de vida</span></div><Bar value={hp} color={hp > 50 ? "#10b981" : hp > 20 ? "#f59e0b" : "#ef4444"} /></div></div>
-      <div className="space-y-1.5">{rounds.slice(0, n).map((w, i) => <div key={i} className={`kv-pop flex items-center justify-between rounded-lg px-3 py-2 text-xs ${w.won ? "bg-stone-900" : "bg-red-950/60"}`}><span>{w.won ? <>Derrotou <b>{w.foe}</b></> : <>Caiu diante de <b>{w.foe}</b></>}</span><span className="tabular-nums text-red-300">−{w.dmg} de vida</span></div>)}</div>
+      <div className="flex items-center gap-3"><Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={52} /><div className="flex-1"><div className="mb-1 flex justify-between text-xs"><b>{r.name}</b><span className="tabular-nums">{vidaTxt(hp, x.hp_max ?? null)}</span></div><Bar value={hp} color={hp > 50 ? "#10b981" : hp > 20 ? "#f59e0b" : "#ef4444"} /></div></div>
+      <div className="space-y-1.5">{rounds.slice(0, n).map((w, i) => <div key={i} className={`kv-pop flex items-center justify-between rounded-lg px-3 py-2 text-xs ${w.won ? "bg-stone-900" : "bg-red-950/60"}`}><span>{w.won ? <>Derrotou <b>{w.foe}</b>{w.mv && <span className="text-amber-200"> com {w.mv}</span>}</> : <>Caiu diante de <b>{w.foe}</b></>}</span><span className="tabular-nums text-red-300">−{x.hp_max ? `${Math.round((Math.min(w.dmg, (i ? rounds[i - 1].hp : 100)) * x.hp_max) / 100)} HP` : `${w.dmg}%`}</span></div>)}</div>
       {over ? <div className={`kv-pop rounded-xl border p-3 ${x.win ? "border-emerald-800 bg-emerald-950/30" : "border-red-900 bg-red-950/30"}`}><b>{x.win ? (x.first ? "Primeira vitória aqui!" : "Vitória!") : "Derrota"}</b>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">{!!x.ryo && <Item k="ryo" q={x.ryo} s={s} />}{Object.entries(x.items ?? {}).map(([k, q]) => <Item key={k} k={k} q={q} s={s} />)}<span>+{x.xp} XP</span>{x.gain > 0 && x.attr && <span style={{ color: ATTR_COLOR[x.attr] }}>+{x.gain} {NAME[x.attr].toLowerCase()}</span>}{x.first && <span className="text-orange-300">+1 pergaminho</span>}{x.hurt && <span className="text-amber-300">voltou ferido</span>}{x.up ? <b className="text-orange-300">subiu para o nível {x.up}!</b> : null}</div></div>
         : <button className="btn-ghost btn-sm" onClick={() => setN(rounds.length)}>Pular</button>}

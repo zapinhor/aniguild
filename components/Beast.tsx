@@ -9,11 +9,13 @@ import { Avatar } from "./ui";
 import { Icon } from "./Icon";
 import { useCues, type Cue } from "@/lib/useCues";
 import { sfx, sfxMove } from "@/lib/sfx";
+import { corVida, danoNum, hpDe, selo, vidaTxt } from "@/lib/luta/vida";
+import type { Hit } from "./Fight";
 import { until, type Clan } from "@/lib/kv";
 
 export type BeastNinja = { id: number; name: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier: number; rank: number; is_kage: boolean; age: number; power: number };
-export type BeastTeam = { i: number; v: string; vname: string; country: string; player: string; pow: number; n: BeastNinja[] };
-export type BeastDuel = { i: number; r: string; a: number; b: number; s: number; e: number; w?: number; h: [number, 1 | 2, number, number, number, string][] };
+export type BeastTeam = { i: number; v: string; vname: string; country: string; player: string; pow: number; hp?: number; n: BeastNinja[] };
+export type BeastDuel = { i: number; r: string; a: number; b: number; s: number; e: number; w?: number; h: Hit[] };
 export type BeastEvent = { id: number; tails: number; title: string; theme: string | null; starts_at: string; ends_at: string | null; status: number; winner: string | null; winner_name: string | null; t0: string | null; teams: BeastTeam[]; w: number | null;
   raid: { s: number; i: number; d: number; hp: number; t: string; b?: boolean }[]; duels: BeastDuel[]; mine?: number[]; entries?: { village_id: string; name: string; country: string; player: string; n: BeastNinja[] }[] };
 export type BeastInfo = { tails: number; name: string; alias: string; about: string; color: string; village_id: string | null; village: string | null; unleashed_until: string | null; ready_at: string | null };
@@ -93,13 +95,13 @@ function SealDuel({ d, a, b, beast, t, clan }: { d: BeastDuel; a: BeastTeam; b: 
   const hits = d.h.filter((h) => d.s + h[0] <= t), l = hits[hits.length - 1], hot = l && t - d.s - l[0] < 2.2, done = t >= d.e && d.w !== undefined, hp = l ? [l[3], l[4]] : [100, 100];
   const side = (x: BeastTeam, i: 0 | 1) => { const hit = hot && l[1] === (i ? 1 : 2), atk = hot && !hit, won = done && d.w === x.i; return (
     <div className={`min-w-0 flex-1 text-center ${done && !won ? "opacity-50 grayscale" : ""}`}>
-      <div className={`relative flex justify-center ${hit ? "kv-shake" : atk ? (i ? "kv-dash-l" : "kv-dash-r") : "kv-hop"}`}><Pair t={x} clan={clan} size={58} />{hit && <b key={l[0]} className="kv-float absolute -top-4 text-xl text-red-400">−{l[2]}</b>}</div>
-      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-stone-900"><div className="h-full transition-all duration-500" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></div>
+      <div className={`relative flex justify-center ${hit ? "kv-shake" : atk ? (i ? "kv-dash-l" : "kv-dash-r") : "kv-hop"}`}><Pair t={x} clan={clan} size={58} />{hit && <b key={l[0]} className="kv-float absolute -top-4 text-xl text-red-400">{l[6] === "esquiva" ? "esquivou" : `−${danoNum(l, hpDe([x]))}`}</b>}</div>
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-stone-900"><div className="h-full transition-all duration-500" style={{ width: `${hp[i]}%`, background: corVida(hp[i]) }} /></div><div className="mt-0.5 text-[11px] tabular-nums text-stone-200">{vidaTxt(hp[i], hpDe([x]))}</div>
       <div className={`mt-1 truncate text-sm font-bold ${won ? "text-amber-300" : "text-stone-100"}`}>{x.vname}</div><div className="truncate text-[11px] text-stone-300">{pair(x)}</div>
     </div>); };
   return <div className="pb-4"><div className="mx-auto my-2 w-1/3 max-w-[130px] opacity-80"><BeastArt scene b={beast} className="aspect-[225/280]" /></div><div className="mb-2 text-center text-sm font-bold text-amber-200">{d.r}</div>
     <div className="flex items-start gap-3 rounded-xl bg-black/60 p-3">{side(a, 0)}<span className="pt-4 text-xl font-black text-stone-400">×</span>{side(b, 1)}</div>
-    {(done || hot || t < d.s) && <p className="mx-auto mt-2 w-fit rounded bg-black/70 px-2 text-center text-sm font-bold text-orange-200">{done ? `${d.w === a.i ? a.vname : b.vname} venceu!` : hot ? `${l[1] === 1 ? a.vname : b.vname}: ${l[5]}!` : t < d.s ? "As duplas se encaram…" : ""}</p>}</div>;
+    {(done || hot || t < d.s) && <p className="mx-auto mt-2 w-fit rounded bg-black/70 px-2 text-center text-sm font-bold text-orange-200">{done ? `${d.w === a.i ? a.vname : b.vname} venceu!` : hot ? `${l[1] === 1 ? a.vname : b.vname}: ${l[5]}!${selo(l) ? ` ${selo(l)}` : ""}` : t < d.s ? "As duplas se encaram…" : ""}</p>}</div>;
 }
 
 // faixa na tela da vila enquanto há inscrição aberta ou luta rolando

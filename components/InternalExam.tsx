@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Fighter, type Hit } from "./Fight";
 import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
+import { Golpe } from "./luta/Golpe";
+import { maxDoAlvo } from "@/lib/luta/vida";
 import { useFinder } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
@@ -79,7 +81,7 @@ function Fight({ d, x, t, clan }: { d: D; x: Exam; t: number; clan: (id: number 
   const a = who(x, d.a), b = who(x, d.b), len = d.e - d.s, done = d.w !== undefined && t >= len, hot = d.h.filter((h) => h[0] <= t).pop();
   return <div><FightScene a={[a]} b={[b]} h={d.h} t={t} end={len} win={done ? (d.w === d.a ? 1 : 2) : null} clanOf={clan} place="patio" />
     <div className="mt-2 flex justify-between text-sm"><b>{a.name}{a.vname && <span className="block text-[11px] font-normal text-stone-500">{a.vname}</span>}</b><span className="text-xs text-stone-400">{d.r}</span><b className="text-right">{b.name}{b.vname && <span className="block text-[11px] font-normal text-stone-500">{b.vname}</span>}</b></div>
-    <p className="min-h-5 text-xs text-stone-300">{done ? <b className="text-amber-200">{who(x, d.w!).name} venceu!</b> : hot ? <><b>{hot[1] === 1 ? a.name : b.name}</b>: {hot[5]}! <span className="text-red-300">−{hot[2]}</span></> : t < 0 ? `começa em ${mmss(-t)}` : "Os dois se encaram…"}</p></div>;
+    <p className="min-h-5 text-xs text-stone-300">{done ? <b className="text-amber-200">{who(x, d.w!).name} venceu!</b> : hot ? <><b>{hot[1] === 1 ? a.name : b.name}</b>: {hot[5]}! <Golpe h={hot} max={maxDoAlvo(hot, [a], [b])} /></> : t < 0 ? `começa em ${mmss(-t)}` : "Os dois se encaram…"}</p></div>;
 }
 export function Live({ x, clock, clan, watch }: { x: Exam; clock: number; clan: (id: number | null) => Clan | null; watch: (d: D) => void }) {
   const t0 = ms(x.starts_at), t = (clock - t0) / 1000, cur = x.duels.find((d) => !d.l && t < d.e + 5) ?? null, len = (ms(x.ends_at) - t0) / 1000, wins = (id: number) => x.duels.filter((d) => d.w === id && t >= d.e).length;

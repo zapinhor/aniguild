@@ -1,6 +1,7 @@
 "use client";
 // Pesquisa e filtros para todas as listas de pessoas do jogo.
 import { useState } from "react";
+import { genePct } from "@/lib/genes";
 import { ATTRS, ATTR_LABEL, TIERS, rankName, type Clan, type Resident } from "@/lib/kv";
 
 export const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -28,7 +29,7 @@ export function useFinder(list: Resident[], clans: Clan[], best: string, compact
     const t = plain(`${r.name} ${clanName(r.clan_id)} ${r.kekkei ?? ""}`);
     return words.every((w) => t.includes(w));
   });
-  if (sort) found.sort((a, b) => sort === "nome" ? a.name.localeCompare(b.name, "pt-BR") : (b[sort as "power"] as number) - (a[sort as "power"] as number));
+  if (sort) found.sort((a, b) => sort === "genes" ? (genePct(b) ?? 0) - (genePct(a) ?? 0) : sort === "nome" ? a.name.localeCompare(b.name, "pt-BR") : (b[sort as "power"] as number) - (a[sort as "power"] as number));
   const ranks = [...new Set(list.map(rankOf))], cl = [...new Set(list.map((r) => r.clan_id).filter((x): x is number => !!x))].map((id) => ({ id, name: clanName(id) })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const tiers = [...new Set(list.map((r) => r.tier ?? 0))].filter((t) => TIERS[t]).sort((a, b) => b - a), on = !!(q || rank || clan || tier);
   const set = (f: (v: string) => void) => (e: { target: { value: string } }) => { f(e.target.value); setN(PAGE); };
@@ -41,7 +42,7 @@ export function useFinder(list: Resident[], clans: Clan[], best: string, compact
         <select aria-label="Patente" value={rank} onChange={set(setRank)} className={sel}><option value="">Toda patente</option>{ranks.map((r) => <option key={r}>{r}</option>)}</select>
         <select aria-label="Clã" value={clan} onChange={set(setClan)} className={sel}><option value="">Todo clã</option>{cl.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select aria-label="Origem" value={tier} onChange={set(setTier)} className={sel}><option value="">Toda origem</option><option value="anime">Do anime</option><option value="vila">Da vila</option>{tiers.map((t) => <option key={t} value={t}>{TIERS[t]!.label}</option>)}</select>
-        <select aria-label="Ordenar" value={sort} onChange={set(setSort)} className={sel}><option value="">{best}</option><option value="power">Mais poder</option><option value="nome">Nome (A a Z)</option>{ATTRS.map((a) => <option key={a} value={a}>Mais {ATTR_LABEL[a].toLowerCase()}</option>)}</select>
+        <select aria-label="Ordenar" value={sort} onChange={set(setSort)} className={sel}><option value="">{best}</option><option value="power">Mais poder</option><option value="genes">Melhores genes</option><option value="hp">Mais HP</option><option value="nome">Nome (A a Z)</option>{ATTRS.map((a) => <option key={a} value={a}>Mais {ATTR_LABEL[a].toLowerCase()}</option>)}</select>
       </div>}
       {on && <div className="flex justify-between text-[11px] text-stone-500"><span>{found.length} de {list.length}</span><button className="text-orange-300 hover:underline" onClick={() => { setQ(""); setRank(""); setClan(""); setTier(""); setN(PAGE); }}>limpar filtros</button></div>}
     </div>);

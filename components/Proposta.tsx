@@ -2,6 +2,7 @@
 // Ficha de uma proposta de casamento entre vilas: os dois noivos, de que vila são, o que muda ao aceitar e o que pode sair nos filhos (mesmas contas de kv_birth).
 import { Crest } from "./Crest";
 import { PurityTag } from "./Clans";
+import { GeneTag } from "./Genes";
 import { useGame } from "./Game";
 import { Icon } from "./Icon";
 import { useRpc } from "./useRpc";
@@ -39,9 +40,9 @@ function Pessoa({ r, clan, minha }: { r: Noivo; clan: Clan | null; minha: boolea
       <div className={`flex items-center gap-1.5 text-xs font-bold ${minha ? "text-emerald-300" : "text-sky-300"}`}><Icon name="vila" size={13} /><span className="truncate">{minha ? `Da sua vila, ${r.village.name}` : `Da vila ${r.village.name}`}</span><span className="ml-auto shrink-0 font-normal text-stone-500">{COUNTRIES[r.village.country]?.name}</span></div>
       <div className="flex items-center gap-3"><Avatar r={r} clan={clan} size={60} country={r.village.country} />
         <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><b className="text-lg leading-tight">{r.name}</b><TierTag r={r} /></div>
-          <div className="text-xs text-stone-400">{Math.floor(r.age)} anos · {r.role === "civil" && r.job ? JOB_LABEL[r.job] ?? r.job : roleLabel(r)}</div><div className="text-xs text-stone-400">poder <b className="text-stone-200">{r.power}</b> · {r.generation}ª geração</div></div></div>
+          <div className="text-xs text-stone-400">{Math.floor(r.age)} anos · {r.role === "civil" && r.job ? JOB_LABEL[r.job] ?? r.job : roleLabel(r)}</div><div className="text-xs text-stone-400">poder <b className="text-stone-200">{r.power}</b>{r.hp ? <> · HP <b className="text-stone-200">{r.hp}</b></> : null} · {r.generation}ª geração</div></div></div>
       <div className="flex items-start gap-2.5 rounded-lg bg-stone-950/70 p-2">{clan ? <Crest clan={clan} size={42} /> : null}
-        <div className="min-w-0 flex-1 space-y-1"><div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} /><PurityTag r={r} long /></div>
+        <div className="min-w-0 flex-1 space-y-1"><div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} /><PurityTag r={r} long /><GeneTag r={r} /></div>
           {clan && r.kekkei === clan.kekkei && clan.kekkei_desc && <p className="text-[11px] leading-snug text-stone-400">{clan.kekkei_desc}</p>}</div></div>
       <div className="grid grid-cols-6 gap-1">{ATTRS.map((k) => <div key={k} className="rounded-md bg-stone-900 py-0.5 text-center"><div className="text-[9px] text-stone-500">{ATTR_SHORT[k]}</div><div className="text-xs font-semibold tabular-nums" style={{ color: ATTR_COLOR[k] }}>{r[k]}</div></div>)}</div>
       {r.traits.length > 0 && <div className="flex flex-wrap gap-1"><Traits traits={r.traits} /></div>}

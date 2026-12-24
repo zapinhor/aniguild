@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { PurityTag } from "@/components/Clans";
 import { Avatar, ClanTag } from "@/components/ui";
+import { GeneTag, GenesFilhos } from "@/components/Genes";
+import { genesFilhos } from "@/lib/genes";
 import { useSearch } from "@/components/Finder";
 import { useRpc } from "@/components/useRpc";
 import { STAGES, MUTATION, childPurity, stageOf } from "@/lib/clans";
@@ -30,14 +32,14 @@ function preview(a: Resident, b: Resident, clans: Clan[], kin: Record<string, nu
   const ka = kin[a.id], kb = kin[b.id], related = !!ka && !!kb && ka.some((x) => kb.includes(x)), inb = related ? Math.max(a.inbreeding, b.inbreeding) + 1 : Math.max(0, Math.max(a.inbreeding, b.inbreeding) - 1);
   const same = !!ca && ca.id === cb?.id, pure = same ? childPurity(a, b, ca!.id) : 0, cross = !!ca && !!cb && !same;
   const score = ATTRS.reduce((s, k) => s + child[k], 0) + tone * 15 + (kk ? 20 : 0) - (inb >= 2 ? inb * 10 : 0) + (pure >= 60 ? pure / 2 : 0);
-  return { effect, tone, kk, child, inb, score, same, pure, cross, related };
+  return { effect, tone, kk, child, inb, score, same, pure, cross, related, genes: genesFilhos(a, b, pure, inb)?.pct ?? 0 };
 }
 
 export default function Casamentos() {
   const { state, act } = useGame();
   const now = useNow();
   const s = state!;
-  const [pick, setPick] = useState<number | null>(null), [mode, setMode] = useState<"todos" | "puro" | "mut">("todos");
+  const [pick, setPick] = useState<number | null>(null), [mode, setMode] = useState<"todos" | "genes" | "puro" | "mut">("todos");
   const { data: kin } = useRpc<Record<string, number[]>>("kv_ancestors");
   const living = s.residents.filter((r) => r.status === "morador");
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
@@ -48,16 +50,16 @@ export default function Casamentos() {
   const suggestions = useMemo(() => {
     const out: { a: Resident; b: Resident; p: ReturnType<typeof preview> }[] = [];
     const men = singles.filter((r) => r.sex === "M"), women = singles.filter((r) => r.sex === "F");
-    for (const m of men) for (const w of women) if (!related(m, w) && (mode === "todos" || !!m.clan_id && !!w.clan_id && (m.clan_id === w.clan_id) === (mode === "puro")) && (pick === null || pick === m.id || pick === w.id)) out.push({ a: m, b: w, p: preview(m, w, s.clans, kin ?? {}) });
-    return out.sort((x, y) => (mode === "puro" ? y.p.pure - x.p.pure : 0) || y.p.score - x.p.score).slice(0, pick === null ? 8 : 30);
+    for (const m of men) for (const w of women) if (!related(m, w) && (mode === "todos" || mode === "genes" || !!m.clan_id && !!w.clan_id && (m.clan_id === w.clan_id) === (mode === "puro")) && (pick === null || pick === m.id || pick === w.id)) out.push({ a: m, b: w, p: preview(m, w, s.clans, kin ?? {}) });
+    return out.sort((x, y) => (mode === "genes" ? y.p.genes - x.p.genes : 0) || (mode === "puro" ? y.p.pure - x.p.pure : 0) || y.p.score - x.p.score).slice(0, pick === null ? 8 : 30);
   }, [singles, pick, s.clans, kin, mode]); // eslint-disable-line
 
   return (
     <div>
       <h1 className="h1">Casamentos</h1>
-      <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si. Para desfazer um casamento, use Separar em “Casais da vila”.</p>
+      <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%, e os genes puxam os pontos fortes de cada um: 3 dos 7 genes vêm sempre do melhor dos pais, e até 6 nas linhagens puras. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si. Para desfazer um casamento, use Separar em “Casais da vila”.</p>
 
-      <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos os pares"], ["puro", "Linhagem pura"], ["mut", "Buscar mutação"]] as const).map(([k, l]) => <button key={k} className={`chip ${mode === k ? "chip-on" : ""}`} onClick={() => setMode(k)}>{l}</button>)}</div>
+      <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos os pares"], ["genes", "Melhores genes"], ["puro", "Linhagem pura"], ["mut", "Buscar mutação"]] as const).map(([k, l]) => <button key={k} className={`chip ${mode === k ? "chip-on" : ""}`} onClick={() => setMode(k)}>{l}</button>)}</div>
       {ss.box}
       <div className="mb-3 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
         <button className={`chip ${pick === null ? "chip-on" : ""}`} onClick={() => setPick(null)}>Melhores pares</button>
@@ -74,6 +76,7 @@ export default function Casamentos() {
             <div className="text-xs sm:w-64">
               <div className={p.tone > 0 ? "text-emerald-300" : p.tone < -1 ? "text-red-400" : p.tone < 0 ? "text-amber-300" : "text-stone-300"}>{p.effect}</div>
               {p.kk && <div className="text-amber-200/80">✦ {p.kk}</div>}
+              <GenesFilhos a={a} b={b} pureza={p.pure} consang={p.inb} />
               {p.same && <div style={{ color: STAGES[stageOf(p.pure)].color }}>Filhos com {p.pure}% de pureza ({STAGES[stageOf(p.pure)].label.toLowerCase()}), atributos até {STAGES[stageOf(p.pure)].cap}</div>}
               {p.cross && <div className="text-fuchsia-300">{MUTATION * 100}% de chance de mutação por filho (clã novo)</div>}
               {p.related && p.inb < 2 && <div className="text-orange-300">São parentes distantes</div>}
@@ -112,7 +115,7 @@ function Person({ r, clan }: { r: Resident; clan: Clan | null }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Avatar r={r} clan={clan} size={34} />
-      <div className="min-w-0"><div className="truncate text-sm font-semibold">{r.name} <span className="text-xs font-normal text-stone-500">{Math.floor(r.age)}a</span></div><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} /> <PurityTag r={r} /></div>
+      <div className="min-w-0"><div className="truncate text-sm font-semibold">{r.name} <span className="text-xs font-normal text-stone-500">{Math.floor(r.age)}a</span></div><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} /> <PurityTag r={r} /> <GeneTag r={r} /></div>
     </div>
   );
 }

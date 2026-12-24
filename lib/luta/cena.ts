@@ -8,6 +8,7 @@ import { comoAnimar, type Como } from "./golpes";
 import { A, CHAO, L, QPS, acaso, faixa, lim, mix, pincel, sai, vai } from "./pincel";
 import { CABECA, SOBE, TAMANHO, foto } from "./rosto";
 import { TIERS } from "@/lib/kv";
+import { danoNum, destaque, maxDoAlvo } from "./vida";
 
 export type Entrada = { arte: Arte; lugar: Lugar; a: Fighter[]; b: Fighter[]; corpos: string[]; fera: boolean; passeio: boolean; agenda: Agenda; placar: Placar; T: number; relogio: number; calmo: boolean };
 type Casa = { x: number; y: number; e: number };
@@ -43,7 +44,7 @@ export function desenha(c: CanvasRenderingContext2D, z: Entrada) {
   const u = l ? (z.calmo ? Math.max(1.1, dentro(l, T)) : dentro(l, T)) : 0, bate = l ? ((l.hit[1] - 1) as 0 | 1) : 0, sofre = (1 - bate) as 0 | 1, times = [z.a, z.b] as const;
   const ca = [casas(z.a.length, 0), casas(z.b.length, 1)] as const, feraCasa: Casa = { x: 1180, y: CHAO, e: 1 };
   const kb = l ? daVez(l.hit, times[bate].length) : 0, ks = l ? daVez(l.hit, times[sofre].length) : 0;
-  const deBate = l ? ca[bate][kb] ?? feraCasa : feraCasa, deSofre = l ? ca[sofre][ks] ?? feraCasa : feraCasa, como = l ? comoAnimar(l.hit[5], bate === 1 && z.fera) : null;
+  const deBate = l ? ca[bate][kb] ?? feraCasa : feraCasa, deSofre = l ? ca[sofre][ks] ?? feraCasa : feraCasa, sp = !!destaque(l?.hit), fugiu = l?.hit[6] === "esquiva", base = l ? comoAnimar(l.hit[5], bate === 1 && z.fera) : null, como = base && sp ? { ...base, escuro: Math.max(base.escuro, 0.5), treme: base.treme + 6 } : base;
   const lado = (bate ? -1 : 1) as 1 | -1, feraSofre = z.fera && sofre === 1, peito: [number, number] = [deSofre.x - (feraSofre ? 60 : 0), deSofre.y - (feraSofre ? 240 : 215 * deSofre.e)];
 
   // câmera: chega perto do lance e treme na pancada
@@ -73,7 +74,9 @@ export function desenha(c: CanvasRenderingContext2D, z: Entrada) {
       const i = Math.floor((T - P.festa[q]! - k * 0.12) * QPS), total = arte.mapa.ninjas[n].mov.vitoria.length; if (i >= 0) a = { ...a, mov: "vitoria", i: i < total ? i : total - 8 + (Math.floor(R * QPS) % 8) };
     } else if (l && como && q === bate && k === kb) {
       a = poseDeQuemBate(a, l, u, como, z.fera && sofre === 1 ? { ...feraCasa, x: feraCasa.x - 90 } : deSofre);
-    } else if (l && q === sofre && k === ks && u >= 1 && u < 1.8) {
+    } else if (l && q === sofre && k === ks && fugiu && u >= 0.8 && u < 1.8) {
+      const r = sai(faixa(u, 0.8, 1)) * (1 - vai(faixa(u, 1.4, 1.8))); a = { ...a, mov: "salto", i: Math.floor((u - 0.8) * 7), x: casa.x + lado * 90 * r, alt: 90 * r };
+    } else if (l && q === sofre && k === ks && !fugiu && u >= 1 && u < 1.8) {
       const r = sai(faixa(u, 1, 1.18)) * (1 - vai(faixa(u, 1.5, 1.8))); a = { ...a, x: casa.x + lado * (16 + l.hit[2] * 0.5) * r, ...(u < 1.6 ? { mov: "atingido" as Mov, i: Math.floor((u - 1) * QPS) } : {}) };
     }
     a.e *= porte(f.age); atores.push(a);
@@ -93,11 +96,11 @@ export function desenha(c: CanvasRenderingContext2D, z: Entrada) {
     if (como?.fx === "rasengan") naMao(p, u, age.x + age.lado * (age.mov === "corrida" ? -40 : 150) * age.e, age.y - age.alt - (age.mov === "corrida" ? 210 : 250) * age.e, age.e);
     if (como?.jeito === "mente") { maoX = age.x + 40 * age.lado * age.e; maoY = age.y - 322 * age.e; }
   }
-  if (l && como) efeito(p, { como, u, dano: l.hit[2], semente: l.i * 13 + l.hit[2], lado, mao: [maoX, maoY], pe: [deBate.x, deBate.y], alvo: peito, chao: deSofre.y, e: feraSofre ? 1.2 : deSofre.e });
+  if (l && como) efeito(p, { como, u, dano: l.hit[2], semente: l.i * 13 + l.hit[2], lado, mao: [maoX, maoY], pe: [deBate.x, deBate.y], alvo: peito, chao: deSofre.y, e: (feraSofre ? 1.2 : deSofre.e) * (sp ? 1.3 : 1) });
   if (arte.frente) c.drawImage(arte.frente, 0, 0, L, A);
-  if (l && u >= 1) { const k = u - 1, forte = l.hit[2] > 28; p.texto(`-${l.hit[2]}`, peito[0], peito[1] - 170 * deSofre.e - 60 * sai(k / 0.7), forte ? 104 : 80, bate ? "#bfe4ff" : "#ffd24f", 1 - faixa(k, 0.65, 0.88), z.calmo ? 1 : 1 + 0.7 * (1 - sai(k / 0.16))); }
+  if (l && u >= 1) { const k = u - 1, forte = l.hit[2] > 28; p.texto(fugiu ? "esquivou" : `-${danoNum(l.hit, maxDoAlvo(l.hit, z.a, z.b))}`, peito[0], peito[1] - 170 * deSofre.e - 60 * sai(k / 0.7), fugiu ? 60 : forte || sp ? 104 : 80, bate ? "#bfe4ff" : "#ffd24f", 1 - faixa(k, 0.65, 0.88), z.calmo ? 1 : 1 + 0.7 * (1 - sai(k / 0.16))); }
   c.restore();
-  if (l && como && !z.calmo && u >= 1 && u < 1.2 && l.hit[2] > 28) { c.fillStyle = `rgba(255,246,224,${0.32 * (1 - faixa(u, 1, 1.2))})`; c.fillRect(0, 0, L, A); }
+  if (l && como && !z.calmo && u >= 1 && u < 1.2 && (l.hit[2] > 28 || sp)) { c.fillStyle = `rgba(255,246,224,${0.32 * (1 - faixa(u, 1, 1.2))})`; c.fillRect(0, 0, L, A); }
 
   function desenhaFera() {
     const caiu = P.caiu[1], ganhou = P.festa[1] !== null && T >= P.festa[1]!, ataca = !!l && bate === 1, k = ataca ? vai(faixa(u, 0.55, 0.98)) * (1 - vai(faixa(u, 1.2, 1.75))) : 0;
