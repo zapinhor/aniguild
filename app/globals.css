@@ -45,6 +45,9 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @keyframes kv-clash { 0%,100% { transform: translateX(0) } 40% { transform: translateX(5px) rotate(4deg) } 60% { transform: translateX(-1px) } }
 .kv-clash { animation: kv-clash .8s ease-in-out infinite; }
 .kv-clash-r { animation: kv-clash .8s ease-in-out .4s infinite reverse; }
+/* na mata são dezenas de equipes: movimento em passos, para não redesenhar a tela 60 vezes por segundo */
+.mata .kv-hop, .mata .kv-clash, .mata .kv-clash-r { animation-timing-function: steps(2, jump-none); }
+.mata .kv-pulse { animation: none; }
 @keyframes kv-hit { 0% { opacity: 0; transform: scale(.3) } 25% { opacity: 1; transform: scale(1.1) } 70%,100% { opacity: 0; transform: scale(1.3) } }
 .kv-hit { animation: kv-hit .8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes kv-dash { to { stroke-dashoffset: -24 } }

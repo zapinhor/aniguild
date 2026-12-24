@@ -7,6 +7,7 @@ import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
 import { JutsuList } from "./Jutsus";
 import { sai } from "@/lib/transmissao";
 import { useCues, type Cue } from "@/lib/useCues";
+import { useGame } from "./Game";
 import { sfx, sfxMove } from "@/lib/sfx";
 import { Icon } from "./Icon";
 import { Attrs, Avatar, ClanTag, Modal, TierTag, Traits } from "./ui";
@@ -243,17 +244,17 @@ function Forest({ x, clan, clock, open }: LiveProps) {
           <rect width="1000" height="620" fill="url(#fs)" />{night ? <circle cx="835" cy="58" r="26" fill="#fef3c7" /> : <circle cx="835" cy="66" r="24" fill="#fde68a" opacity=".6" />}
           <path d="M0 170 L110 80 L220 150 L340 60 L470 140 L620 50 L760 140 L880 70 L1000 150 V260 H0Z" fill={night ? "#0c1a22" : "#35544a"} />
           <ellipse cx="500" cy="352" rx="498" ry="250" fill="url(#fg)" stroke="#6b5130" strokeWidth="5" strokeDasharray="14 7" />
-          <path d="M30 250 C230 280 300 400 520 410 S840 470 960 420" fill="none" stroke="#2f7d9a" strokeWidth="20" opacity=".85" /><path d="M30 246 C230 276 300 396 520 406 S840 466 960 416" fill="none" stroke="#a5e3f5" strokeWidth="2.5" opacity=".5" className="kv-dash" strokeDasharray="16 22" />
+          <path d="M30 250 C230 280 300 400 520 410 S840 470 960 420" fill="none" stroke="#2f7d9a" strokeWidth="20" opacity=".85" /><path d="M30 246 C230 276 300 396 520 406 S840 466 960 416" fill="none" stroke="#a5e3f5" strokeWidth="2.5" opacity=".5" strokeDasharray="16 22" />
           {clear.map(([a, b], i) => <ellipse key={i} cx={a} cy={b + 10} rx="62" ry="24" fill="#3f5a2e" opacity=".85" />)}
-          {live.filter((l) => l.p[2] === "em combate").map(({ t }) => <circle key={t.k} cx={t.x * 1000} cy={Y(t.y * 100) * 6.2} r="75" fill="url(#fw)" className="kv-pulse" />)}
+          {live.filter((l) => l.p[2] === "em combate").map(({ t }) => <circle key={t.k} cx={t.x * 1000} cy={Y(t.y * 100) * 6.2} r="75" fill="url(#fw)" />)}
           {/* torre central */}
           <g transform="translate(500 372)"><ellipse cy="6" rx="74" ry="18" fill="#0b1710" /><path d="M-58 4 L-50 -46 H50 L58 4Z" fill="#8a7657" stroke="#241a0f" strokeWidth="2" /><path d="M-70 -44 Q0 -66 70 -44 L48 -62 H-48Z" fill="#7f1d1d" stroke="#240808" /><path d="M-38 -60 L-32 -98 H32 L38 -60Z" fill="#9c8662" stroke="#241a0f" strokeWidth="2" /><path d="M-50 -96 Q0 -118 50 -96 L30 -116 H-30Z" fill="#7f1d1d" stroke="#240808" /><path d="M-20 -114 L-15 -146 H15 L20 -114Z" fill="#a8916b" stroke="#241a0f" strokeWidth="2" /><path d="M-34 -143 L0 -178 L34 -143Z" fill="#991b1b" stroke="#240808" /><path d="M-11 4 V-24 Q0 -34 11 -24 V4Z" fill="#1c1208" />{[-32, 32].map((q) => <rect key={q} x={q - 5} y="-34" width="10" height="13" fill="#fde047" />)}{[-15, 15].map((q) => <rect key={q} x={q - 4} y="-86" width="8" height="11" fill="#fde047" />)}</g>
           {WOOD.filter(([a, b]) => !(Math.hypot(a - 500, (b - 345) * 1.2) < 92) && !clear.some(([p, q]) => Math.hypot(a - p, (b - q) * 1.7) < 64)).map(([a, b, k], i) => { const z = 0.62 + ((b - 120) / 470) * 0.75, c = night ? ["#123527", "#17402f", "#0e2b20", "#1b4a35"][k] : ["#1f5a3a", "#2a6b43", "#184a30", "#357a4c"][k]; return <g key={i} transform={`translate(${a} ${b}) scale(${z})`}>{k % 2 ? <><rect x="-3" y="-16" width="6" height="16" fill="#2b1c10" /><path d="M0 -76 L15 -46 H8 L20 -26 H11 L25 -8 H-25 L-11 -26 H-20 L-8 -46 H-15Z" fill={c} /></> : <><path d="M-5 0 L-3 -34 H4 L7 0Z" fill="#33220f" /><circle cy="-46" r="20" fill={c} /><circle cx="-14" cy="-35" r="13" fill={c} /><circle cx="14" cy="-36" r="14" fill={c} /><circle cx="-5" cy="-53" r="9" fill="rgba(255,255,255,.07)" /></>}</g>; })}
-          {[210, 330, 470].map((y, i) => <ellipse key={y} className="kv-mist" style={{ animationDelay: `${-i * 9}s` }} cx={300 + i * 210} cy={y} rx="330" ry="26" fill="#cfe8dd" opacity={night ? 0.1 : 0.14} />)}
+          {[210, 330, 470].map((y, i) => <ellipse key={y} cx={300 + i * 210} cy={y} rx="330" ry="26" fill="#cfe8dd" opacity={night ? 0.1 : 0.14} />)}
         </svg>
         <span className="absolute left-3 top-2 rounded bg-black/60 px-2 py-0.5 text-xs font-bold text-stone-100">{night ? "Noite" : "Dia"} {day} de 5</span>
         {live.map(({ t, m, p }) => { const fight = p[2] === "em combate"; return (
-          <button key={t.k} onClick={() => setPick(t.k)} aria-label={`Ver de perto ${m[0]?.team} de ${m[0]?.vname}`} className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-1000 ease-linear hover:z-30 hover:brightness-125 ${p[2] === "eliminada" ? "opacity-40 grayscale" : ""}`} style={{ left: `${p[0]}%`, top: `${Y(p[1])}%`, zIndex: 10 + Math.round(p[1] / 8) }}>
+          <button key={t.k} onClick={() => setPick(t.k)} aria-label={`Ver de perto ${m[0]?.team} de ${m[0]?.vname}`} className={`mata absolute -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-1000 [transition-timing-function:steps(5)] hover:z-30 hover:brightness-125 ${p[2] === "eliminada" ? "opacity-40 grayscale" : ""}`} style={{ left: `${p[0]}%`, top: `${Y(p[1])}%`, zIndex: 10 + Math.round(p[1] / 8) }}>
             {fight && <span className="kv-pulse absolute -top-4 left-1/2 -translate-x-1/2 text-amber-300"><Icon name="sword" size={16} /></span>}
             <span className={`flex justify-center -space-x-2 drop-shadow-[0_3px_3px_#000] ${fight ? (t.k < (t.vs ?? 0) ? "kv-clash" : "kv-clash-r") : p[2] === "na torre" || p[2] === "eliminada" ? "" : "kv-hop"}`}>{m.map((n) => <span key={n.id} className={n.fate === "morto" ? "grayscale" : ""}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={28} /></span>)}</span>
             {m[0] && <Placa n={m[0]} fight={fight} />}
@@ -271,15 +272,36 @@ function Forest({ x, clan, clock, open }: LiveProps) {
 }
 
 // ───────── 3ª e 4ª fases: arena ─────────
-function Arena({ x, clan, clock, open, watch }: LiveProps & { watch: (d: Duel) => void }) {
+// Nas preliminares várias lutas correm ao mesmo tempo: cada uma vira um cartão leve e a animação só roda na luta aberta.
+function LutaCartao({ d, x, clan, clock, meu, onClick }: { d: Duel; x: Exam; clan: ClanOf; clock: number; meu: boolean; onClick: () => void }) {
+  const a = x.ninjas.find((n) => n.id === d.a), b = x.ninjas.find((n) => n.id === d.b);
+  if (!a || !b) return null;
+  const t = (clock - ms(d.s)) / 1000, done = d.w !== undefined && clock >= ms(d.e), last = d.h.filter((h) => h[0] <= t).at(-1), hp = last ? [last[3], last[4]] : [100, 100];
+  const lado = (n: ExamNinja, i: 0 | 1) => <span className={`flex min-w-0 flex-1 flex-col gap-1.5 ${i ? "items-end text-right" : ""} ${done && d.w !== n.id ? "opacity-50" : ""}`}>
+    <span className={`flex w-full min-w-0 items-center gap-2 ${i ? "flex-row-reverse" : ""}`}><Marcado n={n} size={40}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14, kekkei: n.kekkei }} clan={clan(n.clan_id)} size={40} country={n.village_id ? x.players[n.village_id]?.country : undefined} /></Marcado>
+      <span className="min-w-0"><b className={`block truncate text-sm ${done && d.w === n.id ? "text-amber-300" : ""}`}>{n.name}</b><span className="flex text-[10px] text-stone-500"><De n={n} /></span></span></span>
+    <span className={`flex h-2 w-full overflow-hidden rounded-full bg-stone-800 ${i ? "justify-end" : ""}`}><span className="h-full rounded-full" style={{ width: `${hp[i]}%`, background: hp[i] > 50 ? "#4ade80" : hp[i] > 22 ? "#facc15" : "#ef4444" }} /></span></span>;
+  return (
+    <button type="button" data-luta={d.i} onClick={onClick} className={`block w-full rounded-xl border bg-stone-950/60 p-3 text-left hover:bg-stone-900 ${meu ? "border-orange-600" : "border-stone-800 hover:border-stone-600"}`}>
+      <span className="mb-2 flex items-center justify-between gap-2 text-[11px]"><b className="uppercase tracking-wider text-orange-300">{meu ? "Sua vila está lutando" : d.r}</b><span className="tabular-nums text-stone-400">{done ? "encerrada" : t < 0 ? `começa em ${mmss(-t * 1000)}` : `lutando · ${mmss(t * 1000)}`}</span></span>
+      <span className="flex items-start gap-3">{lado(a, 0)}<span className="shrink-0 pt-2.5 text-xs font-black text-stone-600">VS</span>{lado(b, 1)}</span>
+      <span className="mt-2 flex items-center justify-between gap-2 text-xs"><span className="min-w-0 truncate text-stone-400">{done ? `${d.w === a.id ? a.name : b.name} venceu!${d.f === "morto" ? " O adversário não resistiu." : d.f === "ferido" ? " O adversário saiu ferido." : ""}` : last ? `${last[1] === 1 ? a.name : b.name}: ${last[5]}!` : "Os dois se encaram…"}</span><span className="flex shrink-0 items-center gap-1 font-bold text-orange-300"><Icon name="aovivo" size={13} />Assistir</span></span>
+    </button>);
+}
+
+function Arena({ x, clan, clock, open, watch, pick, setPick }: LiveProps & { watch: (d: Duel) => void; pick: number | null; setPick: (i: number | null) => void }) {
+  const me = useGame().state?.village.id, dela = (d: Duel) => !!me && x.ninjas.some((n) => (n.id === d.a || n.id === d.b) && n.village_id === me), aberta = x.duels.find((d) => d.i === pick);
   const list = x.duels.filter((d) => d.p === x.live), run = list.filter((d) => ms(d.s) <= clock && clock < sai(d, list)), next = list.filter((d) => ms(d.s) > clock), past = list.filter((d) => clock >= sai(d, list)).reverse();
   return (
     <div className="space-y-3">
-      {run.length > 0 ? <div className={run.length > 1 ? "grid gap-3 lg:grid-cols-2" : "mx-auto max-w-4xl"}>{run.map((d) => <DuelArena key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div> : next[0] ? <div className="mx-auto max-w-4xl"><DuelArena d={next[0]} x={x} clan={clan} clock={clock} open={open} /></div> : <p className="py-6 text-center text-sm text-stone-400">As lutas desta fase terminaram. Aguardando o anúncio dos juízes…</p>}
+      {x.live === 3 && run.length > 0 ? <div><p className="mb-2 text-xs text-stone-400">Toque em uma luta para assistir. As outras continuam rolando.</p><div className="grid gap-3 lg:grid-cols-2">{[...run].sort((a, b) => Number(dela(b)) - Number(dela(a)) || a.i - b.i).map((d) => <LutaCartao key={d.i} d={d} x={x} clan={clan} clock={clock} meu={dela(d)} onClick={() => setPick(d.i)} />)}</div></div>
+        : run.length > 0 ? <div className="mx-auto max-w-4xl">{run.map((d) => <DuelArena key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div> : next[0] ? <div className="mx-auto max-w-4xl"><DuelArena d={next[0]} x={x} clan={clan} clock={clock} open={open} /></div> : <p className="py-6 text-center text-sm text-stone-400">As lutas desta fase terminaram. Aguardando o anúncio dos juízes…</p>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
         <div className="min-w-0"><h3 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-500">Próximas lutas</h3>{(run.length ? next : next.slice(1)).length === 0 ? <p className="text-xs text-stone-500">{x.live === 4 && next.length === 0 && run.length ? "Os próximos confrontos saem no fim desta rodada." : "Nenhuma."}</p> : <div className="space-y-2">{(run.length ? next : next.slice(1)).slice(0, 6).map((d) => <DuelView key={d.i} d={d} x={x} clan={clan} clock={clock} open={open} />)}</div>}</div>
         <div><h3 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-500">Já lutaram</h3>{past.length === 0 ? <p className="text-xs text-stone-500">Ninguém ainda.</p> : <div className="space-y-1">{past.map((d) => <DuelLine key={d.i} d={d} x={x} onClick={() => watch(d)} />)}</div>}</div>
       </div>
+      {aberta && x.live === 3 && <Modal open wide onClose={() => setPick(null)} title="Luta ao vivo"><DuelArena key={aberta.i} d={aberta} x={x} clan={clan} clock={clock} open={(n) => { setPick(null); open(n); }} />
+        {run.some((d) => d.i !== aberta.i) && <div className="mt-3 space-y-1 border-t border-stone-800 pt-3"><h3 className="text-[10px] font-bold uppercase tracking-wider text-stone-500">{clock >= ms(aberta.e) ? "Lutando agora" : "Lutando ao mesmo tempo"}</h3>{run.filter((d) => d.i !== aberta.i).map((d) => <DuelLine key={d.i} d={d} x={x} onClick={() => setPick(d.i)} />)}</div>}</Modal>}
     </div>
   );
 }
@@ -292,9 +314,10 @@ export function DuelLine({ d, x, onClick }: { d: Duel; x: Exam; onClick: () => v
 type LiveProps = { x: Exam; clan: ClanOf; clock: number; open: (n: ExamNinja) => void };
 const ambient = (live: number | null) => (live === 1 ? sfx.pencil() : live === 2 ? (Math.random() < 0.3 ? sfx.owl() : sfx.leaves()) : undefined);
 export function ExamStage({ x, clan, clock, open, watch }: LiveProps & { watch: (d: Duel) => void }) {
+  const [pick, setPick] = useState<number | null>(null);   // preliminares: a luta que está aberta
   const cues = useMemo<Cue[]>(() => !x.live ? [] : [
     ...x.log.filter((l) => l.p === x.live && l.at).map((l) => ({ at: ms(l.at!), play: l.k === "morte" || l.k === "morto" ? sfx.death : x.live === 1 ? sfx.gasp : /torre/.test(l.t) ? sfx.ok : /encontraram|deu de cara/.test(l.t) ? sfx.kunai : () => {} })),
-    ...x.duels.filter((d) => d.p === x.live).flatMap((d) => [{ at: ms(d.s), play: sfx.gong }, ...d.h.map((h) => ({ at: ms(d.s) + h[0] * 1000, play: () => sfxMove(h[5]) })), { at: ms(d.e), play: sfx.win }])], [x]);
+    ...x.duels.filter((d) => d.p === x.live && (x.live !== 3 || d.i === pick)).flatMap((d) => [{ at: ms(d.s), play: sfx.gong }, ...d.h.map((h) => ({ at: ms(d.s) + h[0] * 1000, play: () => sfxMove(h[5]) })), { at: ms(d.e), play: sfx.win }])], [x, pick]);
   useCues(cues, clock);
   const beat = Math.floor(clock / 8000), live = x.live;
   useEffect(() => { if (live && document.visibilityState === "visible") ambient(live); }, [beat, live]);
@@ -304,8 +327,8 @@ export function ExamStage({ x, clan, clock, open, watch }: LiveProps & { watch: 
     <section className="panel mb-4 border-red-900">
       <div className="mb-3 flex flex-wrap items-center gap-2"><span className="kv-pulse rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black uppercase text-white">ao vivo</span><h2 className="font-bold">{x.live}ª fase: {EXAM_PH[i]}</h2>
         <span className="ml-auto text-xs tabular-nums text-stone-400">termina em {mmss(end - clock)}</span></div>
-      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600 transition-all duration-1000 ease-linear" style={{ width: `${Math.min(100, 100 - ((end - clock) / (x.mins[i] * 60000)) * 100)}%` }} /></div>
-      {x.live === 1 ? <Classroom {...{ x, clan, clock, open }} /> : x.live === 2 ? <Forest {...{ x, clan, clock, open }} /> : <Arena {...{ x, clan, clock, open, watch }} />}
+      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full bg-red-600" style={{ width: `${Math.min(100, 100 - ((end - clock) / (x.mins[i] * 60000)) * 100)}%` }} /></div>
+      {x.live === 1 ? <Classroom {...{ x, clan, clock, open }} /> : x.live === 2 ? <Forest {...{ x, clan, clock, open }} /> : <Arena {...{ x, clan, clock, open, watch, pick, setPick }} />}
       <div className="mt-3 border-t border-stone-800 pt-2"><h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">Narração</h3>
         <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">{log.map((l, k) => <li key={`${l.at}${l.t}`} className={l.k === "morto" || l.k === "morte" ? "text-red-300" : k === 0 ? "text-stone-100" : "text-stone-400"}><span className="mr-1.5 tabular-nums text-stone-600">{new Date(l.at!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>{l.t}</li>)}{!log.length && <li className="text-stone-500">Começando…</li>}</ul></div>
     </section>

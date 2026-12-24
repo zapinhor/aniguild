@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -39,7 +39,9 @@ export default function Exame() {
   const [duel, setDuel] = useState<{ x: Exam; d: Duel } | null>(null);
   const [wood, setWood] = useState<{ x: Exam; k: number } | null>(null);
   const cur = data?.current, near = cur ? cur.live !== null || cur.times.some((t, i) => i === cur.phase && new Date(t).getTime() - clock < 15000) : false;
-  useEffect(() => setEvery(near ? 7000 : 0), [near]);
+  // nas lutas o servidor manda os golpes 25 s adiantados, então dá para perguntar menos
+  const lutas = !!cur?.live && cur.live >= 3;
+  useEffect(() => setEvery(near ? (lutas ? 12000 : 7000) : 0), [near, lutas]);
   // muda só quando alguma luta começa, termina ou é anunciada
   const fase = cur?.live ? cur.duels.map((d) => situacao(d, cur.duels, clock)).join("") : "";
   const vivo = useMemo(() => (cur ? naHora(cur, clock) : null), [cur, fase]); // eslint-disable-line
@@ -122,7 +124,9 @@ export default function Exame() {
   );
 }
 
-function Board({ x, me, clan, open, watch, forest }: { forest: (k: number) => void; x: Exam; me: string; clan: ClanOf; open: (n: N) => void; watch: (d: Duel) => void }) {
+// o relógio da transmissão anda a cada segundo; o ranking só redesenha quando o exame muda
+const Board = memo(BoardBase, (a, b) => a.x === b.x && a.me === b.me);
+function BoardBase({ x, me, clan, open, watch, forest }: { forest: (k: number) => void; x: Exam; me: string; clan: ClanOf; open: (n: N) => void; watch: (d: Duel) => void }) {
   const [sort, setSort] = useState<"total" | "p1" | "p2" | "p3" | "p4">("total");
   const [mine, setMine] = useState(false), ficha = (r: { name: string; vname: string }) => x.ninjas.find((n) => n.name === r.name && n.vname === r.vname) ?? r;
   const [ph, setPh] = useState(Math.min(4, Math.max(1, x.live ?? x.phase)));
