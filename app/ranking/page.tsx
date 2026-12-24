@@ -10,7 +10,7 @@ import { VillageCrest, flagColor } from "@/components/VillageCrest";
 import { COUNTRY_NAME, KAGE_TITLES, ago, fmt, rankName, until, type Clan, type Flag, type Resident } from "@/lib/kv";
 
 type Card = Pick<Resident, "id" | "name" | "sex"> & { image?: string; look?: Resident["look"]; clan_id?: number; tier: number; kekkei?: string; rank: number; age: number; is_kage?: boolean };
-type V = { id: string; name: string; user: string; country: string; flag: Flag; torre: number; tag: string | null; titles: string[]; kage: Card | null; prestige: number; approval: number; pop: number; ryo: number; strong: number; best: { name: string; pw: number }[] | null; clans: number; kekkei: number; chunin: number; jonin: number;
+type V = { id: string; name: string; user: string; country: string; flag: Flag; torre: number; tag: string | null; titles: string[]; kage: Card | null; prestige: number; approval: number; pop: number; ryo: number; strong: number; best: { name: string; pw: number }[] | null; clans: number; muts?: { name: string | null; kk: string; color: string }[]; chunin: number; jonin: number;
   missions: Record<string, [number, number]>; exped: [number, number]; kage_pw: number; dead: number; desert: number; births: number; anime: number; legends: number; deals: Record<string, number> };
 type Data = { at: string; since: string; villages: V[]; pure: (Card & { purity: number; pw: number; v: string })[] };
 type Velho = { season: { id: number; ends_at: string } | null; alliances: { id: number; name: string; tag: string; territories: number; members: number; prestige: number }[]; lineages: { clan: string; color: string; village: string; n: number; avg: number }[] };
@@ -34,7 +34,7 @@ const GRUPOS: { nome: string; l: R[] }[] = [
     { id: "kage", nome: "Força do Kage", icon: "crown", de: "Poder individual de cada Kage.", un: ["de poder", "de poder"], val: (v) => v.kage_pw },
     { id: "chunins", nome: "Chunins no exame", icon: "scroll", de: "Ninjas que viraram chunin no Exame Chunin externo.", un: ["chunin", "chunins"], val: (v) => v.chunin },
     { id: "jounins", nome: "Jounins na prova", icon: "academia", de: "Ninjas que viraram jounin na Prova Jounin externa.", un: ["jounin", "jounins"], val: (v) => v.jonin },
-    { id: "puros", nome: "Puro sangue", icon: "shield", de: "Os ninjas com o sangue mais puro do clã.", un: ["%", "%"], val: () => 0 },
+    { id: "puros", nome: "Puro sangue", icon: "shield", de: "Os ninjas com o sangue mais puro do clã, sem contar os personagens do anime.", un: ["%", "%"], val: () => 0 },
     { id: "linhagens", nome: "Linhagens", icon: "casamentos", de: "Clãs com o maior poder médio dentro de uma vila.", un: ["", ""], val: () => 0 } ] },
   { nome: "Feitos", l: [
     { id: "missoes", nome: "Missões", icon: "missoes", de: "Missões cumpridas com sucesso, por nível.", un: ["missão", "missões"], filtros: [["", "Todos os níveis"], ...NIVEIS.map((n) => [n, `Nível ${n}`] as [string, string])], val: (v, f) => (f ? v.missions[f]?.[0] ?? 0 : NIVEIS.reduce((a, n) => a + (v.missions[n]?.[0] ?? 0), 0)),
@@ -42,7 +42,7 @@ const GRUPOS: { nome: string; l: R[] }[] = [
     { id: "expedicoes", nome: "Expedições", icon: "expedicao", de: "Expedições que voltaram com sucesso.", un: ["expedição", "expedições"], val: (v) => v.exped[0], sub: (v) => v.exped[1] ? `${v.exped[1]} feitas · ${Math.round((100 * v.exped[0]) / v.exped[1])}% de sucesso` : "" },
     { id: "negocios", nome: "Negociações", icon: "mercado", de: "Negócios fechados no mercado, entre vilas e nos leilões.", un: ["negócio", "negócios"], filtros: [["", "Todas"], ["mercado", "Mercado"], ["negocios", "Negócios"], ["leiloes", "Leilões"]], val: (v, f) => soma(v.deals, DEALS[f]), sub: (v, f) => DEALS[f].filter((k) => v.deals[k]).map((k) => pl(v.deals[k], ...TIPOS[k])).join(" · ") } ] },
   { nome: "Coleção", l: [
-    { id: "clas", nome: "Clãs e kekkei genkai", icon: "conselho", de: "Quantos já apareceram na vila.", un: ["descoberto", "descobertos"], filtros: [["", "Clãs"], ["kk", "Kekkei genkai"]], val: (v, f) => (f ? v.kekkei : v.clans), sub: (v, f) => (f ? pl(v.clans, "clã", "clãs") : pl(v.kekkei, "kekkei genkai", "kekkei genkai")) },
+    { id: "clas", nome: "Clãs por mutação", icon: "conselho", de: "Clãs e kekkei genkai que a vila descobriu por mutação.", un: ["descoberto", "descobertos"], val: (v) => v.clans, sub: (v) => (v.muts ?? []).map((m) => (m.name ? `${m.name} (${m.kk})` : m.kk)).join(" · ") },
     { id: "anime", nome: "Personagens do anime", icon: "convocar", de: "Personagens do anime que moram na vila.", un: ["personagem", "personagens"], val: (v) => v.anime, sub: (v) => (v.legends ? pl(v.legends, "é lendário", "são lendários") : "") },
     { id: "lendarios", nome: "Lendários", icon: "lendario", de: "Ninjas lendários que moram na vila.", un: ["lendário", "lendários"], val: (v) => v.legends, sub: (v) => pl(v.anime, "personagem do anime", "personagens do anime") } ] },
   { nome: "Perdas", l: [
