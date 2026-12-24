@@ -47,6 +47,7 @@ const P: Record<string, React.ReactNode> = {
   obrapais: <><path d="M3 21h18M6 21v-7h12v7M4 14h16l-2-3H6zM8 11V7h8v4M6 7h12l-2-3H8zM12 4V2" /><path d="M10.5 21v-4h3v4" /></>,
   reliquia: <><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M9 3l-1.5 6L12 21l4.500-12L15 3" /></>,
   martelo: <><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-4 4a1 1 0 000 1.4l4.6 4.6a1 1 0 001.4 0l4-4M10.5 13.5l-7 7M13 21h8" /></>,
+  sino: <><path d="M6 10a6 6 0 0112 0c0 5 2 6.5 2 6.5H4S6 15 6 10z" /><path d="M10 20a2.2 2.2 0 004 0M12 4V2.5" /></>,
   chat: <><path d="M4 5h16a1.5 1.5 0 011.5 1.5v9A1.5 1.5 0 0120 17h-8l-5 4v-4H4a1.5 1.5 0 01-1.5-1.5v-9A1.5 1.5 0 014 5z" /><path d="M7.5 9.5h9M7.5 13h5.5" /></>,
   alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></>,
   fest: <><path d="M12 3v3M5 8l2 2M19 8l-2 2M4 21l6-10 5 5z" /><path d="M14 4l1 2M20 13l-2 .5" /></>,

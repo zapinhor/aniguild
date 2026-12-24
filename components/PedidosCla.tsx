@@ -1,6 +1,7 @@
 "use client";
 // Pedidos por clã: a vila diz qual clã procura, quantos, avulsos ou casal, o gênero e quanto paga. Quem tem alguém assim oferece e quem pediu confirma.
 import { useMemo, useState } from "react";
+import { CamposTermos, TERMOS, limpos, textoTermos, totalRyo, valorItens, type Termos } from "./Contraproposta";
 import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { Pessoa, Separa, casado, chance, type P } from "./Morador";
@@ -26,7 +27,7 @@ export function PedidosCla({ asks, mine, ryo, room, torre, presos, reload, ofert
           <div className="grid gap-2 xl:grid-cols-2">{vis.map((a) => (
             <div key={a.id} data-pedido={a.id} className="space-y-2 rounded-xl border border-stone-800 bg-stone-900/50 p-3 text-sm">
               <div className="flex items-start justify-between gap-2"><b className="min-w-0 truncate">{a.name}</b><span className="shrink-0 text-xs text-stone-500">acaba em {until(a.expires_at, now)}</span></div>
-              <div className="flex flex-wrap items-center gap-1.5"><span>procura {quem(a.n, a.couple, a.sex)}</span><ClanTag clan={s.clans.find((c) => c.id === a.clan_id)} /></div>
+              <div className="flex flex-wrap items-center gap-1.5"><span>quer {quem(a.n, a.couple, a.sex)} do clã</span><ClanTag clan={s.clans.find((c) => c.id === a.clan_id)} /></div>
               <div className="flex items-center justify-between gap-2"><span><b className="text-amber-200">{fmt(a.ryo)} ryō</b><span className="text-xs text-stone-400"> por {a.couple ? "casal" : "pessoa"}{a.offers ? ` · ${a.offers} ${a.offers > 1 ? "ofertas suas" : "oferta sua"} esperando` : ""}</span></span>
                 {a.fit ? <button className="btn btn-sm shrink-0" disabled={torre < 2} onClick={() => setDar(a)}>Oferecer ({a.fit})</button> : <span className="shrink-0 text-xs text-stone-500">você não tem ninguém assim</span>}</div>
             </div>))}</div>
@@ -86,21 +87,26 @@ function Preco({ clan, couple, sex, v, setV, children }: { clan: number; couple:
 
 /** Quem da minha vila serve para o pedido. No casal: casados entre si, ou um homem e uma mulher solteiros. */
 function Oferecer({ a, presos, onClose, done }: { a: Ask; presos: number[]; onClose: () => void; done: () => void }) {
-  const { state, act, toast } = useGame(), s = state!, { data } = useRpc<People>("kv_people", { p_village: null }), [sel, setSel] = useState<P[]>([]), [busy, setBusy] = useState(false);
+  const { state, act, toast } = useGame(), s = state!, { data } = useRpc<People>("kv_people", { p_village: null }), [sel, setSel] = useState<P[]>([]), [busy, setBusy] = useState(false), [t, setT] = useState<Termos | null>(null);
+  const itens = limpos(t?.itens ?? {}), ryo = t ? totalRyo(t) : a.ryo, vale = t ? (t.swap ? Infinity : ryo + valorItens(s, itens)) : a.ryo;
   const todos = (data?.list ?? []).filter((r) => r.clan_id === a.clan_id && !r.why && !presos.includes(r.id) && (!a.sex || r.sex === a.sex));
   const linhas: P[][] = a.couple ? [...todos.filter((r) => r.sex === "M" && r.pure).flatMap((r) => { const w = todos.find((x) => x.id === r.spouse_id); return w?.pure ? [[r, w]] : []; }), ...todos.filter((r) => !r.mate).map((r) => [r])] : todos.map((r) => [r]);
   const f = useSearch(linhas, s.clans, (x) => x), clan = s.clans.find((c) => c.id === a.clan_id), ok = sel.length === (a.couple ? 2 : 1), casados = sel.length === 2 && sel[0].spouse_id === sel[1].id;
   const pick = (l: P[]) => { if (!a.couple || l.length === 2) return setSel(sel[0]?.id === l[0].id && sel.length === l.length ? [] : l); if (sel.some((r) => r.id === l[0].id)) return setSel(casados ? l : sel.filter((r) => r.id !== l[0].id)); setSel([...(casados ? [] : sel.filter((r) => r.sex !== l[0].sex)), l[0]]); };
+  const contra = async () => { setBusy(true); const r = await act("kv_pact_ask_counter", { p_id: a.id, p_res: sel.map((x) => x.id), p_swap: t!.swap?.id ?? null, p_ryo: ryo, p_items: itens }, `Contraproposta enviada para ${a.name}.`); setBusy(false); if (r !== null) done(); };
   const enviar = async () => { setBusy(true); const r = await act<string>("kv_pact_ask_give", { p_id: a.id, p_res: sel.map((x) => x.id) }); setBusy(false); if (r === null) return;
     if (r === "negada") toast(`${sel[0].name} não quis ir embora por esse valor. Tente outra pessoa, ou de novo amanhã.`, "err"); else toast(`Oferta enviada para ${a.name}.`, "ok"); done(); };
   return <Modal open wide onClose={onClose} title={`Oferecer para ${a.name}`}><div className="space-y-3 text-sm">
     <p className="text-stone-400">Procura {quem(a.n, a.couple, a.sex)} do clã {clan?.name} e paga {fmt(a.ryo)} ryō por {a.couple ? "casal" : "pessoa"}. Você recebe {fmt(Math.floor(a.ryo * 0.95))} depois da taxa de 5%.{a.couple ? " Escolha dois casados entre si, ou um homem e uma mulher solteiros." : ""}</p>
-    {!data ? <p className="text-stone-500">Carregando moradores…</p> : <>{f.box}<div className="max-h-[46vh] space-y-1.5 overflow-y-auto pr-1">{f.shown.map((l) => { const on = l.every((r) => sel.some((x) => x.id === r.id)) && (l.length === 2 || !casados), ch = Math.round(chance(l[0], a.ryo) * 100); return (
+    {!data ? <p className="text-stone-500">Carregando moradores…</p> : <>{f.box}<div className="max-h-[46vh] space-y-1.5 overflow-y-auto pr-1">{f.shown.map((l) => { const on = l.every((r) => sel.some((x) => x.id === r.id)) && (l.length === 2 || !casados), ch = Math.round(chance(l[0], vale === Infinity ? l[0].worth : vale) * 100); return (
       <button key={l.map((r) => r.id).join("-")} data-dar aria-pressed={on} onClick={() => pick(l)} className={`flex w-full flex-wrap items-center gap-2 rounded-lg border p-2 ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"}`}>
         {l.map((r, i) => <span key={r.id} className="contents">{i > 0 && <span className="text-pink-400">♥</span>}<Pessoa p={r} country={data.country} sub={!a.couple && r.mate ? casado(r) : undefined} /></span>)}
         <span className="ml-auto shrink-0 text-right text-[11px] text-stone-500">vale<b className="block text-sm text-amber-200">{fmt(l.reduce((t, r) => t + r.worth, 0))}</b>{!a.couple && <span className={ch >= 60 ? "text-emerald-300" : ch >= 35 ? "text-amber-300" : "text-red-300"}>{ch}% de topar</span>}</span></button>); })}
       {!linhas.length && <p className="py-3 text-center text-stone-500">Ninguém livre agora para esse pedido.</p>}</div></>}
-    {!a.couple && <Separa l={sel} />}
-    <p className="text-xs text-stone-500">{a.couple ? "Casados levam os filhos pequenos junto. " : "A pessoa responde na hora se topa se mudar. "}A mudança só acontece quando {a.name} aceitar.</p>
-    <button data-enviar className="btn w-full" disabled={busy || !ok} onClick={enviar}>{ok ? `Oferecer ${sel.map((r) => r.name).join(" e ")}` : a.couple ? "Escolha o casal" : "Escolha alguém"}</button></div></Modal>;
+    {!a.couple && <Separa l={[...sel, ...(t?.swap ? [t.swap] : [])]} />}
+    {!t ? <button type="button" data-contra-abre className="btn-ghost btn-sm" onClick={() => setT(TERMOS(a.ryo))}>Pedir outro valor, pessoa ou item</button>
+      : <div data-contra className="space-y-3 rounded-xl border border-amber-800 bg-amber-950/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-amber-200">Sua contraproposta</b><button type="button" className="text-xs text-stone-400 hover:underline" onClick={() => setT(null)}>Voltar ao preço do pedido</button></div>
+        <CamposTermos t={t} set={setT} pago={false} vilaDoSwap={a.village} nomeOutra={a.name} pessoa={!a.couple} /><p className="text-xs">{sel.length ? sel.map((r) => r.name).join(" e ") : "Quem você escolher"} por <b className="text-amber-200">{textoTermos(s, ryo, itens, t.swap?.name)}</b>.</p></div>}
+    <p className="text-xs text-stone-500">{a.couple ? "Casados levam os filhos pequenos junto. " : t ? (t.swap ? "" : "A pessoa decide quando os dois Kages fecharem. ") : "A pessoa responde na hora se topa se mudar. "}A mudança só acontece quando {a.name} aceitar.</p>
+    <button data-enviar className="btn w-full" disabled={busy || !ok || vale < 100} onClick={t ? contra : enviar}>{ok ? `${t ? "Enviar contraproposta com" : "Oferecer"} ${sel.map((r) => r.name).join(" e ")}` : a.couple ? "Escolha o casal" : "Escolha alguém"}</button></div></Modal>;
 }

@@ -14,6 +14,7 @@ import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { VillageCrest } from "./VillageCrest";
 import { ChatButton, ChatDock } from "./Chat";
+import { Sino } from "./Sino";
 import { Tutorial, restartTutorial } from "./Tutorial";
 import { useRpc } from "./useRpc";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
@@ -80,11 +81,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/perfil/" title="Perfil" className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border-2 border-orange-600 bg-stone-900 hover:border-orange-400">
             {v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <span className="grid h-full w-full place-items-center text-stone-500"><Icon name="perfil" size={18} /></span>}
           </Link>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
             <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><span className="truncate">{v.name}</span></Link>
-            <div className="text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
+            <div className="truncate text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
-          <div className="ml-auto flex items-center gap-1.5 md:order-last md:ml-0"><VolumeBotao /><ChatButton /></div>
+          <div className="ml-auto flex items-center gap-1.5 md:order-last md:ml-0"><VolumeBotao /><Sino /><ChatButton /></div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:ml-auto">
             <TopResources />
             <span title="População / capacidade das casas" className={`flex items-center gap-1 ${pop > cap ? "text-red-400" : "text-stone-300"}`}><Icon name="pop" size={15} />{pop}/{cap}</span>
