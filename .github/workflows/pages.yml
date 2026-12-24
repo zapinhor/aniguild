@@ -20,10 +20,13 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # diz em que endereço o site mora: "/aniguild" no github.io ou "" quando o domínio próprio está ligado em Settings → Pages
+      - id: pages
+        uses: actions/configure-pages@v5
       # Chaves públicas (anon) do Supabase: podem ficar no código, a segurança vem das regras do banco
       - run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_PUBLIC_SUPABASE_URL: https://wnfolecgtgafkjbhhelf.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InduZm9sZWNndGdhZmtqYmhoZWxmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4Njk2MjYsImV4cCI6MjExMzQ0NTYyNn0.iNEyVHeL5ymiGfISG-e0Rg1LEhgebMSFrGCw7bOW1Gc
       - run: touch out/.nojekyll

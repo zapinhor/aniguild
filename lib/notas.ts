@@ -5,6 +5,7 @@ export const NOTAS: Nota[] = [
     { t: "Começo da Temporada 1", icon: "ranking", l: [
       "À meia-noite de 1º de janeiro, no horário de Brasília, todas as vilas recomeçam do zero.",
       "1 morador genérico vem com você, com toda a força que tinha. Escolha em Moradores; sem escolha, vem o mais forte.",
+      "Se ele for de um clã criado por mutação, o clã continua existindo com ele.",
       "Os 3 primeiros de cada ranking da Temporada 0 ganham títulos, molduras e fundos para sempre.",
       "O nome, o logo e a cor da sua vila ficam guardados para você."] },
     { t: "Sharingan", icon: "olho", l: [
@@ -17,6 +18,13 @@ export const NOTAS: Nota[] = [
       "Quem aprende o Modo Sábio, perfeito ou imperfeito, ganha uma barra própria, separada do treino da patente.",
       "Completa, a forma perfeita luta com a força da patente Sannin e a imperfeita com a de um jounin, mesmo que a pessoa ainda seja genin.",
       "Um genin leva 7 dias na perfeita e 10 dias e meio na imperfeita. Cada patente acima treina mais rápido."] },
+    { t: "Inglês e português", icon: "globo", l: [
+      "O jogo agora existe em inglês e em português e abre no idioma do seu aparelho.",
+      "Para trocar, use o botão com o globo no menu. A escolha fica salva neste aparelho.",
+      "Os enigmas dos lendários aceitam a resposta nas duas línguas. O chat e os nomes ficam como cada jogador escreveu."] },
+    { t: "Endereço novo: kagevillage.com", icon: "mapa", l: [
+      "O jogo passa a morar em kagevillage.com. O endereço antigo leva você para lá.",
+      "No primeiro acesso, entre de novo com a sua conta. Se você usa os avisos do celular, ligue outra vez no Perfil."] },
     { t: "Notas da versão", icon: "scroll", l: ["Toda atualização do jogo passa a ter uma nota nesta página."] }] },
 ];
 const KEY = "kv-notas";

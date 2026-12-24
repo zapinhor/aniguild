@@ -1,7 +1,7 @@
 // Envia os avisos do celular que estão na fila. Não recebe nada de quem chama: só esvazia a fila que o banco montou.
 // @ts-ignore arquivo JavaScript puro
 import { envia, novasChaves } from "./webpush.js";
-const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, SITE = "https://zapinhor.github.io/aniguild/";
+const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, SITE = "https://kagevillage.com/"; // contato pedido pelos serviços de aviso; o link do aviso é relativo e abre no endereço em que o jogador ligou os avisos
 async function rpc(fn: string, args: unknown) {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(`${fn}: ${r.status}`);
@@ -18,7 +18,7 @@ Deno.serve(async () => {
     const mortos: string[] = [];
     await Promise.all(items.map(async (x) => {
       const mais = x.n > x.texts.length ? `\ne mais ${x.n - x.texts.length}` : "";
-      try { const s = await envia(x, { kind: x.kind, title: `${TITULO[x.kind] ?? "KageVillage"} · ${x.village}`, body: x.texts.join("\n") + mais, url: SITE + (LINK[x.kind] ?? "") }, keys, SITE); if (s === 404 || s === 410) mortos.push(x.endpoint); else if (s >= 400) console.warn("aviso recusado", s); }
+      try { const s = await envia(x, { kind: x.kind, title: `${TITULO[x.kind] ?? "KageVillage"} · ${x.village}`, body: x.texts.join("\n") + mais, url: LINK[x.kind] ?? "./" }, keys, SITE); if (s === 404 || s === 410) mortos.push(x.endpoint); else if (s >= 400) console.warn("aviso recusado", s); }
       catch (e) { console.warn("aviso falhou", (e as Error).message); }
     }));
     if (mortos.length) await rpc("kv_push_drop", { p_endpoints: mortos });
