@@ -3,6 +3,7 @@ export type Fx = "fogo" | "raio" | "agua" | "vento" | "terra" | "arma" | "ilusao
 export const FX_COLOR: Record<Fx, string> = { fogo: "#fb923c", raio: "#7dd3fc", agua: "#38bdf8", vento: "#a7f3d0", terra: "#a8713a", arma: "#e2e8f0", ilusao: "#c084fc", corpo: "#fde047", olho: "#ef4444", madeira: "#65a30d", areia: "#d6a75c", rasengan: "#60a5fa", insetos: "#a3a3a3", sombra: "#6366f1" };
 export function fxOf(t: string): Fx {
   const s = t.toLowerCase();
+  if (/^portão d|^selo byakugou/.test(s)) return "corpo";
   if (/sharingan|byakugan|rinnegan|tenseigan|tsukuyomi|kotoamatsukami|kamui|izanagi|limbo|susanoo|mangekyou|troca de dimensão/.test(s)) return "olho";
   if (/rasen|bijuu dama|esferas? da verdade|palma de vácuo|shinra|atração/.test(s)) return "rasengan";
   if (/raio|chidori|raikiri|relâmpago|kirin|trovão|lariat|liger|laser/.test(s)) return "raio";
@@ -19,6 +20,7 @@ export function fxOf(t: string): Fx {
   return "corpo";
 }
 const JP: [RegExp, string][] = [
+  [/^portão da abertura/, "開門、開"], [/^portão da cura/, "休門、開"], [/^portão da vida/, "生門、開"], [/^portão da dor/, "傷門、開"], [/^portão do limite/, "杜門、開"], [/^portão da visão/, "景門、開"], [/^portão da maravilha/, "驚門、開"], [/^portão da morte/, "死門、開"], [/^selo byakugou/, "忍法、創造再生、百豪の術"], [/elefante do entardecer/, "夕象"],
   [/rasenshuriken/, "螺旋手裏剣"], [/rasengan gigante/, "大玉螺旋丸"], [/rasengan/, "螺旋丸"], [/chidori/, "千鳥"], [/raikiri/, "雷切"], [/kirin/, "麒麟"], [/amaterasu/, "天照"], [/tsukuyomi/, "月読"], [/susanoo/, "須佐能乎"], [/kamui/, "神威"],
   [/kotoamatsukami/, "別天神"], [/izanagi/, "イザナギ"], [/sharingan/, "写輪眼"], [/byakugan/, "白眼"], [/rinnegan/, "輪廻眼"], [/shinra tensei/, "神羅天征"], [/chibaku tensei/, "地爆天星"], [/bijuu dama/, "尾獣玉"], [/clones? das? sombras?/, "影分身の術"],
   [/jutsu sexy/, "お色気の術"], [/bola de fogo/, "火遁、豪火球の術"], [/flor de fênix/, "火遁、鳳仙花の術"], [/dragão de fogo/, "火遁、火龍弾"], [/dragão de água/, "水遁、水龍弾の術"], [/prisão de água/, "水牢の術"], [/pistola de água/, "水鉄砲の術"], [/tubar/, "水遁、水鮫弾の術"],

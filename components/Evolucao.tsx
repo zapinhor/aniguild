@@ -5,18 +5,20 @@ import { useEffect, useRef, useState } from "react";
 import { rpc } from "@/lib/supabase";
 import { ATTR_COLOR, ATTR_SHORT, COMBAT_ORDER, inDays, nextRank, rankName, sageOf, type Evo, type EvoWho } from "@/lib/kv";
 import { OLHOS, OLHO_EV } from "@/lib/olho";
+import { PORTOES } from "@/lib/poderes";
 import { sfx } from "@/lib/sfx";
 import { useGame } from "./Game";
 import { Icon } from "./Icon";
 import { Iris, OlhoAbre } from "./Olho";
+import { PortaoAbre, SeloAbre } from "./Poderes";
 import { Avatar, Modal } from "./ui";
 
 const KEY = "kv-evo-abrir", OPCOES = [["sem-auto", "Tudo, menos saídas automáticas"], ["tudo", "Tudo"], ["marcos", "Só formaturas, provas, patentes e despertares"], ["nunca", "Nunca"]] as const;
 type Modo = (typeof OPCOES)[number][0];
 const lerModo = (): Modo => { const m = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY); return OPCOES.some(([k]) => k === m) ? (m as Modo) : "sem-auto"; };
 const abre = (e: Evo, m: Modo) => m === "tudo" || (m === "sem-auto" && !(e.auto && e.kind === "missao")) || (m === "marcos" && e.kind !== "missao");
-const ICONE: Record<Evo["kind"], string> = { academia: "academia", cem: "sabio", missao: "missoes", exame: "scroll", jounin: "sword", anbu: "sword", patente: "crown", olho: "olho", sabio: "sabio", sannin: "sabio" };
-const FRASE: Record<Evo["kind"], string> = { academia: "Agora é genin", cem: "Treino em 100%", missao: "Experiência da missão", exame: "Passou na prova", jounin: "Nomeação do Kage", anbu: "+15% de poder com a máscara", patente: "Subiu de patente", olho: "Despertar do olho", sabio: "Aprendeu o Modo Sábio", sannin: "Treino sannin em 100%" };
+const ICONE: Record<Evo["kind"], string> = { academia: "academia", cem: "sabio", missao: "missoes", exame: "scroll", jounin: "sword", anbu: "sword", patente: "crown", olho: "olho", sabio: "sabio", sannin: "sabio", selo: "selo", portao: "portao" };
+const FRASE: Record<Evo["kind"], string> = { academia: "Agora é genin", cem: "Treino em 100%", missao: "Experiência da missão", exame: "Passou na prova", jounin: "Nomeação do Kage", anbu: "+15% de poder com a máscara", patente: "Subiu de patente", olho: "Despertar do olho", sabio: "Aprendeu o Modo Sábio", sannin: "Treino sannin em 100%", selo: "O selo se formou", portao: "Mais um portão aberto" };
 
 // número que sobe do valor antigo ao novo
 function useSubida(de: number, ate: number, espera = 350, dura = 1100) {
@@ -71,22 +73,26 @@ function Destaque({ w, kind, alvo }: { w: EvoWho; kind: Evo["kind"]; alvo: numbe
   return (
     <div className="text-center">
       {kind === "olho" && <OlhoAbre s={w.o1 ?? 1} id={w.id} className="mx-auto mb-3 h-24 w-48" />}
+      {kind === "selo" && <SeloAbre className="mx-auto mb-1 h-28 w-full max-w-xs" />}{kind === "portao" && <PortaoAbre g={w.o1 ?? 1} className="mx-auto mb-2 h-36 w-full max-w-xs" />}
       <div className="relative mx-auto grid h-28 w-28 place-items-center">{d > 0 && <span className="kv-aura absolute inset-1 rounded-full bg-[radial-gradient(circle,rgba(251,146,60,.75),transparent_68%)]" />}<Rosto w={w} size={92} /></div>
       <b className="mt-1 block text-lg">{w.n}</b>
       {kind === "olho" ? <div data-olho-evolui><span className="kv-carimbo mt-1 inline-flex items-center gap-1.5 rounded-lg border-2 border-red-600 px-2.5 py-0.5 text-sm font-black uppercase tracking-wide text-red-300"><Iris s={w.o1 ?? 1} id={w.id} size={18} />{OLHOS[w.o1 ?? 1].nome}</span><p className="mt-1.5 text-sm text-stone-300">{(w.o0 ?? 0) === 0 ? "O Sharingan despertou" : "O olho evoluiu"} {w.w}.</p><p className="text-xs text-stone-500">Treino e ganhos: +{OLHO_EV[w.o1 ?? 1]}% daqui em diante.</p></div>
+        : kind === "selo" ? <div data-selo-evolui><span className="kv-carimbo mt-1 inline-flex items-center gap-1.5 rounded-lg border-2 border-purple-500 px-2.5 py-0.5 text-sm font-black uppercase tracking-wide text-purple-200">Selo Byakugou</span><p className="mt-1.5 text-sm text-stone-300">Anos de chakra guardado num ponto só. Se {w.n} for morrer, o selo se abre e salva a vida.</p></div>
+        : kind === "portao" ? <div data-portao-evolui={w.o1}><span className="kv-carimbo mt-1 inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-0.5 text-sm font-black uppercase tracking-wide" style={{ borderColor: PORTOES[(w.o1 ?? 1) - 1].cor, color: PORTOES[(w.o1 ?? 1) - 1].cor }}>{PORTOES[(w.o1 ?? 1) - 1].nome}</span><p className="mt-1.5 text-sm text-stone-300">{w.o1 === 8 ? `Por 3 horas, ninguém segura ${w.n}. Depois, não volta mais.` : (w.o1 ?? 1) - (w.o0 ?? 0) > 1 ? `Abriu ${(w.o1 ?? 1) - (w.o0 ?? 0)} portões de uma vez.` : w.o1 === 7 ? "É o último que o treino alcança. O 8º não tem volta." : "O corpo aguentou mais um limite."}</p></div>
         : mudou ? <span className="kv-carimbo mt-1 inline-flex items-center gap-1.5 rounded-lg border-2 border-orange-500 px-2.5 py-0.5 text-sm font-black uppercase tracking-wide text-orange-300">{rankName(w.k0)} → {rankName(w.k1)}</span> : <span className="text-sm text-stone-400">{rankName(w.k1)} · {FRASE[kind]}</span>}
       <div className="mt-3 flex items-end justify-center gap-3"><span className="pb-1 text-lg tabular-nums text-stone-500 line-through decoration-stone-700">{w.p0}</span><span className="text-5xl font-black tabular-nums text-orange-200"><Sobe de={w.p0} ate={w.p1} /></span><span className={`pb-1 text-lg font-bold tabular-nums ${d > 0 ? "text-emerald-300" : "text-stone-500"}`}>{d > 0 ? `+${d}` : "igual"}</span></div>
       <p className="text-xs text-stone-500">poder</p>
+      {(w.h1 ?? 0) > (w.h0 ?? w.h1 ?? 0) && <p data-hp className="mt-1 text-sm text-stone-300">HP {w.h0} → <b className="text-emerald-300">{w.h1}</b></p>}
       <div className="mt-4 space-y-1.5 text-left">{COMBAT_ORDER.map((a, i) => { const x = w.a0[i], y = w.a1[i], max = Math.max(110, ...w.a1); return (
         <div key={a} className="kv-sobe flex items-center gap-2 text-xs" style={{ animationDelay: `${0.25 + i * 0.09}s` }}><span className="w-8 text-stone-500">{ATTR_SHORT[a]}</span>
           <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-stone-800"><BarraDupla x={x / max} y={y / max} cor={ATTR_COLOR[a]} /></span>
           <span className="w-8 text-right font-semibold tabular-nums"><Sobe de={x} ate={y} /></span><b className={`w-8 tabular-nums ${y > x ? "text-emerald-300" : "text-stone-600"}`}>{y > x ? `+${y - x}` : "–"}</b></div>); })}
-        {(w.g1 ?? 0) > (w.g0 ?? w.g1 ?? 0) && <div data-genes-novos className="kv-sobe !mt-3 rounded-xl border border-amber-600 bg-amber-950/50 p-2.5 text-sm" style={{ animationDelay: "0.9s" }}><b className="text-amber-200">{kind === "olho" ? "O que o olho deu" : "Bônus do exame externo"}</b><div className="mt-0.5 text-xs text-stone-200">Genes {w.g0}% → <b className="text-emerald-300">{w.g1}%</b>{(w.e1 ?? 0) > (w.e0 ?? 0) && <> · treino <b className="text-emerald-300">+{Math.round(w.e1! - w.e0!)}</b> em cada atributo e no HP</>}</div></div>}
+        {(w.g1 ?? 0) > (w.g0 ?? w.g1 ?? 0) && <div data-genes-novos className="kv-sobe !mt-3 rounded-xl border border-amber-600 bg-amber-950/50 p-2.5 text-sm" style={{ animationDelay: "0.9s" }}><b className="text-amber-200">{kind === "olho" ? "O que o olho deu" : kind === "selo" ? "O que o selo deu" : kind === "portao" ? "O que o portão deu" : "Bônus do exame externo"}</b><div className="mt-0.5 text-xs text-stone-200">Genes {w.g0}% → <b className="text-emerald-300">{w.g1}%</b>{(w.e1 ?? 0) > (w.e0 ?? 0) && <> · treino <b className="text-emerald-300">+{Math.round(w.e1! - w.e0!)}</b> em cada atributo e no HP</>}</div></div>}
         {w.t1 !== w.t0 && <p className="pt-1 text-xs text-stone-400">Ensino <span className="tabular-nums">{w.t0} → <b className="text-emerald-300">{w.t1}</b></span>: ensina melhor como sensei ou professor.</p>}</div>
       <div className="mt-4 space-y-3 rounded-xl border border-stone-800 bg-stone-900/60 p-3 text-left">
         {w.k1 >= 0 && <Treino form={w.f1} de={mudou ? 0 : w.f0} rank={w.k1} />}
         {sannin && <TreinoSannin t={sannin} texto />}
-        {sannin || kind === "olho" ? null : <p className="text-xs text-stone-400">{w.f1 >= 100 ? `Força máxima desta patente. Próximo passo: ${nextRank(w.k1)}.` : mudou ? "O treino da patente nova começa agora. Complete para ficar bem mais forte." : `+${(w.f1 - w.f0).toFixed(1).replace(".", ",")}% de treino.`}</p>}
+        {sannin || kind === "olho" || kind === "selo" || kind === "portao" ? null : <p className="text-xs text-stone-400">{w.f1 >= 100 ? `Força máxima desta patente. Próximo passo: ${nextRank(w.k1)}.` : mudou ? "O treino da patente nova começa agora. Complete para ficar bem mais forte." : `+${(w.f1 - w.f0).toFixed(1).replace(".", ",")}% de treino.`}</p>}
         {!!w.mv?.length && <p data-golpe-novo className="text-xs text-stone-300"><b className="text-amber-300">{w.mv.length === 1 ? "Aprendeu um golpe:" : `Aprendeu ${w.mv.length} golpes:`}</b> {w.mv.slice(0, 12).join(", ")}{w.mv.length > 12 ? ` e mais ${w.mv.length - 12}` : ""}.</p>}
         <RumoKage power={w.p1} alvo={alvo} /></div>
     </div>);
@@ -112,7 +118,7 @@ export function Evolucao() {
         if (document.visibilityState !== "visible" || /INPUT|TEXTAREA|SELECT/.test(foco) || document.querySelector(".fixed.inset-0.z-50") || (aoVivo && abrir.every((e) => e.kind === "missao" || e.kind === "cem"))) return false;
       }
       visto.current = Math.max(...novos.map((e) => e.id)); rpc("kv_evo_seen", { p_upto: visto.current }).catch(() => {});
-      if (abrir.length) { setI(0); setQuem(null); setN(12); setFila(abrir); (abrir[0].kind === "sabio" || abrir[0].kind === "sannin" ? sfx.sage() : sfx.reveal(abrir[0].kind !== "missao")); }
+      if (abrir.length) { setI(0); setQuem(null); setN(12); setFila(abrir); (abrir[0].kind === "sabio" || abrir[0].kind === "sannin" || abrir[0].kind === "selo" ? sfx.sage() : sfx.reveal(abrir[0].kind !== "missao")); }
       return true;
     };
     if (tenta()) return;

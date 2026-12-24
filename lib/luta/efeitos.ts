@@ -8,6 +8,9 @@ export type Cena = { como: Como; u: number; dano: number; semente: number; lado:
 export function efeito(p: Pincel, z: Cena) {
   const { como: { fx, luz }, u, semente: s, lado, mao: [mx, my], alvo: [ax, ay], pe: [px], chao, e } = z, n = Math.floor(u * QPS), d = u - 1, dist = Math.hypot(ax - mx, ay - my), giro = Math.atan2(ay - my, (ax - mx) * lado) * lado, f = 0.8 + Math.min(0.5, z.dano / 60);
   const some = 1 - faixa(u, 1.3, 1.5);
+  // portões e Selo Byakugou: a energia que envolvia quem bate estoura no alvo com a mesma cor
+  const aura = z.como.aura;
+  if (aura && d >= 0) { p.brilho(ax, ay, 560, aura, 0.9 * (1 - faixa(u, 1.05, 1.6))); p.lascas(d, ax, ay, 22, [aura, "#ffffff"], 460, s); p.umaVez("poeirao", d * 1.3, ax + 30 * lado, chao - 90, 0.6 * f); }
   if (fx === "fogo" || fx === "agua" || fx === "raio") {
     const nome = { fogo: "fogo", agua: "jato", raio: "raio" }[fx], k = sai(faixa(u, 0.84, 1)), larg = fx === "raio" ? 750 : 740;
     if (u > 0.3 && u < 0.92) { const c = faixa(u, 0.3, 0.8) * (1 - faixa(u, 0.84, 0.92)); p.brilho(px, my, 260 * e, luz, 0.7 * c); if (fx === "raio") p.golpe("descarga", n, px, my + 20, 0.75 * e, undefined, c); }
@@ -56,6 +59,12 @@ export function efeito(p: Pincel, z: Cena) {
     if (fx !== "olho" && fx !== "ilusao") p.umaVez("impacto", d, ax, ay, (fx === "corpo" || fx === "arma" ? 1 : 0.8) * f * lim(e, 0.8, 1.2));
     p.brilho(ax, ay, 300, luz, 0.6 * (1 - faixa(u, 1, 1.35)));
   }
+}
+// energia dos portões e do selo subindo do corpo de quem bate, desenhada atrás dele
+export function envolve(p: Pincel, u: number, x: number, y: number, e: number, cor: string) {
+  const o = vai(faixa(u, 0.02, 0.3)) * (1 - faixa(u, 1.35, 1.7)), pulsa = 0.88 + 0.12 * Math.sin(u * 40); if (o <= 0) return;
+  p.brilho(x, y - 170 * e, 400 * e * pulsa, cor, 0.95 * o); p.brilho(x, y - 300 * e, 270 * e * pulsa, cor, 0.85 * o); p.brilho(x, y - 200 * e, 150 * e, "#ffffff", 0.45 * o);
+  for (let i = 0; i < 4; i++) p.lascas(((u * 1.7 + i * 0.25) % 1) * 0.45, x, y - 60 * e, 5, [cor, "#ffffff"], 260, i * 11 + 3);
 }
 // bola de energia na mão durante a corrida
 export const naMao = (p: Pincel, u: number, x: number, y: number, e: number) => { const k = sai(faixa(u, 0.05, 0.35)) * (1 - faixa(u, 1, 1.08)); if (k > 0) { p.brilho(x, y, 190 * e, "#6fb8ff", 0.7 * k); p.golpe("esfera", u * 24, x, y, (0.42 + 0.06 * acaso(Math.floor(u * 24))) * k * e); } };

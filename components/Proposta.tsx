@@ -5,6 +5,7 @@ import { PurityTag } from "./Clans";
 import { GeneTag } from "./Genes";
 import { useGame } from "./Game";
 import { Icon } from "./Icon";
+import { PoderTag } from "./Poderes";
 import { useRpc } from "./useRpc";
 import { Avatar, ClanTag, Modal, TierTag, Traits } from "./ui";
 import { MUTATION, STAGES, childPurity, mixes, stageOf, type Codex } from "@/lib/clans";
@@ -42,7 +43,7 @@ function Pessoa({ r, clan, minha }: { r: Noivo; clan: Clan | null; minha: boolea
         <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><b className="text-lg leading-tight">{r.name}</b><TierTag r={r} /></div>
           <div className="text-xs text-stone-400">{Math.floor(r.age)} anos · {r.role === "civil" && r.job ? JOB_LABEL[r.job] ?? r.job : roleLabel(r)}</div><div className="text-xs text-stone-400">poder <b className="text-stone-200">{r.power}</b>{r.hp ? <> · HP <b className="text-stone-200">{r.hp}</b></> : null} · {r.generation}ª geração</div></div></div>
       <div className="flex items-start gap-2.5 rounded-lg bg-stone-950/70 p-2">{clan ? <Crest clan={clan} size={42} /> : null}
-        <div className="min-w-0 flex-1 space-y-1"><div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} olho={r.olho} id={r.id} /><PurityTag r={r} long /><GeneTag r={r} /></div>
+        <div className="min-w-0 flex-1 space-y-1"><div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} olho={r.olho} id={r.id} /><PoderTag r={r} /><PurityTag r={r} long /><GeneTag r={r} /></div>
           {clan && r.kekkei === clan.kekkei && clan.kekkei_desc && <p className="text-[11px] leading-snug text-stone-400">{clan.kekkei_desc}</p>}</div></div>
       <div className="grid grid-cols-6 gap-1">{ATTRS.map((k) => <div key={k} className="rounded-md bg-stone-900 py-0.5 text-center"><div className="text-[9px] text-stone-500">{ATTR_SHORT[k]}</div><div className="text-xs font-semibold tabular-nums" style={{ color: ATTR_COLOR[k] }}>{r[k]}</div></div>)}</div>
       {r.traits.length > 0 && <div className="flex flex-wrap gap-1"><Traits traits={r.traits} /></div>}

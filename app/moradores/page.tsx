@@ -7,6 +7,8 @@ import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { GeneTag } from "@/components/Genes";
+import { PoderTag } from "@/components/Poderes";
+import { portoes } from "@/lib/poderes";
 import { genePct } from "@/lib/genes";
 import { FAIXAS, FiltroTreino, PATENTS, hasPatent, naFaixa, treinoDe } from "@/components/Treinos";
 import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs";
@@ -19,7 +21,7 @@ import { BotaoFav } from "@/components/Favoritos";
 import { QuemFica } from "@/components/Temporada";
 import { isFav } from "@/lib/fotos";
 
-type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes" | "olho";
+type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes" | "olho" | "poder";
 const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: number) => boolean; aviso?: boolean }[] = [
   { k: "todos", label: "Todos", icon: "pop", is: () => true },
   { k: "favoritos", label: "Favoritos", icon: "heart", is: (r) => isFav(r) },
@@ -32,6 +34,7 @@ const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: numb
   { k: "solteiros", label: "Solteiros", icon: "casamentos", is: (r) => age(r) >= 16 && !r.spouse_id },
   { k: "anime", label: "Do anime", icon: "lendario", is: (r) => !!r.char_id },
   { k: "olho", label: "Sharingan", icon: "olho", is: (r) => !!r.olho && (r.olho.s > 0 || r.olho.b !== 0) },
+  { k: "poder", label: "Selo ou portões", icon: "portao", is: (r) => (r.selo?.n ?? 0) > 0 || portoes(r) > 0 },
 ];
 type Ordem = "poder" | "genes" | "hp" | "treino" | "idade" | "felicidade" | "nome";
 const tempo = (x?: string | null) => (x ? new Date(x).getTime() : 0);
@@ -48,7 +51,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
       <div className="flex items-center gap-1"><span className="mr-2 flex"><RetratoGrande r={r} clan={clan} size={46} ficha={onOpen} /></span><button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir ficha de ${r.name}`}>
         <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><b className={`truncate ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</b><TierTag r={r} />{r.jin && <span title="Jinchuuriki" className={r.jin.w ? "kv-pulse text-red-400" : "text-orange-300"}><Icon name="besta" size={13} /></span>}{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}</span>
           <span className="block truncate text-xs text-stone-300">{roleLabel(r)}{civil && r.job ? ` nível ${workLevel(r, r.job)}` : ""} <span className="text-stone-500">· {Math.floor(age(r))} anos</span></span>
-          <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} olho={r.olho} id={r.id} /> <GeneTag r={r} /></span></span>
+          <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} olho={r.olho} id={r.id} /> <PoderTag r={r} /> <GeneTag r={r} /></span></span>
         <span className="shrink-0 space-y-0.5 text-right text-xs tabular-nums"><span title="Poder" className="flex items-center justify-end gap-1 font-bold text-stone-200"><Icon name="sword" size={12} className="text-stone-500" />{r.power}</span><span title={`Felicidade: ${e.label}`} className="flex items-center justify-end gap-1" style={{ color: happyColor(h) }}><MoodFace e={e} size={16} />{Math.round(h)}%</span></span>
       </button><BotaoFav r={r} /></div>
       {(st || time || r.spec) && <div className="flex flex-wrap items-center gap-1.5 text-[11px]">{st && <span className="inline-flex items-center gap-1 rounded bg-amber-950/70 px-1.5 py-0.5 text-amber-200"><Icon name={st === "Ferido" ? "hospital" : "clock"} size={11} />{st}{volta ? ` · ${until(volta, now)}` : ""}</span>}{time && <span className="rounded bg-stone-800 px-1.5 py-0.5 text-stone-300">{time.leader_id === r.id ? "Lidera " : ""}{time.name}</span>}<SpecTag r={r} /></div>}

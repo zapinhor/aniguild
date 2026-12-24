@@ -23,7 +23,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; guard_from?: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
   jin?: import("./jin").Jin | null; fav_by?: string | null; loan_from?: string | null;
 };
@@ -84,7 +84,7 @@ export function trainOf(s: GameState, r: Resident) {
   if (r.role !== "ninja" || r.rank < 0 || r.is_kage || r.status !== "morador") return null;
   const t = s.teams.find((x) => x.member_ids.includes(r.id)), lead = t && s.residents.find((x) => x.id === t.leader_id && x.status === "morador"), q = lead ? lead.mentor_q : null, form = r.form ?? 0;
   const rate = formRate(r.rank, q, s.teams.some((x) => x.leader_id === r.id));
-  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round(formGain(r.rank, q) * evDe(s.clans.find((c) => c.id === r.clan_id), r)), up: r.base ? r.power - r.base.p : 0 };
+  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round(formGain(r.rank, q) * evDe(s.clans.find((c) => c.id === r.clan_id), r)), up: r.base ? Math.round(r.power / (r.portao?.m ? 3 : 1)) - r.base.p : 0 };
 }
 /** Treino sannin: barra própria de quem tem o Modo Sábio, separada da patente (mesmas contas de kv_sage_rate e kv_sage_gain). */
 export function sageOf(s: GameState, r: Resident) {
@@ -105,8 +105,8 @@ export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new
 export type Auto = { k: "m" | "e"; code?: string; region?: number; name?: string; hours?: number };
 export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number; gain?: number };
 // antes (0) e depois (1) de cada ninja: a = [atk, def, chakra, speed, intel], p = poder, t = ensino, f = treino %, k = patente
-export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null; o0?: number; o1?: number; w?: string; sg?: number };
-export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente" | "olho" | "sabio" | "sannin"; title: string; at: string; auto: boolean; who: EvoWho[] };
+export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null; o0?: number; o1?: number; w?: string; sg?: number; h0?: number; h1?: number };
+export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente" | "olho" | "sabio" | "sannin" | "selo" | "portao"; title: string; at: string; auto: boolean; who: EvoWho[] };
 export type GameState = {
   evo?: Evo[];
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
@@ -172,7 +172,7 @@ export const BUILD_DESC: Record<string, string> = {
   pedreira: "+20% de pedra dos mineiros por nível.",
   celeiro: "+15% de comida de agricultores e pescadores por nível.",
   casa_cha: "+4 de felicidade para toda a vila por nível (+1 a partir do 4).",
-  campo_treino: "Ninjas descansam 12% mais rápido depois das missões, por nível.",
+  campo_treino: "Ninjas descansam 12% mais rápido depois das missões e abre 2 vagas de treino dos Oito Portões, por nível.",
   fonte_termal: "Feridos saram 25% mais rápido e ninjas descansam 8% mais rápido, por nível.",
   banco: "+15% de ryō dos impostos e +20.000 no limite do cofre, por nível.",
   biblioteca: "+5% de chance de sucesso em missões por nível (+1% a partir do 4).",

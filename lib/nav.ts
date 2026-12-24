@@ -10,7 +10,7 @@ export const AREAS: Area[] = [
   { label: "Moradores", icon: "moradores", telas: [{ href: "/moradores/", label: "Moradores" }, { href: "/casamentos/", label: "Casamentos" }, { href: "/clas/", label: "Clãs e linhagens" }, { href: "/hospital/", label: "Hospital" }] },
   { label: "Construções", icon: "construcoes", telas: [{ href: "/construcoes/", label: "Construções" }] },
   { label: "Missões", icon: "missoes", telas: [{ href: "/missoes/", label: "Missões" }, { href: "/expedicoes/", label: "Expedições", torre: 3 }, { href: "/ao-vivo/", label: "Ao vivo" }] },
-  { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno" }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }] },
+  { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno" }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }, { href: "/poderes/", label: "Selo e portões" }] },
   { label: "Convocar", icon: "convocar", telas: [{ href: "/convocar/", label: "Convocar" }] },
   { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
   { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },

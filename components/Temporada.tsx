@@ -10,7 +10,7 @@ import { age, fmt, roleLabel, until, type GameState, type Resident } from "@/lib
 
 export function temporada(s: GameState) { const n = s.config.temporada, f = s.config.temporada_fim; return { n: n ?? 0, fim: n === 0 && f ? new Date(f * 1000).toISOString() : null }; }
 const falta = (fim: string, now: number) => { const h = (new Date(fim).getTime() - now) / 3600000; return h <= 0 ? null : until(fim, now); };
-export const podeFicar = (r: Resident) => r.status === "morador" && !r.char_id && !r.is_legend && !r.is_kage && !r.loan_from;
+export const podeFicar = (r: Resident) => r.status === "morador" && !r.char_id && !r.is_legend && !r.is_kage && !r.loan_from && !r.portao?.m;   // quem abriu o 8º portão não chega lá
 const maisForte = (s: GameState) => s.residents.filter(podeFicar).reduce<Resident | null>((a, r) => (!a || r.power > a.power ? r : a), null);
 /** Quem fica: o escolhido, ou o genérico mais forte se ninguém foi escolhido. */
 export function quemFica(s: GameState) { const e = s.residents.find((r) => r.id === s.village.keep && podeFicar(r)) ?? null; return { escolhido: e, fica: e ?? maisForte(s) }; }

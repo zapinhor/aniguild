@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useGame } from "./Game";
+import { PoderTag } from "./Poderes";
 import { ClanTag, Rosto, TierTag } from "./ui";
 import { favoritos, useFoto, useFotoGrande, useVista, verFoto, type Vista } from "@/lib/fotos";
 import { age, roleLabel } from "@/lib/kv";
@@ -35,6 +36,7 @@ function Aberta({ v }: { v: Vista }) {
         <div className="flex flex-wrap items-center justify-center gap-2"><b className={`text-xl leading-tight ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</b>{meu && <TierTag r={meu} />}</div>
         {sub && <div className="text-sm text-stone-300">{sub}</div>}
         {clan && <div className="mt-1 flex justify-center"><ClanTag clan={clan} kekkei={r.kekkei ?? null} olho={r.olho} id={r.id} /></div>}
+        <div className="mt-1 flex flex-wrap justify-center gap-1"><PoderTag r={r} /></div>
         <div className="mt-3 flex justify-center gap-2">{ficha && <button className="btn btn-sm" onClick={() => { fecha(); ficha(); }}>Abrir a ficha</button>}<button ref={fechar} className="btn-ghost btn-sm" onClick={fecha}>Fechar</button></div>
       </div>
     </div>

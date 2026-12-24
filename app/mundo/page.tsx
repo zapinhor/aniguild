@@ -11,7 +11,7 @@ import { TIER, fxText, relicDef } from "@/lib/relics";
 
 type Gente = { n: string; t: number; i: string | null; c: number | null };
 type F = { id: number; at: string; kind: string; text: string; village?: string; flag?: Flag; data?: { n: number; anime: number; who: Gente[]; code?: string; how?: string; place?: string; finder?: string; from?: string; price?: string } };
-const KIND: Record<string, [string, string]> = { olho: ["olho", "text-red-300"], sabio: ["sabio", "text-amber-300"],
+const KIND: Record<string, [string, string]> = { olho: ["olho", "text-red-300"], sabio: ["sabio", "text-amber-300"], selo: ["selo", "text-purple-300"], portao: ["portao", "text-emerald-300"],
   lendario: ["lendario", "text-amber-300"], guerra: ["guerra", "text-red-300"], exame: ["scroll", "text-emerald-300"], temporada: ["ranking", "text-fuchsia-300"],
   alianca: ["diplomacia", "text-sky-300"], golpe: ["crown", "text-red-400"], conquista: ["mapa", "text-yellow-300"], obrapais: ["obrapais", "text-orange-300"], ameaca: ["sword", "text-red-300"], reliquia: ["reliquia", "text-fuchsia-300"],
   leilao: ["martelo", "text-amber-200"], negocio: ["diplomacia", "text-teal-300"], diplomacia: ["diplomacia", "text-sky-300"], nascimento: ["baby", "text-pink-300"], casamento: ["heart", "text-pink-300"], besta: ["besta", "text-orange-300"], vila: ["vila", "text-stone-300"], kage: ["crown", "text-amber-300"],

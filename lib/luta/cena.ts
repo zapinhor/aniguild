@@ -4,7 +4,7 @@ import { BASE, daVez, dentro, lanceEm, type Agenda, type Lance, type Placar } fr
 import type { Arte, Lugar, Mov } from "./arte";
 import { fotoJa } from "@/lib/fotos";
 import { porte } from "./elenco";
-import { efeito, naMao } from "./efeitos";
+import { efeito, envolve, naMao } from "./efeitos";
 import { comoAnimar, type Como } from "./golpes";
 import { A, CHAO, L, QPS, acaso, faixa, lim, mix, pincel, sai, vai } from "./pincel";
 import { CABECA, SOBE, TAMANHO, foto } from "./rosto";
@@ -93,6 +93,7 @@ export function desenha(c: CanvasRenderingContext2D, z: Entrada) {
   for (const a of [...atores].sort((s, t) => s.y - t.y)) if (a !== age) poe(a);
   if (age) {
     if (!z.calmo && como?.jeito === "corpo" && (age.mov === "corrida" || age.mov === "salto")) for (const [d, al] of [[80, 0.14], [42, 0.26]]) poe({ ...age, x: age.x - age.lado * d * (u > 1.2 ? -1 : 1) }, al);
+    if (como?.aura && !z.calmo) envolve(p, u, age.x, age.y - age.alt, age.e, como.aura);
     poe(age);
     if (como?.fx === "rasengan") naMao(p, u, age.x + age.lado * (age.mov === "corrida" ? -40 : 150) * age.e, age.y - age.alt - (age.mov === "corrida" ? 210 : 250) * age.e, age.e);
     if (como?.jeito === "mente") { maoX = age.x + 40 * age.lado * age.e; maoY = age.y - 322 * age.e; }

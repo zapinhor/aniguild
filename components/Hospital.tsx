@@ -6,12 +6,20 @@ import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { useRpc } from "./useRpc";
-import { Avatar } from "./ui";
-import { rankName, until } from "@/lib/kv";
+import { SeloArte } from "./Poderes";
+import { Avatar, Bar } from "./ui";
+import { inDays, rankName, until, type Resident } from "@/lib/kv";
+import { SELO_CONTROLE, SELO_COR, controle, seloCheio, seloDias, seloEnche } from "@/lib/poderes";
 import { sfx } from "@/lib/sfx";
 import { workLevel } from "@/lib/work";
 
 type Data = { level: number; slots: number; rate: number; fonte: number; patients: { id: number; eta: string; cost: number }[]; medics: { id: number; ninja: boolean; eff: number; lv: number; off: boolean }[]; options: { id: number; eff: number }[] };
+// o chakra guardado na testa de quem está de plantão
+function SeloPlantao({ r, now }: { r: Resident; now: number }) {
+  const c = r.selo?.c ?? 0, cheio = seloCheio(r);
+  return <span data-selo-plantao={Math.floor(c)} className="flex basis-full items-center gap-2 border-t border-emerald-900/60 pt-1.5 text-[11px] text-stone-400"><SeloArte c={c} size={16} id={`h${r.id}`} />
+    {cheio ? <b style={{ color: SELO_COR }}>Selo Byakugou cheio: cura em dobro</b> : seloEnche(r, now) ? <><span className="min-w-12 flex-1"><Bar value={c} color="#a855f7" /></span><span className="shrink-0">Selo Byakugou {Math.floor(c)}% · {inDays(seloDias(r))}</span></> : <span>{c > 0 ? `Selo Byakugou parado em ${Math.floor(c)}%` : `Selo Byakugou: controle ${Math.floor(controle(r))} de ${SELO_CONTROLE}`}</span>}</span>;
+}
 const n2 = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
 
 export function HospitalPanel() {
@@ -48,12 +56,12 @@ export function HospitalPanel() {
 
       <section><div className="mb-1 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Equipe do hospital</h3>
         <button className="btn btn-sm" disabled={!pick && nin.length >= data.slots} onClick={() => setPick(!pick)}>{pick ? "Fechar lista" : nin.length >= data.slots ? "Vagas cheias" : "Escalar ninja médico"}</button></div>
-        <p className="mb-2 text-xs text-stone-500">Ninja médico fica de plantão, sem sair em missões, e cura muito mais que um médico civil. Vale a inteligência e o chakra; quem sabe jutsu de cura rende 50% a mais. São 2 vagas por nível do hospital.</p>
+        <p className="mb-2 text-xs text-stone-500">Ninja médico fica de plantão, sem sair em missões, e cura muito mais que um médico civil. Vale a inteligência e o chakra; quem sabe jutsu de cura rende 50% a mais. São 2 vagas por nível do hospital. Quem tem {SELO_CONTROLE} de controle de chakra (média de inteligência e chakra) guarda chakra na testa durante o plantão, até formar o <Link href="/poderes/" className="underline">Selo Byakugou</Link>.</p>
         {pick && <div className="mb-3 rounded-xl border border-stone-800 p-2">{fo.box}<div className="max-h-64 space-y-1.5 overflow-y-auto">{data.options.length === 0 && <p className="text-sm text-stone-500">Nenhum ninja formado disponível.</p>}{fo.shown.map((o) => { const r = by(o.id); if (!r) return null; const t = inTeam(r.id), no = t ? `está na ${t.name}` : r.busy_until && new Date(r.busy_until).getTime() > now ? "fora da vila" : r.injured_until && new Date(r.injured_until).getTime() > now ? "ferido" : null; return (
           <button key={o.id} disabled={!!no} onClick={async () => { if (await act("kv_medic_set", { p_id: r.id, p_on: true }, `${r.name} assumiu o plantão.`) !== null) { setPick(false); reload(); } }} className="flex w-full items-center gap-2.5 rounded-lg border border-stone-800 p-2 text-left text-sm hover:bg-stone-800 disabled:opacity-40"><Avatar r={r} clan={clan(r.clan_id)} size={32} /><span className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-500">{rankName(r.rank)} · INT {r.intel} · CHK {r.chakra}{no ? ` · ${no}` : ""}</span></span><b className="text-xs text-emerald-300">+{Math.round(o.eff * 100)}%</b></button>); })}</div></div>}
         <div className="space-y-1.5">{[...nin, ...civ].map((m) => { const r = by(m.id); return r && (
-          <div key={m.id} className={`flex items-center gap-3 rounded-xl border p-2 text-sm ${m.ninja ? "border-emerald-800 bg-emerald-950/30" : "border-stone-800"} ${m.off ? "opacity-50" : ""}`}><Avatar r={r} clan={clan(r.clan_id)} size={36} /><div className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-400">{m.ninja ? "Ninja médico" : "Médico"} · nível {workLevel(r, m.ninja ? "medico_ninja" : "medico")}{m.off ? " · ferido" : ""}</span></div>
-            <b className="text-xs text-emerald-300">+{Math.round(m.eff * 100)}%</b>{m.ninja && <button className="text-xs text-stone-500 hover:text-red-300" onClick={async () => { if (await act("kv_medic_set", { p_id: r.id, p_on: false }, `${r.name} saiu do plantão.`) !== null) reload(); }}>dispensar</button>}</div>); })}
+          <div key={m.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border p-2 text-sm ${m.ninja ? "border-emerald-800 bg-emerald-950/30" : "border-stone-800"} ${m.off ? "opacity-50" : ""}`}><Avatar r={r} clan={clan(r.clan_id)} size={36} /><div className="min-w-0 flex-1"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-400">{m.ninja ? "Ninja médico" : "Médico"} · nível {workLevel(r, m.ninja ? "medico_ninja" : "medico")}{m.off ? " · ferido" : ""}</span></div>
+            <b className="text-xs text-emerald-300">+{Math.round(m.eff * 100)}%</b>{m.ninja && <button className="text-xs text-stone-500 hover:text-red-300" onClick={async () => { if (await act("kv_medic_set", { p_id: r.id, p_on: false }, `${r.name} saiu do plantão.`) !== null) reload(); }}>dispensar</button>}{m.ninja && <SeloPlantao r={r} now={now} />}</div>); })}
           {data.medics.length === 0 && <p className="text-sm text-stone-500">Ninguém trabalha aqui ainda.</p>}</div>
         {civ.length > 4 && <p className="mt-2 text-[11px] text-amber-300">Só os 4 melhores médicos civis contam ao mesmo tempo.</p>}</section>
     </div>);

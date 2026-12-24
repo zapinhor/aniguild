@@ -192,4 +192,11 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-olho-gira { animation: kv-spin 9s linear infinite; transform-origin: 0 0; }
 @keyframes kv-olho-abre { 0% { clip-path: inset(50% 0 50% 0); } 55% { clip-path: inset(50% 0 50% 0); } 100% { clip-path: inset(0 0 0 0); } }
 .kv-olho-abre { animation: kv-olho-abre 1.1s cubic-bezier(.3,.9,.3,1) both; }
+/* Selo Byakugou e Oito Portões: marcas que se espalham e folhas que abrem */
+@keyframes kv-marcas { 0%,30% { stroke-dasharray: 0 220; opacity: 0; } 100% { stroke-dasharray: 220 0; opacity: 1; } }
+.kv-marcas path { animation: kv-marcas 1.5s ease-out .25s both; }
+@keyframes kv-folha { 0%,35% { transform: scaleX(1); } 100% { transform: scaleX(.12); } }
+.kv-folha-e, .kv-folha-d { animation: kv-folha 1.5s cubic-bezier(.3,.8,.3,1) both; transform-box: fill-box; transform-origin: 0 50%; }
+.kv-folha-d { transform-origin: 100% 50%; }
+@media (prefers-reduced-motion: reduce) { .kv-marcas path { animation: none !important; } .kv-folha-e, .kv-folha-d { animation: none !important; transform: scaleX(.12); } }
 @media (prefers-reduced-motion: reduce) { .kv-olho-gira, .kv-olho-abre { animation: none !important; } }

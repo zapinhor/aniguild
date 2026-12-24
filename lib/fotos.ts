@@ -32,7 +32,7 @@ export const temFoto = (id: number) => !!indice[id];
 export function fotoJa(id: number) { const at = indice[id], url = at ? useImagem.ja(id, at) : null; return url ? { url, chave: `${id}.${at}` } : null; }
 
 // foto aberta em tamanho grande: qualquer retrato pode abrir, e uma janela só (components/FotoGrande) mostra
-export type Rostinho = Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; olho?: import("./olho").Olho | null; role?: string; rank?: number; tier?: number };
+export type Rostinho = Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; role?: string; rank?: number; tier?: number };
 export type Vista = { r: Rostinho; clan?: Clan | null; country?: string; ficha?: () => void };
 let vista: Vista | null = null; const olhos = new Set<() => void>();
 export const verFoto = (v: Vista | null) => { vista = v; olhos.forEach((f) => f()); };

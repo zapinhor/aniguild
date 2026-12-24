@@ -33,7 +33,7 @@ export function Genes({ r }: { r: Resident }) {
         <div key={g.k}><div className="flex justify-between text-[11px]"><span className="text-stone-400">{g.l}</span><span className="tabular-nums"><b className={v >= 28 ? "text-amber-300" : "text-stone-200"}>{v}</b><span className="text-stone-500">/{GENE_MAX} · +{g.k === "hp" ? v * 2 : geneBonus(v)}</span></span></div>
           <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full" style={{ width: `${(v / GENE_MAX) * 100}%`, background: g.c }} /></div></div>); })}</div>
       <Sangue r={r} />
-      <p className="mt-2 text-[11px] leading-snug text-stone-500">Os genes já estão somados nos atributos acima. {ev > 0 ? <>{r.is_kage ? "Os treinos e lutas do Kage" : "Academia e treino"} já deram <b className="text-amber-200">+{ev * 2}</b> de HP. </> : null}Os genes melhoram nos filhos, que puxam os pontos fortes dos pais e somam o clã e a linhagem, ao virar chunin ou jounin em um exame externo e quando o Sharingan desperta ou evolui.</p>
+      <p className="mt-2 text-[11px] leading-snug text-stone-500">Os genes já estão somados nos atributos acima. {ev > 0 ? <>{r.is_kage ? "Os treinos e lutas do Kage" : "Academia e treino"} já deram <b className="text-amber-200">+{ev * 2}</b> de HP. </> : null}Os genes melhoram nos filhos, que puxam os pontos fortes dos pais e somam o clã e a linhagem, ao virar chunin ou jounin em um exame externo e quando o Sharingan evolui, o Selo Byakugou se forma ou um portão se abre.</p>
     </div>);
 }
 export function GenesFilhos({ a, b, consang }: { a: Resident; b: Resident; consang: number }) {

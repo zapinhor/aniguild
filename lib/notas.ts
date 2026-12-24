@@ -1,6 +1,21 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.1", em: "2026-12-24T21:00:00Z", titulo: "Selo e portões", resumo: "Dois poderes do anime que qualquer vila pode buscar, sem depender de clã raro.", partes: [
+    { t: "Selo Byakugou", icon: "selo", l: [
+      "Ninja médico de plantão no hospital, com 105 de controle de chakra, passa a guardar chakra na testa. Controle é a média de inteligência e chakra.",
+      "Um genin leva 10 dias para formar o selo. Patente e controle maiores enchem antes.",
+      "Cheio, ele dá +15% de HP, +8% de poder, cura em dobro no hospital e o jutsu Cem Curas nas lutas. Quem forma também ganha chakra, inteligência e genes.",
+      "Se a pessoa for morrer em missão, expedição, emboscada, guerra, exame ou ataque de besta, o selo se abre e salva a vida. Depois enche de novo no dobro do ritmo."] },
+    { t: "Oito Portões", icon: "portao", l: [
+      "Quem tem corpo forte abre um portão por vez no Campo de Treino, que tem 2 vagas por nível. Um genin leva 15 dias até o 7º.",
+      "Cada portão dá +5% de poder, mais ataque, defesa e velocidade, genes maiores e golpe novo. Em troca, o descanso depois das missões cresce 5%.",
+      "O 8º é o Portão da Morte: o poder triplica por 3 horas e depois a pessoa morre. É uma escolha sua, na ficha de quem abriu os 7.",
+      "Nos rankings e nos prêmios vale a força de sempre, sem o triplo do 8º portão."] },
+    { t: "Onde ver", icon: "academia", l: [
+      "A tela nova Selo e portões, dentro de Academia, mostra quem tem, quem está treinando e quem já pode começar.",
+      "A ficha de cada ninja mostra a barra, quanto falta e quantos dias leva. Quando o selo se forma ou um portão se abre, vem aviso no sino e uma janela na tela.",
+      "Personagens do anime chegam com o que têm no anime: Sakura, Tsunade e Mito com o selo; Guy, Duy, Lee e Kakashi com portões abertos."] }] },
   { v: "1.0", em: "2027-01-01T03:00:00Z", titulo: "Temporada 1", resumo: "O playtest acabou. Todas as vilas recomeçam juntas, com prêmios para quem se destacou e poderes novos para conquistar.", partes: [
     { t: "Começo da Temporada 1", icon: "ranking", l: [
       "À meia-noite de 1º de janeiro, no horário de Brasília, todas as vilas recomeçam do zero.",

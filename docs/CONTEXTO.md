@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0101**. Feito lendo o repositório inteiro (104 migrações, 37 telas, 658 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0101** e a **0102** pronta no branch, esperando o OK para publicar. Feito lendo o repositório inteiro (105 migrações, 38 telas, 677 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -41,6 +41,8 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 33. [Notas da versão](#33-notas-da-versão)
 34. [Inglês e português](#34-inglês-e-português-migração-0100)
 35. [Domínio kagevillage.com](#35-domínio-kagevillagecom-migração-0101)
+36. [Selo Byakugou](#36-selo-byakugou-migração-0102)
+37. [Oito Portões](#37-oito-portões-migração-0102)
 
 ---
 
@@ -92,7 +94,7 @@ KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mun
 | Moradores | Moradores · Casamentos · Clãs e linhagens · Hospital |
 | Construções | Construções |
 | Missões | Missões · Expedições (Torre 3) · Ao vivo |
-| Academia | Academia e equipes · Exame Chunin · Exame interno · Prova Jounin e ANBU · Treino sábio |
+| Academia | Academia e equipes · Exame Chunin · Exame interno · Prova Jounin e ANBU · Treino sábio · Selo e portões |
 | Convocar | Convocar |
 | Meu Kage | Meu Kage · Perfil e avisos |
 | Mapa | Mapa · Meu país · Reserva natural (Torre 2) |
@@ -462,3 +464,22 @@ Código publicado em 24/12/2026. O endereço só passa a valer depois dos passos
 - **Supabase:** Site URL `https://kagevillage.com` e `https://kagevillage.com/**` nos Redirect URLs, senão os e-mails de senha voltam para o endereço antigo.
 - O endereço antigo redireciona. O navegador trata o novo como outro site: cada jogador entra de novo e religa os avisos do celular.
 - **0101:** os avisos do celular guardam de qual endereço vieram; quem liga no novo deixa de receber pelo antigo. O link do aviso é relativo.
+
+## 36. Selo Byakugou (migração 0102)
+Pronto no branch, aguardando o OK para publicar.
+- **Coluna `selo`** em `kv_residents`: `c` carga de 0 a 100, `n` quantas vezes encheu, `at` quando encheu pela última vez.
+- **Quem pode:** ninja médico de plantão, sem ferimento, com controle de chakra de 105 ou mais. Controle é a média de inteligência e chakra. Não depende de clã.
+- **Tempo:** 10 dias para um genin; cada patente acelera 15% e o controle até 50%. Depois de formado, enche de novo no dobro do ritmo, em qualquer lugar.
+- **Ao formar:** chakra, inteligência e genes de HP, chakra e inteligência sobem. **Cheio:** HP ×1,15, poder ×1,08, cura em dobro no hospital e o jutsu Cem Curas (cura 10% da vida, até 2 vezes por luta). Numa luta, segura a queda uma vez.
+- **Salva da morte** (`kv_selo_save`) em missão, expedição, emboscada, ataque, defesa, exame chunin e ataque de besta: a carga zera e a pessoa fica 24 h ferida. Não salva da velhice nem do 8º portão.
+
+## 37. Oito Portões (migração 0102)
+Pronto no branch, aguardando o OK para publicar.
+- **Coluna `portao`** em `kv_residents`: `g` portões abertos, `x` progresso do próximo, `on` treinando, `at` último portão, `m` hora da morte (só com o 8º aberto).
+- **Quem pode:** ninja formado, 12 anos ou mais, com força física para o portão seguinte: 100, 104, 109, 115, 122, 130 e 140. Força física = (2 × ataque + defesa + velocidade) ÷ 4. O clã Might pede 8 a menos e treina 25% mais rápido.
+- **Tempo:** 15 dias para um genin chegar ao 7º. O Campo de Treino dá 2 vagas por nível; quem entra no plantão do hospital libera a vaga.
+- **Cada portão:** +5% de poder, ataque, defesa, velocidade e genes maiores, golpe novo, +5% de descanso depois das missões. Na luta, cada um dá +6% de força, +4% de stamina e +2% de velocidade; o golpe do portão cobra vida de quem usa.
+- **8º portão** (`kv_gate_eighth`): só adulto com os 7 abertos, com duas confirmações. Poder ×3 por 3 h e depois a morte (`kv_gate_end`), que espera a volta se a pessoa estiver em combate. Fora do alcance: Kage, jinchuuriki, emprestados e quem foi escolhido para ficar na próxima temporada. Rankings, prêmios e preço usam `kv_power_base`, sem o triplo.
+- **Telas:** `/poderes/` (área Academia), painel na ficha, faixa no Hospital, filtro em Moradores, janela de evolução, sino, celular e notícias. Cálculos em `lib/poderes.ts`, iguais aos do banco.
+- **Personagens do anime** chegam com o que têm no anime: Sakura, Tsunade e Mito com o selo; Guy, Duy, Lee e Kakashi com portões.
+- **Equilíbrio medido** (vitórias contra uma cópia igual sem o poder): 1 portão 59%, 3 portões 67%, 5 portões 74%, 7 portões 78%, selo cheio 73%.

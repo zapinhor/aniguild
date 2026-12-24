@@ -74,7 +74,7 @@
     var frasesDe = function (c) { c = c.trim(); return LETRA.test(c) && /[.!?…]["”)]*$/.test(c) ? frases(c).length : c ? frases(c).length - 1 : 0; };
     var conhecido = function (t) { t = t.trim(); return !t || !LETRA.test(t) || exato.has(t) || nomes.has(t) || baixo.has(t.toLowerCase()); };
     function caso(t, prof) { // "chunin", "CHUNIN" e "Chunin" usam a mesma linha do dicionário
-      var b = t.toLowerCase(), e = baixo.get(b); if (e === undefined) return;
+      var b = t.toLowerCase(), e = baixo.get(b); if (e === undefined || (t.length === 1 && t !== b)) return;   // letra solta maiúscula é rank (E), não a palavra "e"
       if (prof && minus.has(b) && /^[A-ZÀ-Ý][^A-ZÀ-Ý]/.test(t)) return; // "Vale" no meio de um texto costuma ser nome próprio
       if (t === t.toLowerCase()) return e.toLowerCase(); if (t.length > 1 && t === t.toUpperCase()) return e.toUpperCase();
       return e.charAt(0).toUpperCase() + e.slice(1);
