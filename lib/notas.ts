@@ -1,5 +1,5 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
-export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[] }[] };
+export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
   { v: "1.0", em: "2027-01-01T03:00:00Z", titulo: "Temporada 1", resumo: "O playtest acabou. Todas as vilas recomeçam juntas, com prêmios para quem se destacou e poderes novos para conquistar.", partes: [
     { t: "Começo da Temporada 1", icon: "ranking", l: [
@@ -22,7 +22,7 @@ export const NOTAS: Nota[] = [
       "O jogo agora existe em inglês e em português e abre no idioma do seu aparelho.",
       "Para trocar, use o botão com o globo no menu. A escolha fica salva neste aparelho.",
       "Os enigmas dos lendários aceitam a resposta nas duas línguas. O chat e os nomes ficam como cada jogador escreveu."] },
-    { t: "Endereço novo: kagevillage.com", icon: "mapa", l: [
+    { t: "Endereço novo: kagevillage.com", icon: "mapa", site: "kagevillage.com", l: [
       "O jogo passa a morar em kagevillage.com. O endereço antigo leva você para lá.",
       "No primeiro acesso, entre de novo com a sua conta. Se você usa os avisos do celular, ligue outra vez no Perfil."] },
     { t: "Notas da versão", icon: "scroll", l: ["Toda atualização do jogo passa a ter uma nota nesta página."] }] },

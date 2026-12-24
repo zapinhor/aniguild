@@ -17,8 +17,9 @@ Deno.serve(async () => {
     if (!keys.pub) { const k = await novasChaves(); keys = await rpc("kv_push_keys_init", { p_pub: k.pub, p_priv: k.priv }); }
     const mortos: string[] = [];
     await Promise.all(items.map(async (x) => {
+      const vira = x.texts.some((t) => t.includes("Temporada 1"));   // o recomeço vai na mesma chave dos exames, com título próprio
       const mais = x.n > x.texts.length ? `\ne mais ${x.n - x.texts.length}` : "";
-      try { const s = await envia(x, { kind: x.kind, title: `${TITULO[x.kind] ?? "KageVillage"} · ${x.village}`, body: x.texts.join("\n") + mais, url: LINK[x.kind] ?? "./" }, keys, SITE); if (s === 404 || s === 410) mortos.push(x.endpoint); else if (s >= 400) console.warn("aviso recusado", s); }
+      try { const s = await envia(x, { kind: x.kind, title: `${vira ? "Temporada 1" : TITULO[x.kind] ?? "KageVillage"} · ${x.village}`, body: x.texts.join("\n") + mais, url: vira ? "./" : LINK[x.kind] ?? "./" }, keys, SITE); if (s === 404 || s === 410) mortos.push(x.endpoint); else if (s >= 400) console.warn("aviso recusado", s); }
       catch (e) { console.warn("aviso falhou", (e as Error).message); }
     }));
     if (mortos.length) await rpc("kv_push_drop", { p_endpoints: mortos });

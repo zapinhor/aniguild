@@ -278,7 +278,7 @@ end $mig$;
 update kv_residents r set olho = jsonb_build_object('s', coalesce(c.olho, 1), 'x', 0, 'b', case when r.clan_id = 5 then 1 else 0 end) from kv_characters c where c.id = r.char_id and r.olho is null and (c.olho is not null or r.clan_id = 5);
 update kv_residents r set olho = jsonb_build_object('s', z.s, 'x', 0, 'b', z.b) || case when z.s = 1 then jsonb_build_object('h', jsonb_build_array(jsonb_build_object('s', 1, 'at', now(), 'w', 'já tinha o olho aberto'))) else '{}' end,
     iv = z.v, trained = trained + z.t, atk = atk + z.v[2] / 3 - z.g[2] / 3 + z.t, def = def + z.v[3] / 3 - z.g[3] / 3 + z.t, chakra = chakra + z.v[4] / 3 - z.g[4] / 3 + z.t, intel = intel + z.v[5] / 3 - z.g[5] / 3 + z.t, speed = speed + z.v[6] / 3 - z.g[6] / 3 + z.t, charisma = charisma + z.v[7] / 3 - z.g[7] / 3
-  from (select q.id, q.b, q.s, q.g, kv_eye_tr(q.s) t, kv_gene_add(q.g, kv_eye_iv(q.s), 1) v from (select y.id, coalesce(y.iv, array_fill(15, array[7])) g, case when y.clan_id = 5 or y.kekkei = 'Sharingan' then 1 else 2 end b, (y.kekkei = 'Sharingan' or y.kekkei2 = 'Sharingan')::int s
+  from (select q.id, q.b, q.s, q.g, kv_eye_tr(q.s) t, kv_gene_add(q.g, kv_eye_iv(q.s), 1) v from (select y.id, coalesce(y.iv, array_fill(15, array[7])) g, case when y.clan_id = 5 or y.kekkei = 'Sharingan' then 1 else 2 end b, ('Sharingan' in (coalesce(y.kekkei, ''), coalesce(y.kekkei2, '')))::int s
       from kv_residents y where y.char_id is null and y.olho is null and y.status in ('morador', 'viajante') and (y.clan_id = 5 or y.clan2_id = 5 or y.kekkei = 'Sharingan' or y.kekkei2 = 'Sharingan')) q) z where z.id = r.id;
 create index if not exists kv_residents_olho on kv_residents(village_id) where olho is not null;
 
