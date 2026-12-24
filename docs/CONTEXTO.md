@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0091**. Feito lendo o repositório inteiro (94 migrações, 35 telas, 585 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0092**. Feito lendo o repositório inteiro (95 migrações, 36 telas, 585 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -31,7 +31,7 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 23. [Como desenvolver, testar e publicar](#23-como-desenvolver-testar-e-publicar)
 24. [Combinados com o dono do jogo](#24-combinados-com-o-dono-do-jogo)
 25. [Histórico](#25-histórico)
-26. [Próxima atualização: jinchuuriki](#26-próxima-atualização-jinchuuriki)
+26. [Jinchuuriki](#26-jinchuuriki)
 
 ---
 
@@ -88,7 +88,7 @@ KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mun
 | Meu Kage | Meu Kage · Perfil e avisos |
 | Mapa | Mapa · Meu país · Reserva natural (Torre 2) |
 | Comércio (Torre 2) | Mercado · Negócios · Leilões |
-| Guerra | Guerra (Torre 4) · Diplomacia (Torre 3) · Bestas com cauda |
+| Guerra | Guerra (Torre 4) · Diplomacia (Torre 3) · Bestas com cauda · Jinchuuriki |
 | Lendários | Lendários (Torre 5) |
 | Notícias, Ranking, Convites e códigos | uma tela cada (convites e códigos são duas) |
 
@@ -246,7 +246,7 @@ Níveis acima do antigo máximo valem só uma parte (`kv_soft`). Pergaminhos ter
 - **Personagens** (AniList): cada um é **único no mundo**, tem país, clã, especialidade e atributos fixos. Níveis: comum, elite, nível Kage e deus shinobi. Voltam ao mundo ao morrer ou quando a vila cai (7 dias).
 - **Convocação** (1 pergaminho): deus 0,02%, Kage 0,3%, elite 2%, anime 8%, prodígio raro 8%, o resto ninja habilidoso. Viajantes: 0,01%, 0,09%, 0,5% e 4,4%.
 - **Lendários** (Torre 5): 4 eventos por dia (8h, 12h, 16h e 20h de Brasília), de 12 horas cada: captura, escolta, resgate e aliança. Dão um bônus permanente à vila enquanto vivem lá.
-- **Bestas com cauda:** as nove, uma por vila. Chegam por evento ao vivo (2 ninjas por vila; todos enfraquecem a besta e as 4 melhores duplas disputam o selo) ou pelo direito de caça comprado em leilão. Dão +15% e +2% por cauda em ataque e defesa; soltas por 2 horas, +50% e +5% por cauda, com 3 dias de descanso.
+- **Bestas com cauda:** as nove, uma por vila. Chegam por evento ao vivo (2 ninjas por vila; todos enfraquecem a besta e as 4 melhores duplas disputam o selo) ou pelo direito de caça comprado em leilão. A vila escolhe um jinchuuriki para guardá-la; a força na guerra depende do controle dele (seção 26).
 
 ## 19. Relíquias
 
@@ -330,9 +330,9 @@ NEXT_PUBLIC_SUPABASE_URL=... NEXT_PUBLIC_SUPABASE_ANON_KEY=... npm run dev
 
 A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração explica a sua mudança no cabeçalho.
 
-## 26. Próxima atualização: jinchuuriki
+## 26. Jinchuuriki
 
-**Situação:** pronta e testada no branch `claude/great-darwin-jznoz8` (migração `kv_0092_jinchuuriki.sql` e tela `/jinchuuriki/`). Ainda não está no ar: depende do OK do dono do jogo. Até lá, vale a regra antiga da seção 18.
+**Situação:** no ar desde 24/12 (migração `kv_0092_jinchuuriki.sql`, tela `/jinchuuriki/`). Substitui a regra de bônus fixo da seção 18.
 
 ### O pedido
 - Quando a vila tiver uma besta com cauda, escolhe um ninja, genérico ou do anime, para ser jinchuuriki.
@@ -359,7 +359,7 @@ A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração expl
 - Forma aprendida não se perde.
 
 ### Controle, amizade e selo
-- **Controle** sobe de 2 a 7% por dia, conforme a compatibilidade; em ação sobe 25% mais, ferido sobe metade.
+- **Controle** sobe de 2 a 8% por dia, conforme a compatibilidade; em ação sobe 25% mais, ferido sobe metade.
 - **Amizade** sobe com carisma e felicidade.
 - **Selo** começa em 80% e gasta todo dia. Reforçar custa 2.500 ryō + 500 por cauda e devolve 25% (35% com um Uzumaki adulto na vila), a cada 12 horas.
 - Quatro treinos, sem custo e sem ocupar o ninja: equilibrado, dominar à força, fazer amizade, cuidar do selo.
@@ -378,6 +378,6 @@ A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração expl
 - Se o jinchuuriki morrer na vila, há mais 48 horas para escolher outro; se morrer fora, a besta fica à solta. Também dá para libertar a besta.
 - Jinchuuriki não pode ser negociado, emprestado, leiloado, sequestrado nem casar para fora.
 
-### Junto no mesmo branch
+### Publicado junto
 - **Dar trabalho:** em Moradores, escolher entre só quem está sem trabalho e todos os civis.
 - **Patente e treino:** filtro em Moradores e na Academia por patente e por % do treino, com o resumo de cada patente e o tempo que falta para cada ninja.
