@@ -1,7 +1,7 @@
 "use client";
 // Avisos do celular (e do computador) mesmo com o jogo fechado.
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-export const TIPOS: [string, string, string][] = [["guerra", "Ataques", "alguém está vindo atacar a sua vila"], ["missao", "Missões e expedições", "uma equipe voltou"], ["exame", "Exame Chunin", "30 minutos antes e o resultado"], ["pais", "Ameaça do país", "apareceu, seus ninjas voltaram ou foi vencida"], ["negocio", "Negócios e leilões", "ofertas, lances cobertos e arremates"]];
+export const TIPOS: [string, string, string][] = [["guerra", "Ataques", "alguém está vindo atacar a sua vila"], ["missao", "Missões e expedições", "uma equipe voltou"], ["exame", "Exame Chunin e temporada", "30 minutos antes, o resultado e a virada de temporada"], ["pais", "Ameaça do país", "apareceu, seus ninjas voltaram ou foi vencida"], ["negocio", "Negócios e leilões", "ofertas, lances cobertos e arremates"]];
 export const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const instalado = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 export const temPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

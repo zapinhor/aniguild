@@ -27,7 +27,7 @@ export type Resident = {
 };
 // logo e cor da vila: a = fundo, b = borda, c = desenho, d = detalhe
 export type VCrest = { s: string; f: string; p?: string; t?: string; z?: number; a: string; b: string; c: string; d: string };
-export type Flag = { id: string; crest?: VCrest | null; color?: string | null; art_at?: string | null };
+export type Flag = { id: string; crest?: VCrest | null; color?: string | null; art_at?: string | null; cos?: import("./premios").Cos | null };
 export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vila"; tier: 1 | 2 | 3; fx: Record<string, number>; em: string[]; mv?: string[]; desc: string };
 export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; finder?: string; place?: string; at: string };
 export type Crest = { s: string; f: string; a: string; b: string };
@@ -42,6 +42,7 @@ export type Village = {
   record: { births?: number }; created_at: string;
   master?: boolean; items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; chunin_exam?: { starts_at: string; ends_at: string } | null; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
+  cos?: import("./premios").Cos | null; keep?: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };

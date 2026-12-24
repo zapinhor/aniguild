@@ -8,7 +8,9 @@ import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { useRpc } from "@/components/useRpc";
 import { Avatar, ClanTag } from "@/components/ui";
-import { VillageCrest, flagColor } from "@/components/VillageCrest";
+import { Titulo, VillageCrest, flagColor } from "@/components/VillageCrest";
+import { PremiosDoRanking } from "@/components/Premios";
+import { fundoCss } from "@/lib/premios";
 import { COUNTRY_NAME, KAGE_TITLES, ago, fmt, rankName, until, type Clan, type Flag, type Resident } from "@/lib/kv";
 
 type Card = Pick<Resident, "id" | "name" | "sex"> & { image?: string; look?: Resident["look"]; clan_id?: number; tier: number; kekkei?: string; rank: number; age: number; is_kage?: boolean };
@@ -68,13 +70,14 @@ export default function Ranking() {
   return (
     <div>
       <h1 className="h1">Ranking</h1>
-      <p className="sub">{velho?.season ? <>A temporada {velho.season.id} acaba em <b>{until(velho.season.ends_at, now)}</b>: as 3 vilas com mais prestígio ganham títulos eternos e o prestígio de todos zera.</> : "Quem lidera em cada assunto do mundo ninja."}</p>
+      <p className="sub">{velho?.season?.id === 0 ? <>Estamos na <b>Temporada 0</b>, o playtest. A Temporada 1 começa em <b>{until(velho.season.ends_at, now)}</b> e zera tudo, mas os 3 primeiros de cada ranking levam título e cosméticos para sempre.</> : velho?.season ? <>A temporada {velho.season.id} acaba em <b>{until(velho.season.ends_at, now)}</b>: as 3 vilas com mais prestígio ganham títulos eternos e o prestígio de todos zera.</> : "Quem lidera em cada assunto do mundo ninja."}</p>
       <div className="grid items-start gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
         <label className="block lg:hidden"><span className="sr-only">Ranking</span><select data-rank-select value={id} onChange={(e) => abrir(e.target.value)} className="input font-semibold">{GRUPOS.map((g) => <optgroup key={g.nome} label={g.nome}>{g.l.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</optgroup>)}</select></label>
         <nav aria-label="Rankings" className="panel hidden space-y-3 !p-2 lg:sticky lg:top-24 lg:block">{GRUPOS.map((g) => <div key={g.nome}><h2 className="px-2 pb-1 text-xs font-bold text-stone-500">{g.nome}</h2>{g.l.map((x) => <button key={x.id} data-rank={x.id} aria-current={x.id === id} onClick={() => abrir(x.id)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${x.id === id ? "bg-red-950/70 font-semibold text-white" : "text-stone-300 hover:bg-stone-800"}`}><Icon name={x.icon} size={16} className={x.id === id ? "text-orange-300" : "text-stone-500"} />{x.nome}</button>)}</div>)}</nav>
         <section className="min-w-0 space-y-3">
           <div className="flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red-950 text-orange-300"><Icon name={r.icon} size={24} /></span><div className="min-w-0"><h2 className="text-lg font-bold leading-tight">{r.nome}</h2><p className="text-sm text-stone-400">{r.de}</p></div></div>
           {r.filtros && <div className="flex flex-wrap gap-1.5">{r.filtros.map(([k, l]) => <button key={k} data-filtro={k || "todos"} aria-pressed={f === k} onClick={() => setF(k)} className={`chip ${f === k ? "chip-on" : ""}`}>{l}</button>)}</div>}
+          <PremiosDoRanking cat={id} />
           {!data ? <p className="text-stone-500">Carregando…</p> : id === "puros" ? <Puros d={data} me={me} clans={state!.clans} /> : id === "linhagens" ? <Linhagens l={velho?.lineages ?? []} vs={data.villages} me={me} /> : id === "aliancas" ? <Aliancas l={velho?.alliances ?? []} />
             : !lista.some((x) => x.n > 0) ? <p className="panel text-sm text-stone-400">Nenhuma vila marcou aqui ainda. A primeira a conseguir assume o topo.</p>
             : <Vilas key={id + f} l={lista} r={r} f={f} me={me} clans={state!.clans} />}
@@ -94,12 +97,13 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
   const valor = (n: number) => r.un[0] === "%" ? `${fmt(n)}%` : fmt(n);
   return (<>
     <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3 sm:gap-3">{topo.map((x, i) => { const cor = flagColor(x.v.flag); return (
-      <article key={x.v.id} data-podio={x.pos} className={`relative overflow-hidden rounded-2xl border-2 bg-stone-900 p-3 text-center ${i === 0 ? "col-span-2 sm:order-2 sm:col-span-1 sm:pb-7 sm:pt-5" : i === 1 ? "sm:order-1" : "sm:order-3"} ${topo.length === 1 ? "sm:col-start-2" : ""}`} style={{ borderColor: cor, backgroundImage: `linear-gradient(180deg, ${cor}55, ${cor}12 62%, transparent)` }}>
+      <article key={x.v.id} data-podio={x.pos} className={`relative overflow-hidden rounded-2xl border-2 bg-stone-900 p-3 text-center ${i === 0 ? "col-span-2 sm:order-2 sm:col-span-1 sm:pb-7 sm:pt-5" : i === 1 ? "sm:order-1" : "sm:order-3"} ${topo.length === 1 ? "sm:col-start-2" : ""}`} style={{ borderColor: cor, ...fundoCss(x.v.flag.cos?.f, `linear-gradient(180deg, ${cor}55, ${cor}12 62%, transparent)`) }}>
         <b className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full text-base font-black text-stone-950" style={{ background: MEDALHA[x.pos - 1] }}>{x.pos}</b>
         {x.v.id === me && <span className="absolute right-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">sua vila</span>}
         <div className="relative mx-auto mb-2 w-fit">{x.v.kage ? <span className="block rounded-full border-4" style={{ borderColor: cor }}><Rosto c={{ ...x.v.kage, is_kage: true }} size={i === 0 ? 92 : 68} country={x.v.country} clans={clans} /></span> : <VillageCrest flag={x.v.flag} size={i === 0 ? 92 : 68} />}
           {x.v.kage && <span className="absolute -bottom-2 -left-4 drop-shadow-[0_2px_3px_#000]"><VillageCrest flag={x.v.flag} size={i === 0 ? 46 : 36} /></span>}</div>
         <b className={`block truncate leading-tight ${i === 0 ? "text-lg" : "text-sm"}`}>{x.v.name}</b>
+        <Titulo p={x.v.flag.cos?.t} className="my-0.5" />
         <span className="block truncate text-xs text-stone-300">{x.v.kage?.name ?? "Sem Kage"}</span>
         <b className={`mt-1 block font-black tabular-nums text-amber-200 ${i === 0 ? "text-3xl" : "text-xl"}`}>{valor(x.n)}</b>
         {r.un[0] !== "%" && <span className="block text-xs text-stone-400">{x.n === 1 ? r.un[0] : r.un[1]}</span>}
@@ -107,10 +111,11 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
         {muts?.(x.v)}
       </article>); })}</div>
     <div className="space-y-1.5">{resto.map((x) => { const cor = flagColor(x.v.flag); return (
-      <div key={x.v.id} data-linha={x.pos} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-l-4 p-2.5 text-sm sm:gap-3 ${x.v.id === me ? "outline outline-1 outline-red-600" : ""}`} style={{ borderColor: `${cor}55`, borderLeftColor: cor, backgroundImage: `linear-gradient(90deg, ${cor}38, ${cor}0a 55%, transparent)` }}>
+      <div key={x.v.id} data-linha={x.pos} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-l-4 p-2.5 text-sm sm:gap-3 ${x.v.id === me ? "outline outline-1 outline-red-600" : ""}`} style={{ borderColor: `${cor}55`, borderLeftColor: cor, ...fundoCss(x.v.flag.cos?.f, `linear-gradient(90deg, ${cor}38, ${cor}0a 55%, transparent)`) }}>
         <span className="w-6 shrink-0 text-center text-base font-black text-stone-400">{x.n > 0 ? x.pos : "–"}</span>
         <span className="relative shrink-0">{x.v.kage ? <Rosto c={{ ...x.v.kage, is_kage: true }} size={44} country={x.v.country} clans={clans} /> : <VillageCrest flag={x.v.flag} size={44} />}{x.v.kage && <span className="absolute -bottom-1 -left-2 drop-shadow-[0_1px_2px_#000]"><VillageCrest flag={x.v.flag} size={24} /></span>}</span>
         <span className="min-w-0 flex-1"><b className="block truncate">{x.v.name}{x.v.tag && <span className="ml-1 text-xs font-normal text-sky-300">[{x.v.tag}]</span>}{x.v.id === me && <span className="ml-1.5 text-xs font-normal text-red-300">sua vila</span>}</b>
+          <Titulo p={x.v.flag.cos?.t} className="my-0.5" />
           <span className="block truncate text-xs text-stone-400">{x.v.kage?.name ?? "Sem Kage"} · {COUNTRY_NAME[x.v.country]}{KAGE_TITLES[x.v.torre] ? ` · ${KAGE_TITLES[x.v.torre]}` : ""}</span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-800"><span className="block h-full rounded-full" style={{ width: `${max ? Math.max(x.n > 0 ? 2 : 0, (100 * x.n) / max) : 0}%`, background: cor }} /></span>
           {r.sub?.(x.v, f) && <span className="mt-0.5 block text-xs text-stone-500">{r.sub(x.v, f)}</span>}{muts?.(x.v)}</span>

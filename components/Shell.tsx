@@ -12,7 +12,8 @@ import { Extrato } from "./Extrato";
 import { Modal, Res } from "./ui";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
-import { VillageCrest } from "./VillageCrest";
+import { Titulo, VillageCrest } from "./VillageCrest";
+import { SeloTemporada, temporada } from "./Temporada";
 import { ChatButton, ChatDock } from "./Chat";
 import { Sino } from "./Sino";
 import { Tutorial, restartTutorial } from "./Tutorial";
@@ -61,6 +62,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen pb-20 md:pb-0 md:pl-56">
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-1 border-r border-stone-800 bg-stone-950 p-3 md:flex">
         <Link href="/" className="mb-3 px-2 pt-2"><Logo /></Link>
+        <SeloTemporada />
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
           {AREAS.map((a) => { const on = a === aqui, selo = seloDaArea(a, marcas), fechada = trava(a); return (
             <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : fechada ? "text-stone-600 hover:bg-stone-900" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
@@ -84,7 +86,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Link>
           <div className="min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
             <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><span className="truncate">{v.name}</span></Link>
-            <div className="truncate text-[11px] text-stone-500"><span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
+            <div className="truncate text-[11px] text-stone-500"><Link href="/#temporada" data-temporada-topo className="font-semibold text-orange-300 md:hidden">Temporada {temporada(state).n} · </Link>{v.cos?.t && <Titulo p={v.cos.t} className="mr-1.5 align-middle max-md:hidden" />}<span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
           <div className="ml-auto flex items-center gap-1.5 md:order-last md:ml-0"><VolumeBotao /><Sino /><ChatButton /></div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:ml-auto">

@@ -13,6 +13,7 @@ import { ClanDistricts, FaixaTag, RaridadeClas } from "@/components/Clans";
 import { PORTAO } from "@/lib/clans";
 import { VillageScene } from "@/components/VillageScene";
 import { FaixaFavoritos } from "@/components/Favoritos";
+import { FaixaTemporada } from "@/components/Temporada";
 import { MoodFace } from "@/components/Mood";
 import { LEVELS, emotionOf, happinessFactors, levelOf, liveMood, thoughtNow } from "@/lib/mood";
 import { computeProduction, fmtRate, type Mods } from "@/lib/production";
@@ -41,6 +42,7 @@ export default function Vila() {
   return (
     <div className="space-y-4">
       <VillageScene />
+      <FaixaTemporada />
       <FaixaFavoritos />
       <Metas />
       <ClanDistricts />

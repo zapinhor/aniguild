@@ -6,7 +6,8 @@ import { useSearch } from "./Finder";
 import { useGame } from "./Game";
 import { Icon } from "./Icon";
 import { Avatar, ClanTag, Item, Tabs, TierTag } from "./ui";
-import { VillageCrest, flagColor } from "./VillageCrest";
+import { Titulo, VillageCrest, flagColor } from "./VillageCrest";
+import { fundoCss } from "@/lib/premios";
 import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type Flag, type GameState, type KageLook } from "@/lib/kv";
 
 export type MapRegion = {
@@ -46,10 +47,10 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
   const Stat = ({ l, x, c }: { l: string; x: React.ReactNode; c?: string }) => <div className="rounded-lg bg-stone-900 p-2 text-center"><div className="text-lg font-black tabular-nums" style={{ color: c }}>{x}</div><div className="text-[10px] text-stone-500">{l}</div></div>;
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3 text-sm text-stone-300">
+      <div className={`flex items-center gap-3 text-sm text-stone-300 ${v.flag?.cos?.f ? "rounded-xl border border-stone-700 p-2.5" : ""}`} style={fundoCss(v.flag?.cos?.f)}>
         {v.flag && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 bg-stone-950" style={{ borderColor: flagColor(v.flag) }}><VillageCrest flag={v.flag} size={44} name={v.name} /></span>}
         {(v.avatar || kage) && <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-orange-600 bg-stone-900">{v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <div className="grid h-full w-full place-items-center"><Avatar r={kage!} clan={clan(kage!.clan_id)} size={44} country={v.country} /></div>}</div>}
-        <div className="min-w-0"><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
+        <div className="min-w-0"><Titulo p={v.flag?.cos?.t} className="mb-0.5" /><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
           <div className="text-xs text-stone-400">{COUNTRY_NAME[v.country]} · {KAGE_TITLES[v.torre] ?? "Vila"} (Torre {v.torre}) · prestígio {v.prestige}{v.alliance ? ` · [${v.alliance.tag}] ${v.alliance.name}` : ""}</div>
           {v.traitor && <div className="text-xs text-red-400">Traidora: quebrou um pacto</div>}
           {v.titles?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{v.titles.map((t) => <span key={t} className="rounded bg-amber-950 px-1.5 text-[10px] text-amber-300">{t}</span>)}</div>}</div>

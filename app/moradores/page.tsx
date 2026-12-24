@@ -16,6 +16,7 @@ import { emotionOf, liveMood } from "@/lib/mood";
 import { JOB_LABEL, age, daysTo, happyColor, inDays, nextRank, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
 import { Ficha } from "@/components/Ficha";
 import { BotaoFav } from "@/components/Favoritos";
+import { QuemFica } from "@/components/Temporada";
 import { isFav } from "@/lib/fotos";
 
 type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes";
@@ -94,6 +95,7 @@ export default function Moradores() {
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1">felicidade média <b style={{ color: happyColor(media) }}>{media}%</b></span>
         <button className="btn btn-sm ml-auto" onClick={() => setAuto(true)}>{parado ? `Dar trabalho (${parado} parado${parado > 1 ? "s" : ""})` : "Organizar trabalhos"}</button>
       </div>
+      <QuemFica />
       <div className="mb-3 grid grid-cols-5 gap-1.5 lg:grid-cols-10" data-grupos>{GRUPOS.map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
         <button key={g.k} aria-pressed={on} onClick={() => { setGrupo(g.k); if (!["todos", "favoritos", "ninjas", "estudantes", "anime"].includes(g.k)) { setPat(""); setFaixa(""); } setSel(new Set()); }} className={`rounded-xl border px-0.5 py-2 text-center leading-tight ${on ? "border-red-500 bg-red-950/50" : g.aviso && n ? "border-amber-900 bg-amber-950/20 hover:border-amber-700" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"}`}>
           <span className="flex items-center justify-center gap-1.5"><Icon name={g.icon} size={14} className={g.aviso && n ? "text-amber-300" : "text-stone-500"} /><b className="tabular-nums">{n}</b></span><span className="block truncate text-[10px] tracking-tight text-stone-400 sm:text-[11px] sm:tracking-normal">{g.label}</span></button>); })}</div>

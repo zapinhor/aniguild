@@ -6,6 +6,9 @@ import { useRpc } from "@/components/useRpc";
 import { Modal } from "@/components/ui";
 import { VillageCrestEditor } from "@/components/VillageCrestEditor";
 import { AvisosCelular } from "@/components/AvisosCelular";
+import { MeusPremios } from "@/components/Premios";
+import { Titulo } from "@/components/VillageCrest";
+import { fundoCss } from "@/lib/premios";
 import { SonsAvisos } from "@/components/SonsAvisos";
 import { ATTRS, ATTR_COLOR, ATTR_LABEL, COUNTRIES, KAGE_TITLES, rankName, fmt, type Country } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
@@ -61,7 +64,7 @@ export default function Perfil() {
       <h1 className="h1">Perfil do Kage</h1>
       <p className="sub">Sua história no mundo ninja: o que você já fez, sua reputação e o seu Kage.</p>
 
-      <div className="panel relative mb-4 overflow-hidden">
+      <div className="panel relative mb-4 overflow-hidden" style={fundoCss(state?.village.cos?.f)}>
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-600/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-4">
           <button onClick={() => setPick(true)} className="group relative shrink-0" title="Trocar foto">
@@ -78,6 +81,7 @@ export default function Perfil() {
               <span className="ml-1 text-xs" style={{ color: COUNTRIES[p.village.country]?.color }}>● {COUNTRIES[p.village.country]?.name}</span>
               {p.village.alliance && <span className="ml-1 text-xs text-sky-300">[{p.village.alliance}]</span>}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
+              <Titulo p={state?.village.cos?.t} />
               {(p.village.titles ?? []).map((t) => <span key={t} className="rounded-full border border-amber-700 bg-amber-950/50 px-2 py-0.5 text-[11px] text-amber-200">{t}</span>)}
               <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">{days} dia(s) no comando</span>
               {p.rank_pos && <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">#{p.rank_pos} no ranking</span>}
@@ -92,6 +96,7 @@ export default function Perfil() {
         </div>
       </div>
 
+      {state && <MeusPremios />}
       {state && <VillageCrestEditor v={state.village} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">

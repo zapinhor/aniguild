@@ -1,9 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { useGame } from "./Game";
-import { COUNTRIES, type Country, type Fallen } from "@/lib/kv";
-import { supabase } from "@/lib/supabase";
+import { COUNTRIES, fmt, rankName, type Country, type Fallen } from "@/lib/kv";
+import { rpc, supabase } from "@/lib/supabase";
+import { CATS, type InfoTemporada, type Premio } from "@/lib/premios";
+import { Icon } from "./Icon";
+import { NinjaFace } from "./NinjaFace";
+import { Moldura, Titulo, VillageCrest, autoCrest, flagColor } from "./VillageCrest";
 
 // Tela de fundação: primeira vila ou recomeço depois de um golpe (com o sobrevivente).
 export function Found({ fallen }: { fallen: Fallen | null }) {
@@ -16,10 +20,17 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState(() => (typeof localStorage !== "undefined" && localStorage.getItem("kv-invite")) || "");
 
+  // começo de temporada: o que veio da anterior já aparece preenchido
+  const [info, setInfo] = useState<InfoTemporada | null>(null), L = info?.legado ?? null;
+  useEffect(() => { let vivo = true; rpc<InfoTemporada>("kv_temporada").then((r) => { if (!vivo) return; setInfo(r); const l = r.legado; if (l) { setCountry(l.country as Country); setName(l.name); if (l.kage) setKage(l.kage); if (l.sex) setSex(l.sex); } }).catch(() => { /* sem isso, a fundação normal continua valendo */ }); return () => { vivo = false; }; }, []);
+
   async function go(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
     sessionStorage.setItem("kv-sortear-cla", "1");   // assim que a vila abre, o Kage sorteia o clã
-    await act("kv_found", { p_name: name, p_country: country, p_kage_name: kage, p_kage_sex: sex, p_survivor: survivor, p_invite: invite.trim() || null }, "Vila fundada!");
+    await act("kv_found", { p_name: name, p_country: country, p_kage_name: kage, p_kage_sex: sex, p_survivor: survivor, p_invite: invite.trim() || null }, "Vila fundada!").then((r) => {
+      // quem usava a logo automática fica com a mesma: ela nasce do número da vila antiga
+      if (r !== null && L && !L.crest && !L.logo) { const velha = { id: L.vid, color: L.color }; return act("kv_village_crest_set", { p_crest: autoCrest(velha), p_color: flagColor(velha), p_logo: null }); }
+    });
     setBusy(false);
   }
 
@@ -30,6 +41,19 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
           <h1><Logo size={52} text="text-4xl" /></h1>
           <p className="mt-1 text-sm text-stone-400">Funde uma vila ninja e faça ela atravessar gerações. Você é o Kage — e o povo julga cada decisão.</p>
         </div>
+
+        {info && !L && !fallen && <p className="text-center text-xs text-stone-500" data-temporada-n>Temporada {info.n}{info.n === 0 && " · playtest: à meia-noite de 1º de janeiro de 2027 todas as vilas recomeçam do zero"}</p>}
+        {L && info && (
+          <section data-recomeco className="panel space-y-4 border-orange-700/70 bg-gradient-to-br from-orange-950/70 via-stone-900 to-red-950/40">
+            <div className="text-center"><h2 className="font-ninja text-3xl text-orange-200">Temporada {info.n}</h2><p className="mt-1 text-sm text-stone-300">O playtest acabou e a versão 1.0 começou. Todos recomeçam do zero, e isto veio com você:</p></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/70 p-3">{L.logo ? <span className="relative grid h-14 w-14 shrink-0 place-items-center"><img src={L.logo} alt="" className={info.cos?.m ? "h-10 w-10 object-contain" : "h-14 w-14 object-contain"} />{info.cos?.m && <Moldura p={info.cos.m} />}</span> : <VillageCrest flag={{ id: L.vid, crest: L.crest, color: L.color, cos: info.cos }} size={56} />}<div className="min-w-0"><b className="block truncate">{L.name}</b><span className="block text-xs text-stone-400">nome, logo e cor guardados</span></div></div>
+              {L.keep && <div data-legado-fica className="flex items-center gap-3 rounded-xl border border-emerald-800 bg-emerald-950/30 p-3"><span className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-emerald-600 bg-stone-900">{L.keep.photo ? <img src={L.keep.photo} alt="" className="h-full w-full object-cover" /> : <NinjaFace p={{ id: L.keep.id, sex: L.keep.sex, age: L.keep.age, clan: L.keep.clan, kekkei: L.keep.kekkei }} />}</span>
+                <div className="min-w-0"><b className="block truncate">{L.keep.name}</b><span className="block text-xs text-stone-300">{L.keep.rank >= 0 ? rankName(L.keep.rank) : `${L.keep.age} anos`}{L.keep.clan ? ` · clã ${L.keep.clan}` : ""}</span><span className="flex items-center gap-1 text-xs font-bold text-red-300"><Icon name="sword" size={12} />{fmt(L.keep.power)} de poder</span></div></div>}
+            </div>
+            {info.premios.length > 0 && <div><div className="mb-1.5 text-xs font-bold text-amber-200">Seus prêmios da Temporada 0</div><div className="flex flex-wrap gap-1.5">{info.premios.filter((p) => CATS[p.cat]).map((p) => <Titulo key={p.s + p.cat} p={[p.s, p.cat, p.place] as Premio} />)}</div><p className="mt-1.5 text-xs text-stone-500">Depois de fundar, escolha no Perfil o título, a moldura e o fundo que quer usar.</p></div>}
+          </section>
+        )}
 
         {fallen && (
           <div className="panel border-red-900 bg-red-950/30">
@@ -88,7 +112,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
             </div></label>
         </div>
 
-        {!fallen && (
+        {!fallen && !L && (
           <label className="block"><span className="mb-1 block text-sm font-semibold text-stone-300">4. Código de convite <span className="font-normal text-stone-500">(opcional: você ganha +2 pergaminhos e 500 ryō)</span></span>
             <input className="input uppercase tracking-widest" value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())} placeholder="ABC123" maxLength={8} /></label>
         )}

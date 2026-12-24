@@ -21,7 +21,7 @@ const GRUPOS: { id: string; nome: string; kinds: string[] | null }[] = [
   { id: "ninjas", nome: "Ninjas", kinds: ["missao", "expedicao", "exame", "academia", "treino", "sabio", "reliquia", "pergaminho", "lendario", "kage"] },
 ];
 const IR: Record<string, string> = { mercado: "/mercado/", missao: "/missoes/", expedicao: "/expedicoes/", exame: "/exame/", povo: "/", guerra: "/guerra/", morte: "/moradores/", chegada: "/moradores/", familia: "/moradores/", casamento: "/casamentos/", obra: "/construcoes/", academia: "/academia/", hospital: "/hospital/", kage: "/kage/",
-  diplomacia: "/diplomacia/", negocio: "/negocios/", reserva: "/reserva/", leilao: "/leilao/", pais: "/obra/", besta: "/bestas/", lendario: "/lendarios/", pergaminho: "/convocar/", reliquia: "/reliquias/" };
+  diplomacia: "/diplomacia/", negocio: "/negocios/", reserva: "/reserva/", leilao: "/leilao/", pais: "/obra/", besta: "/bestas/", lendario: "/lendarios/", pergaminho: "/convocar/", reliquia: "/reliquias/", temporada: "/#temporada" };
 const REL = "/negocios/?aba=reliquias", destino = (l: LogEntry) => l.kind === "jin" ? "/jinchuuriki/" : l.kind === "reliquiamundo" ? `${REL}&n=${l.id}` : l.kind === "negocio" && /aba Relíquias/.test(l.text) ? `${REL}&n=${l.id}` : IR[avisoDe(l.kind)] ?? "/";
 const chave = (id: string) => `kv-sino:${id}`;
 const lerVisto = (id: string) => { try { const n = Number(localStorage.getItem(chave(id))); return n > 0 ? n : null; } catch { return null; } };
