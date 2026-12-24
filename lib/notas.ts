@@ -6,7 +6,7 @@ export const NOTAS: Nota[] = [
       "À meia-noite de 1º de janeiro, no horário de Brasília, todas as vilas recomeçam do zero.",
       "1 morador genérico vem com você, com toda a força que tinha. Escolha em Moradores; sem escolha, vem o mais forte.",
       "Se ele for de um clã criado por mutação, o clã continua existindo com ele.",
-      "Os 3 primeiros de cada ranking da Temporada 0 ganham títulos, molduras e fundos para sempre.",
+      "Os 3 primeiros de cada ranking da Temporada 0 ganham título e moldura para sempre. O 1º lugar leva também um fundo exclusivo.",
       "O nome, o logo e a cor da sua vila ficam guardados para você."] },
     { t: "Sharingan", icon: "olho", l: [
       "Uchiha não nasce mais com o Sharingan aberto. Ele desperta com o que a pessoa vive: missões, exames, guerras, ferimentos, casamento, filhos e festivais.",
