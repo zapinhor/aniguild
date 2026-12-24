@@ -93,7 +93,7 @@
         if ((p.n < 20 && /^(?:e|ou) |\s(?:e|ou|de|do|da|em)$/.test(m[c])) || (p.n < 12 && /\s[·—→]\s/.test(m[c])) || (p.n < 8 && /:\s/.test(m[c]))) return;
       }
       // lacuna que o inglês não usa é só plural ou gênero ("s", "a", "chegaram"): nunca um pedaço de frase
-      for (var z in p.g) if (p.some[z] && /\s|.{12}/.test(m[p.g[z]] || "")) return;
+      for (var z in p.g) if (p.some[z] && /[^A-Za-zÀ-ÿ]|.{12}/.test(m[p.g[z]] || "")) return;
       if (p.fraco) {
         var caps = m.slice(1), num = /\d/.test(p.k.replace(/\{\w+\}/g, "")), ok = /^[^{]/.test(p.k) && /^[a-zà-ÿ,·(]/.test(t) ? true : num || /(^|\s)(em|com)(\s|$)/.test(p.k) ? num || caps.some(function (c) { return c.trim() && conhecido(c); }) : caps.every(conhecido);
         if (!ok) return;
@@ -125,11 +125,18 @@
       var c = (solto ? "1" : "0") + t; if (memo.has(c)) return memo.get(c);
       var r = busca(t, prof, solto); if (memo.size > 20000) memo.clear(); if (prof < 5) memo.set(c, r); return r;
     };
+    // "floresta, ruína de uma vila caída e ilha": lista em que cada item já está no dicionário
+    function lista(t) {
+      if (t.indexOf(", ") < 0) return;
+      var l = t.split(/(, | e )/), o = ""; for (var i = 0; i < l.length; i++) { if (i % 2) { o += l[i] === " e " ? " and " : l[i]; continue; } var r = nomes.has(l[i]) ? l[i] : exato.get(l[i]); if (r === undefined) return; o += r; }
+      return o;
+    }
     var busca = function (t, prof, solto) {
       var r = nomes.has(t) ? t : direto(t, prof); if (r !== undefined) return r;
       var m = /^([^A-Za-zÀ-ÿ\d{]*)([\s\S]*?)([^A-Za-zÀ-ÿ\d}]*)$/.exec(t); if (m && !((m[1] || m[3]) && m[2])) m = null; // "· Chunin:" → "Chunin"
       if (m) { r = nomes.has(m[2]) ? m[2] : direto(m[2], prof); if (r !== undefined) return m[1] + r + m[3]; }
-      var dp = t.indexOf(": "), cab; if (dp > 0 && (r = exato.get(t.slice(dp + 2))) !== undefined && (cab = nomes.has(t.slice(0, dp)) ? t.slice(0, dp) : ACHA(t.slice(0, dp), prof + 1)) !== undefined) return cab + ": " + r; // "Nome: descrição pronta"
+      r = lista(t); if (r !== undefined) return r;
+      var dp = t.indexOf(": "), cab; if (dp > 0 && (r = exato.has(t.slice(dp + 2)) ? exato.get(t.slice(dp + 2)) : lista(t.slice(dp + 2))) !== undefined && (cab = nomes.has(t.slice(0, dp)) ? t.slice(0, dp) : ACHA(t.slice(0, dp), prof + 1)) !== undefined) return cab + ": " + r; // "Nome: descrição pronta"
       r = padrao(t, prof, solto); if (r !== undefined) return r;
       if (m) { r = padrao(m[2], prof, solto); if (r !== undefined) return m[1] + r + m[3]; }
       if (!/[.!?…:]$/.test(t)) { r = direto(t + "."); if (r === undefined) r = padrao(t + ".", prof, solto); if (r !== undefined) return r.replace(/\.$/, ""); } // a lacuna deixou o ponto de fora

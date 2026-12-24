@@ -5,7 +5,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 // o banco manda o aviso em português; se o jogo está em inglês neste aparelho, traduz antes de mostrar
 async function noIdioma(textos) {
   try {
-    const l = await (await caches.open("kv-idioma")).match("idioma"); if (!l || (await l.text()) !== "en") return textos;
+    const l = await (await caches.open("kv-idioma")).match(new URL("idioma", self.registration.scope).href); if (!l || (await l.text()) !== "en") return textos;
     const r = await fetch("i18n/en.json"); if (!r.ok) return textos;
     return textos.map(self.kvMotor.criar(await r.json()));
   } catch { return textos; }

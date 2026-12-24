@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 export function Idioma() {
   useEffect(() => {
     if (EN) { if (window.kvLigar) window.kvLigar(); else { const t = setInterval(() => { if (window.kvLigar) { clearInterval(t); window.kvLigar(); } }, 30); setTimeout(() => clearInterval(t), 8000); } }
-    if ("caches" in window) caches.open("kv-idioma").then((c) => c.put("idioma", new Response(EN ? "en" : "pt"))).catch(() => {});
+    if ("caches" in window) caches.open("kv-idioma").then((c) => c.put(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/idioma`, new Response(EN ? "en" : "pt"))).catch(() => {});
   }, []);
   return null;
 }
