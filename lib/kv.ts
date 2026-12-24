@@ -61,10 +61,10 @@ export type School = { level: number; director: number | null; dq: number; profs
 export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
 export const gradeGain = (prep: number, sc: School) => Math.round((2 + Math.floor(prep * 0.13)) * (1 + sc.q / 100) * sc.power);
 // treino de cada patente, de 0 a 100% (mesmas contas de kv_teams_train e kv_form_gain)
-const FORM_DAYS = [3, 5, 8, 12, 16], stage = (rank: number) => Math.max(0, Math.min(4, rank));
+const FORM_DAYS = [1, 2, 3, 12, 16], stage = (rank: number) => Math.max(0, Math.min(4, rank));
 export const COMBAT_ORDER = ["atk", "def", "chakra", "speed", "intel"] as const;
 /** % por dia. q = qualidade do líder quando é membro de equipe; leads = lidera uma equipe. */
-export const formRate = (rank: number, q: number | null, leads = false) => (100 / FORM_DAYS[stage(rank)]) * (q !== null ? 0.7 + 0.008 * q : rank === 0 ? 0.3 : rank === 1 ? 0.5 : leads ? 1.2 : 1);
+export const formRate = (rank: number, q: number | null, leads = false) => (100 / FORM_DAYS[stage(rank)]) * (q !== null ? Math.max(1, 0.7 + 0.008 * q) : leads ? 1.2 : 1);
 export const formGain = (rank: number, q: number | null) => Math.round(rank <= 0 ? 10 + 0.2 * (q ?? 0) : rank === 1 ? 12 + 0.1 * (q ?? 0) : 14);
 export const nextRank = (rank: number) => ["Exame Chunin", "Prova Jounin", "Jounin de elite", "Sannin", "auge da carreira"][stage(rank)];
 export const rankXp = (rank: number) => (rank === 2 ? 5000 : rank === 3 ? 12000 : null);

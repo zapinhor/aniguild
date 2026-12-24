@@ -28,7 +28,7 @@ function Linha({ pts }: { pts: { d: string; v: number }[] }) {
     </svg>);
 }
 
-export function RelatorioEquipe({ team, onClose }: { team: Team; onClose: () => void }) {
+export function RelatorioEquipe({ team, onClose, onVer }: { onVer: (id: number) => void; team: Team; onClose: () => void }) {
   const { state, toast } = useGame(), now = useNow(), s = state!, [d, setD] = useState<Dados | null>(null);
   useEffect(() => { let vivo = true; rpc<Dados>("kv_team_report", { p_id: team.id }).then((x) => { if (vivo) setD(x); }).catch((e) => { toast((e as Error).message, "err"); onClose(); }); return () => { vivo = false; }; }, [team.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const gente = [team.leader_id, ...team.member_ids].map((id) => s.residents.find((r) => r.id === id && r.status === "morador")).filter((r) => !!r);
@@ -51,8 +51,8 @@ export function RelatorioEquipe({ team, onClose }: { team: Team; onClose: () => 
           const i = d.since[r.id], up = r.power - (i?.p ?? r.power), t = trainOf(s, r), b = r.base?.a, xp = rankXp(r.rank);
           return (
             <div key={r.id} className="rounded-xl border border-stone-800 bg-stone-900/60 p-3">
-              <div className="flex items-center gap-3"><Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={44} />
-                <div className="min-w-0 flex-1 leading-tight"><b className="block truncate">{r.name}</b><span className="text-[11px] text-stone-400">{r.id === team.leader_id ? "Líder · " : ""}{rankName(r.rank)}{i && i.k !== r.rank ? ` (entrou ${rankName(i.k).toLowerCase()})` : ""}{i ? ` · na equipe ${ago(i.at, now)}` : ""}</span></div>
+              <div className="flex items-center gap-3"><button data-ficha={r.id} title="Ver a ficha" onClick={() => onVer(r.id)} className="group flex min-w-0 flex-1 items-center gap-3 text-left"><Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={44} />
+                <div className="min-w-0 flex-1 leading-tight"><b className="block truncate group-hover:text-orange-300">{r.name}</b><span className="text-[11px] text-stone-400">{r.id === team.leader_id ? "Líder · " : ""}{rankName(r.rank)}{i && i.k !== r.rank ? ` (entrou ${rankName(i.k).toLowerCase()})` : ""}{i ? ` · na equipe ${ago(i.at, now)}` : ""}</span></div></button>
                 <div className="text-right leading-tight"><b className="text-lg tabular-nums">{r.power}</b><div className={`text-xs font-bold tabular-nums ${up > 0 ? "text-emerald-300" : "text-stone-500"}`}>{up > 0 ? `+${up}` : "igual"}</div></div></div>
               {t && <div className="mt-2.5 space-y-2.5"><Treino form={t.form} rank={r.rank} />
                 <p className="text-[11px] text-stone-400">{t.form >= 100 ? `Força máxima de ${rankName(r.rank).toLowerCase()}. Próximo passo: ${nextRank(r.rank)}${xp ? ` com ${xp.toLocaleString("pt-BR")} de experiência (tem ${r.xp.toLocaleString("pt-BR")})` : ""}.` : `100% em ${inDays(t.days)} · até +${t.gain} em cada atributo nesta patente`}</p>

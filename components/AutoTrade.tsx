@@ -1,5 +1,5 @@
 "use client";
-// Comércio automático (venda de % da produção, compra com % da renda) e preços por vila, relação ou país.
+// Comércio automático (a cada hora cheia: venda de % do estoque total, compra com % do ryō total) e preços por vila, relação ou país.
 import { useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
@@ -8,7 +8,7 @@ import { Item } from "./ui";
 import { computeProduction, type Mods } from "@/lib/production";
 import { ago, COUNTRIES, COUNTRY_NAME, fmt, stock, type Country, type GameState } from "@/lib/kv";
 
-type Sell = { item: string; pct: number; price: number; keep: number; npc: boolean; listed: number; npc_price: number; pending: number; rate: number; lot?: number; sold?: number; got?: number };
+type Sell = { item: string; pct: number; price: number; keep: number; npc: boolean; listed: number; npc_price: number; idle: number; sold?: number; got?: number };
 type Buy = { item: string; pct: number; max_price: number; prio: string[]; max_stock: number; no_enemy: boolean; npc: boolean; budget: number; stock: number; npc_price: number | null; bought?: number };
 type Quote = { npc: number | null; ask: number | null; npc_limit: number | null; bid: number | null };
 type Rule = { id: number; item: string | null; scope: Scope; target: string | null; pct: number; blocked: boolean };
@@ -37,7 +37,8 @@ const Check = ({ on, set, children }: { on: boolean; set: (b: boolean) => void; 
 
 const meio = (n: number) => Math.ceil(n * 2) / 2;   // para cima, de 0,5 em 0,5
 const preco = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-const espera = (h: number) => (h < 1 ? "menos de 1 h" : `cerca de ${Math.round(h)} h`);
+// Quanto vai para a vitrine na próxima hora: a % de tudo o que há (estoque e o que já está à venda), sem furar o mínimo guardado
+const lote = (total: number, pct: number, keep: number) => Math.max(0, Math.min(Math.max(1, Math.floor((total * pct) / 100)), Math.floor(total - (keep || 0))));
 
 // Por que esta venda está parada e qual preço resolveria
 function vendaParada(x: Sell, q: Quote | undefined, tem: number, cheio: boolean): { txt: string; price?: number } | null {
@@ -82,11 +83,14 @@ export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: ()
   const [bf, setBf] = useState(fresh(bi, cb));
   const pickBuy = (k: string) => { setBi(k); setBf(fresh(k, t.buys.find((x) => x.item === k))); };
   const used = t.buys.filter((x) => x.item !== bi).reduce((a, x) => a + x.pct, 0), room = 100 - used;
-  const income = perDay("ryo");
+  const cheia = (Math.floor(now / 3600000) + 1) * 3600000, hora = new Date(cheia).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), falta = Math.max(1, Math.ceil((cheia - now) / 60000));
+  const total = (k: string) => Math.floor(stock(s.village, k)) + (t.sells.find((x) => x.item === k)?.listed ?? 0);
+  // se tudo vender, quanto sobra depois de 24 h (a produção continua entrando)
+  const sobra = (k: string, pct: number, keep: number) => { let q = total(k); for (let i = 0; i < 24; i++) { q -= lote(q, pct, keep); q = Math.max(0, q + perDay(k) / 24); } return q; };
   const prioName = (p: string) => (p.startsWith("vila:") ? `${t.villages.find((v) => v.id === p.slice(5))?.name ?? "vila"} primeiro` : PRIO[p]);
 
-  const saveSell = async () => { if (await act("kv_auto_sell_set", { p_item: si, p_pct: sf.pct, p_price: sf.price, p_keep: sf.keep || 0, p_npc: sf.npc }, `Venda automática de ${name(si)}: ${sf.pct}% da produção.`) !== null) reload(); };
-  const saveBuy = async () => { if (await act("kv_auto_buy_set", { p_item: bi, p_pct: Math.min(bf.pct, room), p_max_price: bf.max, p_prio: bf.prio, p_max_stock: bf.stock, p_no_enemy: bf.noEnemy, p_npc: bf.npc }, `Compra automática de ${name(bi)}: ${Math.min(bf.pct, room)}% da renda.`) !== null) reload(); };
+  const saveSell = async () => { if (await act("kv_auto_sell_set", { p_item: si, p_pct: sf.pct, p_price: sf.price, p_keep: sf.keep || 0, p_npc: sf.npc }, `Venda automática de ${name(si)}: ${sf.pct}% do estoque a cada hora.`) !== null) reload(); };
+  const saveBuy = async () => { if (await act("kv_auto_buy_set", { p_item: bi, p_pct: Math.min(bf.pct, room), p_max_price: bf.max, p_prio: bf.prio, p_max_stock: bf.stock, p_no_enemy: bf.noEnemy, p_npc: bf.npc }, `Compra automática de ${name(bi)}: ${Math.min(bf.pct, room)}% do ryō a cada hora.`) !== null) reload(); };
   // corrige só o preço, mantendo o resto da configuração
   const fixSell = async (x: Sell, price: number) => { if (await act("kv_auto_sell_set", { p_item: x.item, p_pct: x.pct, p_price: price, p_keep: x.keep, p_npc: x.npc }, `${name(x.item)} agora sai por ${preco(price)} ryō.`) !== null) { if (si === x.item) setSf((f) => ({ ...f, price })); reload(); } };
   const fixBuy = async (x: Buy, max: number, npc: boolean) => { if (await act("kv_auto_buy_set", { p_item: x.item, p_pct: x.pct, p_max_price: max, p_prio: x.prio, p_max_stock: x.max_stock, p_no_enemy: x.no_enemy, p_npc: npc }, `Compra de ${name(x.item)}: até ${preco(max)} ryō cada.`) !== null) { if (bi === x.item) setBf((f) => ({ ...f, max, npc })); reload(); } };
@@ -95,50 +99,50 @@ export function AutoTrade({ s, t, reload }: { s: GameState; t: Trade; reload: ()
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-400">Funciona sozinho, mesmo com o jogo fechado: a parte separada sai em lotes, cerca de 6 por dia, e os negócios são fechados a cada 10 minutos. Nas últimas 24 h: <b className="text-emerald-300">+{fmt(t.earned)} ryō</b> em vendas e <b className="text-red-300">−{fmt(t.spent)} ryō</b> em compras automáticas.</p>
+      <p className="text-sm text-stone-400">Funciona sozinho, mesmo com o jogo fechado. A cada hora cheia, a % que você escolher de tudo o que a vila tem vai para a venda ou para a verba de compras. Próxima: <b className="text-orange-300">{hora}</b>, em {falta} min. Os negócios são fechados a cada 10 minutos. Nas últimas 24 h: <b className="text-emerald-300">+{fmt(t.earned)} ryō</b> em vendas e <b className="text-red-300">−{fmt(t.spent)} ryō</b> em compras automáticas.</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <section className="panel space-y-3">
-          <h2 className="flex items-center gap-2 font-bold"><Icon name="mercado" />Vender parte da produção</h2>
+          <h2 className="flex items-center gap-2 font-bold"><Icon name="mercado" />Vender parte do estoque</h2>
           {t.sells.map((x) => {
-            const w = vendaParada(x, t.market?.[x.item], stock(s.village, x.item), s.vault != null && s.village.ryo >= s.vault), falta = (x.lot ?? 1) - x.pending;
+            const w = vendaParada(x, t.market?.[x.item], stock(s.village, x.item), s.vault != null && s.village.ryo >= s.vault), prox = lote(total(x.item), x.pct, x.keep);
             return (
               <div key={x.item} data-venda={x.item} className={`rounded-lg border px-2.5 py-2 text-xs ${w ? "border-amber-800 bg-amber-950/20" : "border-emerald-900 bg-emerald-950/20"}`}>
                 <div className="flex items-center gap-2">
-                  <button className="min-w-0 flex-1 text-left" onClick={() => pickSell(x.item)}><b className="text-sm">{name(x.item)}</b> <span className="text-orange-300">{x.pct}% da produção</span><br />
-                    <span className="text-stone-400">{preco(x.price)} ryō cada · {fmt(x.listed)} à venda agora{x.keep > 0 ? ` · guarda ${fmt(x.keep)}` : ""}{x.npc ? " · sobra vai para NPC" : ""}</span></button>
+                  <button className="min-w-0 flex-1 text-left" onClick={() => pickSell(x.item)}><b className="text-sm">{name(x.item)}</b> <span className="text-orange-300">{x.pct}% do estoque por hora</span><br />
+                    <span className="text-stone-400">{preco(x.price)} ryō cada · {fmt(x.listed)} à venda agora{x.keep > 0 ? ` · guarda ${fmt(x.keep)}` : ""}{x.npc ? " · parado 24 h vai para NPC" : ""}</span></button>
                   <button className="btn-ghost btn-sm" onClick={() => stopSell(x.item)}>Desligar</button>
                 </div>
-                {x.sold !== undefined && <div className="mt-1 text-stone-300">Em 24 h: <b className="text-emerald-300">vendeu {fmt(x.sold)}</b> por {fmt(x.got ?? 0)} ryō{x.rate > 0 && <> · próximo lote de {fmt(x.lot ?? 1)} {falta > 0 ? `em ${espera((falta / x.rate) * 24)}` : "em instantes"}</>}</div>}
+                {x.sold !== undefined && <div className="mt-1 text-stone-300">Em 24 h: <b className="text-emerald-300">vendeu {fmt(x.sold)}</b> por {fmt(x.got ?? 0)} ryō{prox > 0 && <> · às {hora} a vitrine fica com <b>{fmt(prox)}</b></>}</div>}
                 {w && <div className="mt-1.5 flex flex-wrap items-center gap-2 text-amber-200"><span className="min-w-0 flex-1">{w.txt}</span>{w.price && <button className="btn btn-sm" onClick={() => fixSell(x, w.price!)}>Vender por {preco(w.price)}</button>}</div>}
               </div>); })}
           <div className="flex flex-wrap gap-1.5">{mine.map((k) => <button key={k} onClick={() => pickSell(k)} className={`chip ${si === k ? "chip-on" : ""}`}><Item k={k} s={s} bare /></button>)}</div>
           <Pct value={sf.pct} onChange={(pct) => setSf({ ...sf, pct })} />
-          <p className="text-xs text-stone-400">Sua vila produz <b className="text-stone-200">{perDay(si).toFixed(1)}</b> de {name(si)} por dia, então <b className="text-orange-300">{((perDay(si) * sf.pct) / 100).toFixed(1)} por dia</b> vão para o mercado{sf.price > 0 ? <> (até {fmt((perDay(si) * sf.pct * sf.price) / 100)} ryō)</> : null}. O resto fica no estoque.</p>
+          <p data-previa="venda" className="text-xs text-stone-400">Você tem <b className="text-stone-200">{fmt(total(si))}</b> de {name(si)}: às {hora}, <b className="text-orange-300">{fmt(lote(total(si), sf.pct, sf.keep))}</b> ficam à venda{sf.price > 0 ? <> (até {fmt(lote(total(si), sf.pct, sf.keep) * sf.price)} ryō)</> : null}. O que não vender continua na vitrine e entra na conta da hora seguinte. Se tudo vender, em 24 h sobram cerca de <b className="text-stone-200">{fmt(sobra(si, sf.pct, sf.keep))}</b>, já com a produção.</p>
           <div className="grid grid-cols-2 gap-2">
             <Num label="Preço de cada um" step={0.5} value={sf.price} onChange={(price) => setSf({ ...sf, price })} hint={`tabela ${s.defs.items[si]?.price}${t.market?.[si]?.npc_limit ? ` · NPC paga até ${preco(t.market[si].npc_limit!)}` : ""}${t.market?.[si]?.bid ? ` · jogador até ${preco(t.market[si].bid!)}` : ""}`} />
             <Num label="Nunca deixar o estoque abaixo de" value={sf.keep} onChange={(keep) => setSf({ ...sf, keep })} hint={`você tem ${fmt(stock(s.village, si))}`} />
           </div>
-          <Check on={sf.npc} set={(npc) => setSf({ ...sf, npc })}>O que passar de 1 dia sem comprador vai para vilas NPC (elas pagam pouco{cur?.npc_price ? `, ${cur.npc_price} cada` : ""})</Check>
+          <Check on={sf.npc} set={(npc) => setSf({ ...sf, npc })}>Se passar 24 horas sem esgotar a vitrine, o que estiver nela vai para vilas NPC (elas pagam pouco{cur?.npc_price ? `, ${cur.npc_price} cada` : ""})</Check>
           <button className="btn w-full" disabled={locked || !(sf.price > 0)} onClick={saveSell}>{cur ? "Salvar venda" : "Ligar venda"} de {name(si)}</button>
         </section>
 
         <section className="panel space-y-3">
-          <h2 className="flex items-center gap-2 font-bold"><Icon name="bag" />Comprar com parte da renda</h2>
+          <h2 className="flex items-center gap-2 font-bold"><Icon name="bag" />Comprar com parte do ryō</h2>
           {t.buys.map((x) => {
             const w = compraParada(x, t.market?.[x.item], s.village.ryo);
             return (
               <div key={x.item} data-compra={x.item} className={`rounded-lg border px-2.5 py-2 text-xs ${w ? "border-amber-800 bg-amber-950/20" : "border-sky-900 bg-sky-950/20"}`}>
                 <div className="flex items-center gap-2">
-                  <button className="min-w-0 flex-1 text-left" onClick={() => pickBuy(x.item)}><b className="text-sm">{name(x.item)}</b> <span className="text-orange-300">{x.pct}% da renda</span><br />
-                    <span className="text-stone-400">até {preco(x.max_price)} cada · verba guardada {fmt(x.budget)} ryō{x.prio.length ? ` · ${x.prio.map(prioName).join(", ").toLowerCase()}` : ""}</span></button>
+                  <button className="min-w-0 flex-1 text-left" onClick={() => pickBuy(x.item)}><b className="text-sm">{name(x.item)}</b> <span className="text-orange-300">{x.pct}% do ryō por hora</span><br />
+                    <span className="text-stone-400">até {preco(x.max_price)} cada · verba desta hora {fmt(x.budget)} ryō{x.prio.length ? ` · ${x.prio.map(prioName).join(", ").toLowerCase()}` : ""}</span></button>
                   <button className="btn-ghost btn-sm" onClick={() => stopBuy(x.item)}>Desligar</button>
                 </div>
                 {x.bought !== undefined && <div className="mt-1 text-stone-300">Em 24 h: <b className="text-sky-300">comprou {fmt(x.bought)}</b></div>}
                 {w && <div className="mt-1.5 flex flex-wrap items-center gap-2 text-amber-200"><span className="min-w-0 flex-1">{w.txt}</span>{w.price && <button className="btn btn-sm" onClick={() => fixBuy(x, w.price!, w.npc ?? x.npc)}>{w.npc && !x.npc && w.price === x.max_price ? "Comprar de NPC" : `Pagar até ${preco(w.price)}`}</button>}</div>}
               </div>); })}
           <div className="flex flex-wrap gap-1.5">{["basico", "regional", "produzido", "raro"].flatMap((g) => Object.keys(s.defs.items).filter((k) => s.defs.items[k].kind === g)).map((k) => <button key={k} onClick={() => pickBuy(k)} className={`chip ${bi === k ? "chip-on" : ""}`}><Item k={k} s={s} bare /></button>)}</div>
-          {room < 1 ? <p className="text-sm text-amber-300">As outras compras já usam 100% da renda. Diminua uma delas.</p> : <Pct value={Math.min(bf.pct, room)} max={room} onChange={(pct) => setBf({ ...bf, pct })} />}
-          <p className="text-xs text-stone-400">A vila ganha cerca de <b className="text-stone-200">{fmt(income)} ryō por dia</b> em impostos; {Math.min(bf.pct, Math.max(0, room))}% dão <b className="text-orange-300">{fmt((income * Math.min(bf.pct, Math.max(0, room))) / 100)} por dia</b>. Recompensas de missões também contam. O que não for gasto fica na verba.</p>
+          {room < 1 ? <p className="text-sm text-amber-300">As outras compras já usam 100% do ryō. Diminua uma delas.</p> : <Pct value={Math.min(bf.pct, room)} max={room} onChange={(pct) => setBf({ ...bf, pct })} />}
+          <p className="text-xs text-stone-400">Você tem <b className="text-stone-200">{fmt(s.village.ryo)} ryō</b>: às {hora}, a verba passa a ser de <b className="text-orange-300">{fmt(Math.floor((s.village.ryo * Math.min(bf.pct, Math.max(0, room))) / 100))} ryō</b> para {name(bi)}. O que não for gasto continua no cofre, e a verba é refeita a cada hora. A compra para sozinha no limite de estoque abaixo.</p>
           <div className="grid grid-cols-2 gap-2">
             <Num label="Pagar no máximo, cada" step={0.5} value={bf.max} onChange={(max) => setBf({ ...bf, max })} hint={`tabela ${s.defs.items[bi]?.price}${t.market?.[bi]?.npc ? ` · NPC vende a ${preco(t.market[bi].npc!)}` : ""}${t.market?.[bi]?.ask ? ` · jogador a ${preco(t.market[bi].ask!)}` : ""}`} />
             <Num label="Parar quando tiver" value={bf.stock} onChange={(x) => setBf({ ...bf, stock: x })} hint={`você tem ${fmt(stock(s.village, bi))}`} />
