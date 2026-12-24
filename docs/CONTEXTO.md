@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0101** e a **0102** pronta no branch, esperando o OK para publicar. Feito lendo o repositório inteiro (105 migrações, 38 telas, 677 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0102**. Feito lendo o repositório inteiro (105 migrações, 38 telas, 677 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -466,7 +466,7 @@ Código publicado em 24/12/2026. O endereço só passa a valer depois dos passos
 - **0101:** os avisos do celular guardam de qual endereço vieram; quem liga no novo deixa de receber pelo antigo. O link do aviso é relativo.
 
 ## 36. Selo Byakugou (migração 0102)
-Pronto no branch, aguardando o OK para publicar.
+Publicado em 24/12/2026.
 - **Coluna `selo`** em `kv_residents`: `c` carga de 0 a 100, `n` quantas vezes encheu, `at` quando encheu pela última vez.
 - **Quem pode:** ninja médico de plantão, sem ferimento, com controle de chakra de 105 ou mais. Controle é a média de inteligência e chakra. Não depende de clã.
 - **Tempo:** 10 dias para um genin; cada patente acelera 15% e o controle até 50%. Depois de formado, enche de novo no dobro do ritmo, em qualquer lugar.
@@ -474,7 +474,7 @@ Pronto no branch, aguardando o OK para publicar.
 - **Salva da morte** (`kv_selo_save`) em missão, expedição, emboscada, ataque, defesa, exame chunin e ataque de besta: a carga zera e a pessoa fica 24 h ferida. Não salva da velhice nem do 8º portão.
 
 ## 37. Oito Portões (migração 0102)
-Pronto no branch, aguardando o OK para publicar.
+Publicado em 24/12/2026.
 - **Coluna `portao`** em `kv_residents`: `g` portões abertos, `x` progresso do próximo, `on` treinando, `at` último portão, `m` hora da morte (só com o 8º aberto).
 - **Quem pode:** ninja formado, 12 anos ou mais, com força física para o portão seguinte: 100, 104, 109, 115, 122, 130 e 140. Força física = (2 × ataque + defesa + velocidade) ÷ 4. O clã Might pede 8 a menos e treina 25% mais rápido.
 - **Tempo:** 15 dias para um genin chegar ao 7º. O Campo de Treino dá 2 vagas por nível; quem entra no plantão do hospital libera a vaga.
