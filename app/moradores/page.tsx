@@ -95,7 +95,7 @@ export default function Moradores() {
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className={todos.length > vagas ? "text-red-300" : ""}>{todos.length}</b> de {vagas} vagas</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1">felicidade média <b style={{ color: happyColor(media) }}>{media}%</b></span>
-        <button className="btn btn-sm ml-auto" onClick={() => setAuto(true)}>{parado ? `Dar trabalho a todos (${parado} parado${parado > 1 ? "s" : ""})` : "Organizar trabalhos"}</button>
+        <button className="btn btn-sm ml-auto" onClick={() => setAuto(true)}>{parado ? `Dar trabalho (${parado} parado${parado > 1 ? "s" : ""})` : "Organizar trabalhos"}</button>
       </div>
       <div className="mb-3 grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-9" data-grupos>{GRUPOS.map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
         <button key={g.k} aria-pressed={on} onClick={() => { setGrupo(g.k); if (!["todos", "ninjas", "estudantes", "anime"].includes(g.k)) setPat(""); setSel(new Set()); }} className={`rounded-xl border px-1.5 py-2 text-center leading-tight ${on ? "border-red-500 bg-red-950/50" : g.aviso && n ? "border-amber-900 bg-amber-950/20 hover:border-amber-700" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"}`}>

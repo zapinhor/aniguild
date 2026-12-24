@@ -13,23 +13,27 @@ import { JOB_LABEL, age, facultyIds, rankName, type Resident } from "@/lib/kv";
 export function AutoJobs({ onClose }: { onClose: () => void }) {
   const { state, act } = useGame(), s = state!, [busy, setBusy] = useState(false);
   const mods = useGame().state?.mods ?? null;
-  const plan = useMemo(() => (mods ? planJobs(s, mods, Date.now()) : null), [s, mods]);
+  const planos = useMemo(() => (mods ? { parados: planJobs(s, mods, Date.now(), true), todos: planJobs(s, mods, Date.now()) } : null), [s, mods]);
+  const [escolha, setEscolha] = useState<"parados" | "todos" | null>(null), modo = escolha ?? (planos && planos.parados.total === 0 ? "todos" : "parados"), plan = planos?.[modo] ?? null;
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null;
   const fm = useSearch(plan?.moves ?? [], s.clans, (m) => m.r);
   const before = (j: string) => s.residents.filter((r) => r.status === "morador" && r.role === "civil" && r.job === j && age(r) >= 16).length;
   return (
-    <Modal open wide onClose={onClose} title="Atribuir funções automáticas">
+    <Modal open wide onClose={onClose} title="Dar trabalho">
+      {planos && planos.todos.total > 0 && <div role="radiogroup" aria-label="Quem recebe função" className="mb-3 grid gap-2 sm:grid-cols-2">{([["parados", "Só quem está sem trabalho", planos.parados.total ? `${planos.parados.total} ${planos.parados.total === 1 ? "pessoa parada recebe" : "pessoas paradas recebem"} função. Quem já trabalha não muda.` : "Ninguém está parado agora."], ["todos", "Todos os civis", `Reorganiza os ${planos.todos.total} civis, inclusive quem já tem função.`]] as const).map(([k, l, d]) => (
+        <button key={k} role="radio" aria-checked={modo === k} data-modo={k} disabled={k === "parados" && !planos.parados.total} onClick={() => setEscolha(k)} className={`flex items-start gap-2.5 rounded-xl border p-3 text-left disabled:opacity-40 ${modo === k ? "border-red-500 bg-red-950/40" : "border-stone-700 bg-stone-900 hover:border-stone-500"}`}>
+          <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 ${modo === k ? "border-red-400" : "border-stone-600"}`}>{modo === k && <span className="h-2 w-2 rounded-full bg-red-400" />}</span><span><b className="block text-sm">{l}</b><span className="text-xs text-stone-400">{d}</span></span></button>))}</div>}
       {!plan ? <p className="text-sm text-stone-500">Calculando…</p> : plan.total === 0 ? <p className="text-sm text-stone-400">Nenhum civil adulto livre na vila agora. Ninjas não entram aqui: para usar um ninja em outra tarefa, tire a função dele na aba Ninjas.</p> : <>
-        <p className="mb-3 text-sm text-stone-400">Cada civil vai para a função em que rende mais. Antes disso, a vila garante comida para todos e pelo menos uma pessoa em cada serviço com prédio pronto. Ninjas, Kage e professores da academia não mudam.</p>
+        <p className="mb-3 text-sm text-stone-400">{modo === "parados" ? "Cada pessoa parada" : "Cada civil"} vai para a função em que rende mais. Antes disso, a vila garante comida para todos e pelo menos uma pessoa em cada serviço com prédio pronto. Ninjas, Kage e professores da academia não mudam.</p>
         <div className="mb-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">{FN_LIST.filter((j) => s.defs.jobs[j] && (before(j) || plan.count[j])).map((j) => { const a = before(j), b = plan.count[j] ?? 0; return (
           <div key={j} className="flex items-center justify-between rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs"><span className="text-stone-400">{FN_LABEL[j]}</span><b className="tabular-nums">{a === b ? b : <>{a} → <span className={b > a ? "text-emerald-300" : "text-orange-300"}>{b}</span></>}</b></div>); })}</div>
         {plan.food.made < plan.food.eat && <p className="mb-3 rounded-lg border border-orange-900 bg-orange-950/30 p-2 text-xs text-orange-200">Mesmo com essa divisão, a vila come mais do que produz. Faltam civis: aceite mais moradores ou tire alguns ninjas da função.</p>}
         {plan.moves.length === 0 ? <p className="text-sm text-emerald-300">Todo mundo já está no melhor lugar. Nada para mudar.</p> : <>
-          <div className="mb-1.5 text-sm font-bold">{plan.moves.length} {plan.moves.length === 1 ? "pessoa muda" : "pessoas mudam"} de função{plan.kept > 0 && <span className="font-normal text-stone-500"> · {plan.kept} {plan.kept === 1 ? "continua" : "continuam"} onde {plan.kept === 1 ? "está" : "estão"}</span>}</div>
+          <div className="mb-1.5 text-sm font-bold">{plan.moves.length} {modo === "parados" ? (plan.moves.length === 1 ? "pessoa começa a trabalhar" : "pessoas começam a trabalhar") : <>{plan.moves.length === 1 ? "pessoa muda" : "pessoas mudam"} de função</>}{plan.kept > 0 && <span className="font-normal text-stone-500"> · {plan.kept} {plan.kept === 1 ? "continua" : "continuam"} onde {plan.kept === 1 ? "está" : "estão"}</span>}</div>
           {fm.box}<div className="grid max-h-[38vh] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">{fm.shown.map(({ r, from, to }) => (
             <div key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 p-1.5 text-xs"><Avatar r={r} clan={clan(r.clan_id)} size={30} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.name}</b><span className="text-stone-500">{from ? JOB_LABEL[from] : "Desocupado"} → <b className="text-emerald-300">{JOB_LABEL[to]}</b></span></span></div>))}</div>
-          <p className="mt-2 text-[11px] text-stone-500">A experiência na função antiga fica guardada.</p>
-          <button className="btn mt-3 w-full" disabled={busy} onClick={async () => { setBusy(true); const n = plan.moves.length; const x = await act<number>("kv_jobs_set", { p: plan.moves.map((q) => ({ id: q.r.id, job: q.to })) }, `Funções atribuídas: ${n} ${n === 1 ? "mudança" : "mudanças"}.`); setBusy(false); if (x !== null) onClose(); }}>Aplicar as mudanças</button></>}
+          {modo === "todos" && <p className="mt-2 text-[11px] text-stone-500">A experiência na função antiga fica guardada.</p>}
+          <button className="btn mt-3 w-full" disabled={busy} onClick={async () => { setBusy(true); const n = plan.moves.length; const x = await act<number>("kv_jobs_set", { p: plan.moves.map((q) => ({ id: q.r.id, job: q.to })) }, `Funções atribuídas: ${n} ${n === 1 ? "mudança" : "mudanças"}.`); setBusy(false); if (x !== null) onClose(); }}>{modo === "parados" ? `Dar trabalho a ${plan.moves.length === 1 ? "1 pessoa" : `${plan.moves.length} pessoas`}` : "Aplicar as mudanças"}</button></>}
       </>}
     </Modal>
   );

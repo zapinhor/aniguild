@@ -8,11 +8,12 @@ const free = (r: Resident, now: number) => !r.busy_until || new Date(r.busy_unti
 
 // Cada civil vai para a função em que rende mais, com três limites da vila: primeiro a comida não pode faltar, depois cada
 // serviço com prédio pronto recebe ao menos uma pessoa, e ninguém entra em serviço que já tem gente suficiente.
-export function planJobs(s: GameState, m: Mods, now: number) {
+// soParados = só quem está sem trabalho recebe função; quem já trabalha fica onde está e conta como lugar ocupado.
+export function planJobs(s: GameState, m: Mods, now: number, soParados = false) {
   const living = s.residents.filter((r) => r.status === "morador"), staff = new Set(facultyIds(s.village));
-  const pool = living.filter((r) => r.role === "civil" && !r.is_kage && age(r) >= 16 && free(r, now) && !staff.has(r.id) && r.job !== "escolta"), fixed = living.filter((r) => r.role === "civil" && r.job && age(r) >= 16 && !pool.includes(r));
+  const livres = living.filter((r) => r.role === "civil" && !r.is_kage && age(r) >= 16 && free(r, now) && !staff.has(r.id) && r.job !== "escolta"), pool = soParados ? livres.filter((r) => !r.job) : livres, fixed = living.filter((r) => r.role === "civil" && r.job && age(r) >= 16 && !pool.includes(r));
   const jobs = (Object.keys(s.defs.jobs) as Fn[]).filter((j) => { if (j === "escolta") return false; const n = s.defs.jobs[j].need; return !n || (s.buildings[n]?.level ?? 0) > 0; });
-  const n = pool.length, guards = Math.ceil(living.length / 50);
+  const n = livres.length, guards = Math.ceil(living.length / 50);
   const cap: Partial<Record<Fn, number>> = { comerciante: 1, medico: 4, professor: 3, construtor: 1 + Math.floor(n / 8), ferreiro: 1 + Math.floor(n / 12), policial: guards + Math.floor(n / 12) };
   const min: [Fn, number][] = [["construtor", 1], ["policial", living.length < 15 ? 0 : guards], ["medico", 1], ["comerciante", 1], ["ferreiro", 1], ["professor", 1]];
   const count: Partial<Record<Fn, number>> = {}, to = new Map<number, Fn>(), left = new Map(pool.map((r) => [r.id, r]));
@@ -41,7 +42,7 @@ export function planJobs(s: GameState, m: Mods, now: number) {
     put(r, open.filter((j) => sc[j] >= top - 1).sort((a, b) => size(a) - size(b) || sc[b] - sc[a])[0]);
   }
   const moves: JobMove[] = pool.filter((r) => to.get(r.id) !== r.job).map((r) => ({ r, from: r.job, to: to.get(r.id)! }));
-  return { moves, count, kept: n - moves.length, total: n, food: { made, eat: eat / 1.1 } };
+  return { moves, count, kept: pool.length - moves.length, total: pool.length, food: { made, eat: eat / 1.1 } };
 }
 
 export type Crit = "power" | "mentor_q" | Attr;
