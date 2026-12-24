@@ -32,7 +32,7 @@ function preview(a: Resident, b: Resident, clans: Clan[], kin: Record<string, nu
   const ka = kin[a.id], kb = kin[b.id], related = !!ka && !!kb && ka.some((x) => kb.includes(x)), inb = related ? Math.max(a.inbreeding, b.inbreeding) + 1 : Math.max(0, Math.max(a.inbreeding, b.inbreeding) - 1);
   const same = !!ca && ca.id === cb?.id, pure = same ? childPurity(a, b, ca!.id) : 0, cross = !!ca && !!cb && !same;
   const score = ATTRS.reduce((s, k) => s + child[k], 0) + tone * 15 + (kk ? 20 : 0) - (inb >= 2 ? inb * 10 : 0) + (pure >= 60 ? pure / 2 : 0);
-  return { effect, tone, kk, child, inb, score, same, pure, cross, related, genes: genesFilhos(a, b, pure, inb)?.pct ?? 0 };
+  return { effect, tone, kk, child, inb, score, same, pure, cross, related, genes: genesFilhos(a, b, clans, inb)?.pct ?? 0 };
 }
 
 export default function Casamentos() {
@@ -57,7 +57,7 @@ export default function Casamentos() {
   return (
     <div>
       <h1 className="h1">Casamentos</h1>
-      <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%, e os genes puxam os pontos fortes de cada um: 3 dos 7 genes vêm sempre do melhor dos pais, e até 6 nas linhagens puras. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si. Para desfazer um casamento, use Separar em “Casais da vila”.</p>
+      <p className="sub">Filhos herdam a média dos pais com variação de −10% a +15%, e os genes puxam os pontos fortes de cada um: 3 dos 7 genes vêm sempre do melhor dos pais, e até 6 nas linhagens puras. O clã e a pureza do filho somam por cima. Casar no mesmo clã deixa a linhagem mais pura e mais forte; casar clãs diferentes pode criar uma kekkei genkai nova. Só evite casar parentes entre si. Para desfazer um casamento, use Separar em “Casais da vila”.</p>
 
       <div className="mb-2 flex flex-wrap gap-1.5">{([["todos", "Todos os pares"], ["genes", "Melhores genes"], ["puro", "Linhagem pura"], ["mut", "Buscar mutação"]] as const).map(([k, l]) => <button key={k} className={`chip ${mode === k ? "chip-on" : ""}`} onClick={() => setMode(k)}>{l}</button>)}</div>
       {ss.box}
@@ -76,7 +76,7 @@ export default function Casamentos() {
             <div className="text-xs sm:w-64">
               <div className={p.tone > 0 ? "text-emerald-300" : p.tone < -1 ? "text-red-400" : p.tone < 0 ? "text-amber-300" : "text-stone-300"}>{p.effect}</div>
               {p.kk && <div className="text-amber-200/80">✦ {p.kk}</div>}
-              <GenesFilhos a={a} b={b} pureza={p.pure} consang={p.inb} />
+              <GenesFilhos a={a} b={b} consang={p.inb} />
               {p.same && <div style={{ color: STAGES[stageOf(p.pure)].color }}>Filhos com {p.pure}% de pureza ({STAGES[stageOf(p.pure)].label.toLowerCase()}), atributos até {STAGES[stageOf(p.pure)].cap}</div>}
               {p.cross && <div className="text-fuchsia-300">{MUTATION * 100}% de chance de mutação por filho (clã novo)</div>}
               {p.related && p.inb < 2 && <div className="text-orange-300">São parentes distantes</div>}

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { rpc } from "@/lib/supabase";
-import { STAGES, stageOf, type Codex, type Gene } from "@/lib/clans";
-import { ATTR_LABEL, age, rankName, type Clan, type Crest as C, type Flag, type Resident } from "@/lib/kv";
+import { FAIXAS, STAGES, faixa, stageOf, type Codex, type Gene } from "@/lib/clans";
+import { GENE_PURO } from "@/lib/genes";
+import { ATTR_LABEL, EV_PURO, age, evMult, rankName, type Clan, type Crest as C, type Flag, type Resident } from "@/lib/kv";
 import { Built, Crest, FRAMES, SYMBOLS, shrink } from "./Crest";
 import { FamilyTree } from "./FamilyTree";
 import { useSearch } from "./Finder";
 import { useGame, useNow } from "./Game";
+import { doCla } from "./Genes";
 import { useRpc } from "./useRpc";
 import { Avatar, Modal } from "./ui";
 import { VillageCrest } from "./VillageCrest";
@@ -25,6 +27,17 @@ export function useCodex() {
 export function PurityTag({ r, long }: { r: Pick<Resident, "purity" | "clan_id">; long?: boolean }) {
   if (!r.clan_id) return null; const s = STAGES[stageOf(r.purity)];
   return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: s.color + "22", color: s.color }}>{long ? `Linhagem ${s.label.toLowerCase()} · ` : `${s.label} `}{r.purity ?? 0}%</span>;
+}
+
+export function FaixaTag({ c }: { c: Clan }) { const f = faixa(c); return <span title="Raridade do clã" className="rounded border px-1.5 text-[10px] font-bold uppercase" style={{ borderColor: `${f.c}88`, color: f.c }}>{f.l}</span>; }
+
+// raridade dos clãs do país: chance da faixa, dividida por igual entre os clãs dela
+export function RaridadeClas({ odds, open }: { odds: number[]; open?: (id: number) => void }) {
+  const s = useGame().state!, pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: n < 1 ? 2 : 1 })}%`;
+  const list = s.clans.filter((c) => !c.custom && (c.rarity ?? 0) > 0 && (!c.country || c.country === s.village.country));
+  return <div data-raridade className="space-y-2.5">{[4, 3, 2, 1].map((g) => { const f = FAIXAS[g - 1], l = list.filter((c) => c.grade === g); if (!l.length) return null; return <div key={g}>
+    <div className="mb-1 flex items-baseline justify-between text-sm"><b style={{ color: f.c }}>{f.l}</b><span className="tabular-nums"><b>{pct(odds[g - 1])}</b>{l.length > 1 && <span className="ml-1 text-[11px] text-stone-500">{pct(odds[g - 1] / l.length)} cada</span>}</span></div>
+    <div className="flex flex-wrap gap-1.5">{l.map((c) => { const in_ = <><Crest clan={c} size={18} />{c.name}</>, cl = "inline-flex items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1 text-xs"; return open ? <button key={c.id} onClick={() => open(c.id)} className={`${cl} hover:border-stone-600`} style={{ color: c.color }}>{in_}</button> : <span key={c.id} className={cl} style={{ color: c.color }}>{in_}</span>; })}</div></div>; })}</div>;
 }
 
 type Group = { clan: Clan; who: Resident[]; best: number };
@@ -103,9 +116,10 @@ export function ClanPanel({ id, onClose, mundo }: { id: number; onClose: () => v
     <Modal open wide onClose={onClose} title={c.custom && !c.named ? `Clã ${c.name} (sem nome oficial)` : `Clã ${c.name}`}>
       <div className="relative mb-3 overflow-hidden rounded-xl border p-3" style={{ borderColor: c.color + "66", background: `radial-gradient(circle at 12% 30%, ${c.color}33, #0c0a09 70%)` }}>
         {page?.image && <img src={page.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />}
-        <div className="relative flex items-center gap-3"><Crest clan={c} size={76} /><div className="min-w-0"><div className="font-bold" style={{ color: c.color }}>{c.kekkei ?? gene?.gift ?? "Herança do clã"}{!c.kekkei && <span className="ml-1 text-xs font-normal text-stone-400">desperta com 60% de pureza</span>}</div>
+        <div className="relative flex items-center gap-3"><Crest clan={c} size={76} /><div className="min-w-0"><div className="font-bold" style={{ color: c.color }}>{c.kekkei ?? gene?.gift ?? "Herança do clã"} <FaixaTag c={c} />{!c.kekkei && <span className="ml-1 text-xs font-normal text-stone-400">desperta com 60% de pureza</span>}</div>
           {c.kekkei_desc && <p className="text-xs text-stone-300">{c.kekkei_desc}</p>}
           <p className="mt-1 text-xs text-stone-400">Aqui: {members.length} · No mundo: {page?.world ?? "…"} · Forte em {ATTR_LABEL[c.specialty]}{c.kekkei_attr && c.kekkei_attr !== c.specialty ? ` e ${ATTR_LABEL[c.kekkei_attr]}` : ""}</p>
+          {c.genes && <p className="text-xs text-stone-400">Genes de quem é do clã: <span className="text-stone-200">{doCla(c)}</span>{evMult(c) > 1 && <> · treino <span className="text-stone-200">+{Math.round((evMult(c) - 1) * 100)}%</span></>}{!c.custom && !c.rarity && " · só chega com um personagem do anime"}</p>}
           {c.custom && gene && <p className="text-xs text-fuchsia-200">Mutação de {clan(c.parent_a ?? null)?.name} e {clan(c.parent_b ?? null)?.name}. Primeira pessoa: {gene.founder}, em {gene.village}.</p>}</div></div>
       </div>
       {sel ? <><div className="mb-2 flex items-center gap-2"><button className="btn-ghost btn-sm" onClick={() => setWho(null)}>← Voltar ao clã</button><b className="truncate">{sel.name}</b><PurityTag r={sel} /></div><FamilyTree id={sel.id} clan={clan} onOpen={(x) => { if (by.has(x)) setWho(x); }} /></>
@@ -121,7 +135,7 @@ export function ClanPanel({ id, onClose, mundo }: { id: number; onClose: () => v
 function Blood({ c, gene, top }: { c: Clan; gene?: Gene; top: { village: string; n: number; purity: number }[] }) {
   const power = c.kekkei ?? gene?.gift ?? "herança do clã";
   return <div className="space-y-2">
-    {STAGES.map((st, i) => <div key={st.label} className="rounded-xl border border-stone-800 bg-stone-900/60 p-2.5 text-sm"><div className="flex flex-wrap items-center gap-2"><b style={{ color: st.color }}>{st.label}</b><span className="text-xs text-stone-500">{i === 0 ? "menos de 60%" : `${st.min}% ou mais`}</span><span className="ml-auto text-xs text-stone-300">+{st.power + 3 * Math.min(c.depth ?? 0, 5)}% de poder · atributos até {st.cap}</span></div>
+    {STAGES.map((st, i) => <div key={st.label} className="rounded-xl border border-stone-800 bg-stone-900/60 p-2.5 text-sm"><div className="flex flex-wrap items-center gap-2"><b style={{ color: st.color }}>{st.label}</b><span className="text-xs text-stone-500">{i === 0 ? "menos de 60%" : `${st.min}% ou mais`}</span><span className="ml-auto text-xs text-stone-300">+{st.power + 3 * Math.min(c.depth ?? 0, 5)}% de poder · atributos até {st.cap}{i > 0 && ` · genes +${GENE_PURO[i]} em todos · treino +${Math.round(EV_PURO[i] * 100)}%`}</span></div>
       <p className="mt-0.5 text-xs text-stone-400">{i === 0 ? (c.kekkei ? `${power} na forma básica.` : "A herança do clã ainda dorme.") : <>{gene?.awakens?.[i - 1] ?? `${power} ${["", "nobre", "em forma pura", "em forma primordial"][i]}`}. Golpe novo: <b className="text-stone-200">{gene?.moves?.[i - 1]?.replace(/: ?(genjutsu|insetos|madeira|sombra|osso|fogo|água|vento|raio|terra|gelo|espada|mente|chakra|areia|vapor|lava|chama negra de fogo)$/, "") ?? "…"}</b></>}</p></div>)}
     <p className="text-xs text-stone-500">Casar duas pessoas do clã dá ao filho a média da pureza dos pais mais 20. Casar fora divide a pureza por dois e soma 10. O aumento de poder vale para quem herda a kekkei genkai.</p>
     {top.length > 0 && <div className="text-xs text-stone-400"><b className="text-stone-300">Vilas com o sangue mais puro:</b> {top.map((t) => `${t.village} (${t.purity}%, ${t.n})`).join(" · ")}</div>}

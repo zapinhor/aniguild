@@ -12,6 +12,12 @@ export const STAGES = [
 ] as const;
 export const stageOf = (p: number | null | undefined) => ((p ?? 0) >= 95 ? 3 : (p ?? 0) >= 80 ? 2 : (p ?? 0) >= 60 ? 1 : 0);
 
+// raridade dos clãs: 1 comum a 5 divino; os clãs criados por mutação têm nome próprio e valem como raros
+export const FAIXAS = [{ l: "Comum", c: "#a8a29e" }, { l: "Incomum", c: "#4ade80" }, { l: "Raro", c: "#38bdf8" }, { l: "Lendário", c: "#fbbf24" }, { l: "Divino", c: "#f472b6" }] as const;
+export const faixa = (c: Pick<Clan, "grade" | "custom">) => (c.custom ? { l: "Mutação", c: "#e879f9" } : FAIXAS[(c.grade ?? 1) - 1]);
+// chance de cada faixa quando chega alguém de clã no portão (kv_clan_odds); a da convocação vem do banco em kv_summon_odds
+export const PORTAO = [55, 33, 10, 2];
+
 type P = Pick<Resident, "clan_id" | "purity">;
 export function childPurity(a: P, b: P, clan: number | null) {
   if (!clan) return 0;

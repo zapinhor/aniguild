@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { FaixaTag, RaridadeClas } from "@/components/Clans";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
 import { Avatar, Modal, SpecTag, Traits } from "@/components/ui";
@@ -70,7 +71,7 @@ export default function Convocar() {
                   <b className="w-full truncate text-sm">{g.name}</b><span className="text-[10px] font-bold uppercase" style={{ color: c }}>{TIERS[g.level]?.label ?? (g.tier === "comum" ? "Habilidoso" : g.tier === "raro" ? "Prodígio" : "Do anime")}</span><span className="text-[11px] text-stone-400">{g.clan ?? "sem clã"} · poder {g.power}</span></button>); })}</div>
               <p className="mt-2 text-xs text-stone-500">Toque em um ninja para ver os atributos.</p>
               <div className="mt-3 flex flex-wrap justify-center gap-2"><Link href="/moradores/" className="btn-ghost">Ver moradores</Link><button className="btn" onClick={() => { setMuitos([]); setPhase("idle"); }}>Continuar</button></div></div></>}
-          {phase === "reveal" && got && muitos.length > 0 && <Modal open onClose={() => setGot(null)} title={got.name}><div className="flex flex-col items-center gap-3 text-center"><Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={96} country={s.village.country} /><div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
+          {phase === "reveal" && got && muitos.length > 0 && <Modal open onClose={() => setGot(null)} title={got.name}><div className="flex flex-col items-center gap-3 text-center"><Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={96} country={s.village.country} /><div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{clan && <> <FaixaTag c={clan} /></>}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
             <div className="grid w-full grid-cols-6 gap-1">{ATTRS.map((a) => <div key={a} className="rounded-lg bg-stone-900 py-1 text-center"><div className="text-[9px] text-stone-500">{ATTR_SHORT[a]}</div><div className="font-bold tabular-nums" style={{ color: ATTR_COLOR[a] }}>{got.attrs[a]}</div></div>)}</div>
             <div className="flex flex-wrap justify-center gap-1"><SpecTag r={got} /><Traits traits={got.traits} /></div><p className="text-xs text-stone-400">{got.role === "civil" ? "Não é ninja: chega pronto para trabalhar." : got.student ? "Entrou como estudante da academia." : "Já chega pronto para missões."}</p></div></Modal>}
           {phase === "reveal" && got && muitos.length === 0 && (
@@ -82,7 +83,7 @@ export default function Convocar() {
                   <Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={120} country={s.village.country} />
                 </div>
                 <div className="text-2xl font-black">{got.name}</div>
-                <div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
+                <div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{clan && <> <FaixaTag c={clan} /></>}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
                 <div className="grid w-full grid-cols-6 gap-1">
                   {ATTRS.map((a) => (
                     <div key={a} className="rounded-lg bg-stone-950 py-1 text-center">
@@ -118,7 +119,7 @@ export default function Convocar() {
 }
 
 // chances de cada nível, lidas do banco (as mesmas que o sorteio usa)
-type OddsData = { raro: number; anime: number; elite: number; kage: number; deus: number; free: Record<string, number> };
+type OddsData = { clas?: number[]; raro: number; anime: number; elite: number; kage: number; deus: number; free: Record<string, number> };
 function Odds() {
   const { data: o } = useRpc<OddsData>("kv_summon_odds");
   const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`, one = (n: number) => (n > 0 && n < 5 ? `1 em ${Math.round(100 / n).toLocaleString("pt-BR")}` : "");
@@ -136,6 +137,7 @@ function Odds() {
       {rows.map(([l, c, d, n, k]) => (
         <div key={l} className="flex items-start gap-3"><div className="min-w-0 flex-1"><b style={{ color: c }}>{l}</b><p className="text-xs text-stone-400">{d}{k ? (o!.free[k] ? ` Livres no mundo: ${o!.free[k]}.` : " Nenhum livre no mundo agora: no lugar vem um Prodígio raro.") : ""}</p></div>
           <div className="shrink-0 text-right"><b className="tabular-nums">{pct(n)}</b>{one(n) && <div className="text-[11px] text-stone-500">{one(n)}</div>}</div></div>))}
+      {o?.clas && <div className="border-t border-stone-800 pt-2.5"><h3 className="mb-1.5 font-bold">De qual clã</h3><RaridadeClas odds={o.clas} /></div>}
       <p className="border-t border-stone-800 pt-2 text-[11px] text-stone-500">Só existe um de cada personagem do anime no mundo, e quem tem clã só aparece no país do clã. Quando ele morre ou vai embora, volta a ficar livre.</p>
     </div>
   );

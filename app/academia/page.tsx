@@ -11,7 +11,7 @@ import { Treino } from "@/components/Evolucao";
 import { Ficha } from "@/components/Ficha";
 import { RelatorioEquipe } from "@/components/RelatorioEquipe";
 import { equipesEmRisco, hora } from "@/lib/exame";
-import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, facultyIds, formGain, gradeGain, inDays, quality, rankName, trainOf, type Resident, type Team } from "@/lib/kv";
+import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, evMult, facultyIds, formGain, gradeGain, inDays, quality, rankName, trainOf, type Resident, type Team } from "@/lib/kv";
 
 function Quality({ q, label }: { q: number; label: string }) {
   const x = quality(q);
@@ -51,7 +51,7 @@ export default function Academia() {
   const fs = useSearch(students, s.clans, undefined, { hint: "Pesquisar estudante…" }), tk = useSearch(s.teams, s.clans, (t) => [{ name: t.name }, ...living.filter((r) => r.id === t.leader_id || t.member_ids.includes(r.id))], { min: 5, hint: "Pesquisar equipe ou ninja…" });
   const special = sc.profs.reduce<Record<string, number>>((m, p) => ({ ...m, [p.best]: (m[p.best] ?? 0) + Math.round(p.eff / 10) }), {});
   const spText = Object.entries(special).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${ATTR_SHORT[k as keyof typeof ATTR_SHORT]}`).join(", ");
-  const gain = (prep: number) => gradeGain(prep, sc);
+  const gain = (prep: number, r: Resident) => gradeGain(prep, sc, evMult(s.clans.find((c) => c.id === r.clan_id), r.purity));
   const speed = 1 + 0.25 * lvl + 0.1 * sc.helpers + 0.005 * sc.q;
   const find = (id: number) => living.find((r) => r.id === id);
 
@@ -117,7 +117,7 @@ export default function Academia() {
                     onClick={() => act("kv_graduate", { p_ids: [r.id] })}>Formar genin</button>
                 </div>
                 <div className="mt-2"><Attrs r={r} compact /></div>
-                <div className="mt-2 flex items-center gap-2 text-[11px] text-stone-400"><div className="flex-1"><Bar value={p} color={p >= 100 ? "#34d399" : "#fbbf24"} /></div>{p}% · formando agora: <b className="text-emerald-300">+{gain(p)}{spText ? ` e ${spText}` : ""}</b>{p < 100 && <span className="text-stone-500">em 100%: +{gain(100)}</span>}</div>
+                <div className="mt-2 flex items-center gap-2 text-[11px] text-stone-400"><div className="flex-1"><Bar value={p} color={p >= 100 ? "#34d399" : "#fbbf24"} /></div>{p}% · formando agora: <b className="text-emerald-300">+{gain(p, r)}{spText ? ` e ${spText}` : ""}</b>{p < 100 && <span className="text-stone-500">em 100%: +{gain(100, r)}</span>}</div>
               </div>
             );
           })}</div>

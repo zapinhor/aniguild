@@ -1,15 +1,16 @@
 "use client";
 // Clãs e linhagens: clãs da vila, laboratório de mutações e o livro dos clãs descobertos no mundo.
 import { useMemo, useState } from "react";
-import { ClanForm, ClanPanel, useClanGroups, useCodex } from "@/components/Clans";
+import { ClanForm, ClanPanel, FaixaTag, RaridadeClas, useClanGroups, useCodex } from "@/components/Clans";
 import { Crest } from "@/components/Crest";
 import { useSearch } from "@/components/Finder";
 import { useGame } from "@/components/Game";
 import { Tabs } from "@/components/ui";
-import { STAGES, mixes, stageOf } from "@/lib/clans";
+import { PORTAO, STAGES, mixes, stageOf } from "@/lib/clans";
+import { useRpc } from "@/components/useRpc";
 import type { Clan } from "@/lib/kv";
 
-type T = "vila" | "lab" | "livro";
+type T = "vila" | "raro" | "lab" | "livro";
 export default function Clas() {
   const { state } = useGame(), s = state!, [tab, setTab] = useState<T>("vila"), [open, setOpen] = useState<number | null>(null), fresh = s.clans.filter((c) => c.mine && c.custom && !c.named);
   return (
@@ -17,11 +18,17 @@ export default function Clas() {
       <h1 className="h1">Clãs e linhagens</h1>
       <p className="sub">Case pessoas do mesmo clã para deixar o sangue mais puro e a kekkei genkai mais forte. Case clãs diferentes para tentar uma mutação: ela cria um clã novo, com o nome que você der. Cada país tem os seus próprios clãs: para ter sangue de fora, case com outra vila.</p>
       {fresh.map((c) => <section key={c.id} className="panel kv-pop mb-4 space-y-3 border-fuchsia-700"><h2 className="font-bold text-fuchsia-200">Um clã novo nasceu na sua vila</h2><p className="text-sm text-stone-300">O sangue {s.clans.find((x) => x.id === c.parent_a)?.name} e {s.clans.find((x) => x.id === c.parent_b)?.name} criou algo nunca visto. {c.kekkei_desc} Escolha como o mundo vai conhecer este clã.</p><ClanForm clan={c} /></section>)}
-      <Tabs value={tab} onChange={setTab} items={[["vila", "Clãs da vila"], ["lab", "Combinar clãs"], ["livro", "Clãs descobertos"]]} />
-      {tab === "vila" ? <Mine open={setOpen} /> : tab === "lab" ? <Lab open={setOpen} /> : <Book open={setOpen} />}
+      <Tabs value={tab} onChange={setTab} items={[["vila", "Clãs da vila"], ["raro", "Raridade"], ["lab", "Combinar clãs"], ["livro", "Clãs descobertos"]]} />
+      {tab === "vila" ? <Mine open={setOpen} /> : tab === "raro" ? <Raridade open={setOpen} /> : tab === "lab" ? <Lab open={setOpen} /> : <Book open={setOpen} />}
       {open !== null && <ClanPanel id={open} onClose={() => setOpen(null)} />}
     </div>
   );
+}
+
+function Raridade({ open }: { open: (id: number) => void }) {
+  const { data } = useRpc<{ clas: number[] }>("kv_summon_odds");
+  return <><p className="mb-3 text-sm text-stone-400">Chance de cada clã do seu país quando chega alguém de clã. Clã mais raro soma mais nos genes e faz o treino render mais. Toque em um clã para ver o que ele dá.</p>
+    <div className="grid gap-3 lg:grid-cols-2"><section className="panel"><h2 className="mb-2 font-bold">No portão</h2><RaridadeClas odds={PORTAO} open={open} /></section>{data?.clas && <section className="panel"><h2 className="mb-2 font-bold">Na convocação</h2><RaridadeClas odds={data.clas} open={open} /></section>}</div></>;
 }
 
 function Mine({ open }: { open: (id: number) => void }) {
@@ -29,7 +36,7 @@ function Mine({ open }: { open: (id: number) => void }) {
   const fc = useSearch(groups, [], (g) => ({ name: g.clan.name, kekkei: g.clan.kekkei }), { hint: "Pesquisar clã ou linhagem…" });
   if (!groups.length) return <p className="panel text-sm text-stone-400">Ninguém da sua vila tem clã ainda. Eles chegam com os viajantes e com as convocações, sempre de clãs do seu país.</p>;
   return <>{fc.box}<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{fc.shown.map(({ clan: c, who, best }) => { const st = STAGES[stageOf(best)], n = [0, 1, 2, 3].map((k) => who.filter((r) => stageOf(r.purity) === k).length); return (
-    <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-stone-600"><Crest clan={c} size={48} /><span className="min-w-0 flex-1"><b style={{ color: c.color }}>{c.name}</b> <span className="text-xs text-stone-400">{who.length} {who.length === 1 ? "pessoa" : "pessoas"}</span><span className="block truncate text-xs text-stone-400">{c.kekkei ?? "herança adormecida"}</span>
+    <button key={c.id} onClick={() => open(c.id)} className="panel flex items-center gap-3 p-3 text-left hover:border-stone-600"><Crest clan={c} size={48} /><span className="min-w-0 flex-1"><b style={{ color: c.color }}>{c.name}</b> <span className="text-xs text-stone-400">{who.length} {who.length === 1 ? "pessoa" : "pessoas"}</span> <FaixaTag c={c} /><span className="block truncate text-xs text-stone-400">{c.kekkei ?? "herança adormecida"}</span>
       <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-stone-800">{n.map((x, k) => <span key={k} style={{ width: `${(x / who.length) * 100}%`, background: STAGES[k].color }} />)}</span><span className="mt-1 block text-[11px]" style={{ color: st.color }}>Mais pura: {best}% ({st.label.toLowerCase()})</span></span></button>); })}</div></>;
 }
 

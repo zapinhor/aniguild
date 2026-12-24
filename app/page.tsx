@@ -9,7 +9,8 @@ import { Pedidos } from "@/components/Pedidos";
 import { Metas } from "@/components/Metas";
 import { Protecao } from "@/components/Protecao";
 import { BeastBanner } from "@/components/Beast";
-import { ClanDistricts } from "@/components/Clans";
+import { ClanDistricts, FaixaTag, RaridadeClas } from "@/components/Clans";
+import { PORTAO } from "@/lib/clans";
 import { VillageScene } from "@/components/VillageScene";
 import { MoodFace } from "@/components/Mood";
 import { LEVELS, emotionOf, happinessFactors, levelOf, liveMood, thoughtNow } from "@/lib/mood";
@@ -146,6 +147,7 @@ export default function Vila() {
             {room > 0 ? <>Vagas livres: <b className="text-emerald-300">{room}</b></> : <>A vila está cheia ({living.length}/{living.length + room}). <Link href="/construcoes/" className="font-bold underline">Construa mais casas</Link> para receber moradores.</>}
           </div>
           {travelers.length > 1 && room > 0 && <button className="btn mb-2 w-full" onClick={() => act("kv_traveler_all", {}, `${Math.min(room, travelers.length)} viajantes agora moram na vila!`)}><Icon name="moradores" />{room >= travelers.length ? `Aceitar todos (${travelers.length})` : `Aceitar os ${room} mais fortes`}</button>}
+          <details className="rounded-lg bg-stone-900 px-3 py-2 text-xs text-stone-400"><summary className="cursor-pointer font-semibold text-stone-200">Raridade dos clãs no portão</summary><div className="mt-2.5"><RaridadeClas odds={PORTAO} /></div></details>
           {travelers.map((t) => <Traveler key={t.id} full={room <= 0} r={t} clan={clan(t.clan_id)} onAnswer={(ok) => act("kv_traveler", { p_id: t.id, p_accept: ok }, ok ? `${t.name} agora mora na vila.` : `${t.name} seguiu viagem.`)} />)}
         </div>
       </div>
@@ -194,7 +196,7 @@ function Traveler({ r, clan, full, onAnswer }: { r: Resident; full: boolean; cla
         <Avatar r={r} clan={clan} />
         <div className="min-w-0 flex-1">
           <div className="font-semibold">{r.name} <span className="text-xs font-normal text-stone-500">{Math.floor(r.age)} anos{r.role === "ninja" ? (r.rank < 0 ? " · quer entrar na academia" : ` · ${rankName(r.rank)}`) : ""}</span></div>
-          <div className="flex flex-wrap gap-1"><ClanTag clan={clan} kekkei={r.kekkei} /><Traits traits={r.traits} /></div>
+          <div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} />{clan && <FaixaTag c={clan} />}<Traits traits={r.traits} /></div>
         </div>
       </div>
       <div className="mt-2"><Attrs r={r} compact /></div>

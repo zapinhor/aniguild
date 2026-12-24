@@ -31,7 +31,7 @@ export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vil
 export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; finder?: string; place?: string; at: string };
 export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
-  custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
+  grade?: number; rarity?: number; genes?: number[]; custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string };
 export type Village = {
   patrol?: boolean; auto_def?: boolean; auto_grad?: boolean; shield_off?: boolean;
   spill_mat?: number; crest?: VCrest | null; color?: string | null; art_at?: string | null;
@@ -59,7 +59,10 @@ export type MissionDef = { cool?: number; rank: "D" | "C" | "B" | "A" | "S"; nam
 // como o banco (0011d): preparo + professor na formatura; treino diário e teto pelo líder da equipe
 export type School = { level: number; director: number | null; dq: number; profs: { id: number; q: number; eff: number; best: Attr }[]; q: number; power: number; helpers: number; helpw?: number };
 export const NO_SCHOOL: School = { level: 0, director: null, dq: 0, profs: [], q: 0, power: 1, helpers: 0 };
-export const gradeGain = (prep: number, sc: School) => Math.round((2 + Math.floor(prep * 0.13)) * (1 + sc.q / 100) * sc.power);
+export const gradeGain = (prep: number, sc: School, mult = 1) => Math.round((2 + Math.floor(prep * 0.13)) * (1 + sc.q / 100) * sc.power * mult);
+/** Quanto o sangue aumenta o treino (EV): raridade do clã e pureza da linhagem, igual a kv_ev_mult. */
+export const evMult = (c: Clan | null | undefined, purity?: number | null) => (c ? 1 + [0, 0.05, 0.1, 0.15, 0.2][(c.grade ?? 1) - 1] + EV_PURO[(purity ?? 0) >= 95 ? 3 : (purity ?? 0) >= 80 ? 2 : (purity ?? 0) >= 60 ? 1 : 0] : 1);
+export const EV_PURO = [0, 0.05, 0.1, 0.2];
 // treino de cada patente, de 0 a 100% (mesmas contas de kv_teams_train e kv_form_gain)
 const FORM_DAYS = [1, 2, 3, 12, 16], stage = (rank: number) => Math.max(0, Math.min(4, rank));
 export const COMBAT_ORDER = ["atk", "def", "chakra", "speed", "intel"] as const;
@@ -75,7 +78,7 @@ export function trainOf(s: GameState, r: Resident) {
   if (r.role !== "ninja" || r.rank < 0 || r.is_kage || r.status !== "morador") return null;
   const t = s.teams.find((x) => x.member_ids.includes(r.id)), lead = t && s.residents.find((x) => x.id === t.leader_id && x.status === "morador"), q = lead ? lead.mentor_q : null, form = r.form ?? 0;
   const rate = formRate(r.rank, q, s.teams.some((x) => x.leader_id === r.id));
-  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: formGain(r.rank, q), up: r.base ? r.power - r.base.p : 0 };
+  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round(formGain(r.rank, q) * evMult(s.clans.find((c) => c.id === r.clan_id), r.purity)), up: r.base ? r.power - r.base.p : 0 };
 }
 export const inDays = (d: number) => (d < 1 ? `${Math.max(1, Math.round(d * 24))} h` : `${d.toFixed(1).replace(".", ",").replace(",0", "")} dia${d >= 1.95 ? "s" : ""}`);
 export const facultyIds = (v: Village) => [v.director_id, ...(v.prof_ids ?? [])].filter((x): x is number => !!x);
