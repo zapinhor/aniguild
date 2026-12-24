@@ -26,6 +26,7 @@ const P: Record<string, React.ReactNode> = {
   heart: <><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z" /></>,
   hospital: <><path d="M4 20V7l8-4 8 4v13H4z" /><path d="M12 9v6M9 12h6" /></>,
   sabio: <><circle cx="12" cy="7" r="3" /><path d="M4 19c2-1 4-1.5 5-4l-1-3c2-2 6-2 8 0l-1 3c1 2.5 3 3 5 4M4 19h16" /></>,
+  olho: <><path d="M2 12Q12 3 22 12Q12 21 2 12Z" /><circle cx="12" cy="12" r="4.2" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></>,
   besta: <><path d="M5 4l3 4h8l3-4v9c0 4-3 7-7 7s-7-3-7-7z" /><path d="M9 12.5h.01M15 12.5h.01M10 16.5l2 1 2-1" /></>,
   sword: <><path d="M14.5 3.5H20v5.5L9 20l-5-5z" /><path d="M7 13l4 4" /></>,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></>,

@@ -7,12 +7,12 @@ import { Chave } from "@/components/Chave";
 import { AutoTeams } from "@/components/AutoTeams";
 import { useFinder, useSearch } from "@/components/Finder";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
-import { Treino } from "@/components/Evolucao";
+import { Treino, TreinoSannin } from "@/components/Evolucao";
 import { Ficha } from "@/components/Ficha";
 import { TreinoDosNinjas } from "@/components/Treinos";
 import { RelatorioEquipe } from "@/components/RelatorioEquipe";
 import { equipesEmRisco, hora } from "@/lib/exame";
-import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, evMult, facultyIds, formGain, gradeGain, inDays, quality, rankName, trainOf, type Resident, type Team } from "@/lib/kv";
+import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, evMult, facultyIds, formGain, gradeGain, inDays, quality, rankName, sageOf, trainOf, type Resident, type Team } from "@/lib/kv";
 
 function Quality({ q, label }: { q: number; label: string }) {
   const x = quality(q);
@@ -114,7 +114,7 @@ export default function Academia() {
                   <button data-ficha={r.id} title="Ver a ficha" onClick={() => setVer(r.id)} className="group flex min-w-0 flex-1 items-center gap-3 text-left"><Avatar r={r} clan={clan(r.clan_id)} size={44} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2"><b className="group-hover:text-orange-300">{r.name}</b><TierTag r={r} /><span className="text-xs text-stone-500">{Math.floor(age(r))} anos · poder {r.power}</span></div>
-                    <div className="flex flex-wrap gap-1"><ClanTag clan={clan(r.clan_id)} kekkei={r.kekkei} /><Traits traits={r.traits} /></div>
+                    <div className="flex flex-wrap gap-1"><ClanTag clan={clan(r.clan_id)} kekkei={r.kekkei} olho={r.olho} id={r.id} /><Traits traits={r.traits} /></div>
                   </div></button>
                   <button className={p >= 100 ? "btn btn-sm" : "btn-ghost btn-sm"} disabled={young} title={young ? "Só com 12 anos" : ""}
                     onClick={() => act("kv_graduate", { p_ids: [r.id] })}>Formar genin</button>
@@ -146,7 +146,7 @@ export default function Academia() {
                     <button key={i} disabled={!r} data-ficha={r?.id} title={r ? "Ver a ficha" : undefined} onClick={() => r && setVer(r.id)} className="group flex min-w-0 flex-col items-center gap-1 rounded-lg py-1 enabled:hover:bg-stone-900">
                       {r ? <Avatar r={r} clan={clan(r.clan_id)} size={i ? 38 : 46} /> : <span className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-red-700 text-red-400">?</span>}
                       <span className="w-full truncate font-semibold group-enabled:group-hover:text-orange-300">{r?.name ?? "vaga aberta"}</span>
-                      {r && r.rank >= 0 && !r.is_kage && <span className="w-full px-1"><Treino form={r.form ?? 0} rank={r.rank} small /><span className={`tabular-nums ${(r.form ?? 0) >= 100 ? "text-emerald-300" : "text-amber-200"}`}>{Math.floor(r.form ?? 0)}%</span></span>}
+                      {r && r.rank >= 0 && !r.is_kage && <span className="w-full px-1"><Treino form={r.form ?? 0} rank={r.rank} small /><span className={`tabular-nums ${(r.form ?? 0) >= 100 ? "text-emerald-300" : "text-amber-200"}`}>{Math.floor(r.form ?? 0)}%</span>{sageOf(s, r) && <><TreinoSannin t={sageOf(s, r)!} small /><span className="tabular-nums text-amber-200">sannin {Math.floor(sageOf(s, r)!.form)}%</span></>}</span>}
                       <span className="text-stone-500">{r ? (i ? rankName(r.rank) : `Líder · ${rankName(r.rank)}`) : "saiu da equipe"}</span>
                     </button>
                   ))}

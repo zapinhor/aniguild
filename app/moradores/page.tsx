@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
-import { Treino } from "@/components/Evolucao";
+import { Treino, TreinoSannin } from "@/components/Evolucao";
 import { ClanTag, RetratoGrande, SpecTag, TierTag, Bar } from "@/components/ui";
 import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
@@ -13,13 +13,13 @@ import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs"
 import { FN_LABEL, FN_LIST, FN_WHY, bestFns, canDo, doing, fitColor, fitness, workLevel, worksAs, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood } from "@/lib/mood";
-import { JOB_LABEL, age, daysTo, happyColor, inDays, nextRank, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
+import { JOB_LABEL, age, daysTo, happyColor, inDays, nextRank, roleLabel, sageOf, statusOf, trainOf, until, type Resident } from "@/lib/kv";
 import { Ficha } from "@/components/Ficha";
 import { BotaoFav } from "@/components/Favoritos";
 import { QuemFica } from "@/components/Temporada";
 import { isFav } from "@/lib/fotos";
 
-type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes";
+type Grupo = "todos" | "favoritos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes" | "olho";
 const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: number) => boolean; aviso?: boolean }[] = [
   { k: "todos", label: "Todos", icon: "pop", is: () => true },
   { k: "favoritos", label: "Favoritos", icon: "heart", is: (r) => isFav(r) },
@@ -31,6 +31,7 @@ const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: numb
   { k: "tristes", label: "Infelizes", icon: "alert", is: (_r, h) => h < 40, aviso: true },
   { k: "solteiros", label: "Solteiros", icon: "casamentos", is: (r) => age(r) >= 16 && !r.spouse_id },
   { k: "anime", label: "Do anime", icon: "lendario", is: (r) => !!r.char_id },
+  { k: "olho", label: "Sharingan", icon: "olho", is: (r) => !!r.olho && (r.olho.s > 0 || r.olho.b !== 0) },
 ];
 type Ordem = "poder" | "genes" | "hp" | "treino" | "idade" | "felicidade" | "nome";
 const tempo = (x?: string | null) => (x ? new Date(x).getTime() : 0);
@@ -38,7 +39,7 @@ const tempo = (x?: string | null) => (x ? new Date(x).getTime() : 0);
 // cartão do morador: quem é, o que faz, como está e o próximo passo dele
 function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number; fn: Fn | ""; onOpen: () => void }) {
   const { state, act } = useGame(), s = state!, clan = s.clans.find((c) => c.id === r.clan_id) ?? null, e = emotionOf(r, h, now), adulto = age(r) >= 16, civil = r.role === "civil";
-  const time = s.teams.find((t) => t.leader_id === r.id || t.member_ids.includes(r.id)), tr = trainOf(s, r), st = statusOf(r, now), volta = tempo(r.busy_until) > now ? r.busy_until : tempo(r.injured_until) > now ? r.injured_until : tempo(r.rest_until) > now ? r.rest_until ?? null : null;
+  const time = s.teams.find((t) => t.leader_id === r.id || t.member_ids.includes(r.id)), tr = trainOf(s, r), sn = sageOf(s, r), st = statusOf(r, now), volta = tempo(r.busy_until) > now ? r.busy_until : tempo(r.injured_until) > now ? r.injured_until : tempo(r.rest_until) > now ? r.rest_until ?? null : null;
   const d = doing(r), nota = d && canDo(r, d) ? fitness(r, d, s) : null, top = civil && adulto ? bestFns(r, s, 1)[0] : null;
   // sugestão: só funções civis liberadas, e só quando rende bem mais
   const melhor = top?.fns.find((f) => f !== "ninja" && f !== "medico_ninja" && s.defs.jobs[f] && !(s.defs.jobs[f].need && !s.buildings[s.defs.jobs[f].need!]?.level)), troca = melhor && !r.is_kage && (!d || (!top!.fns.includes(d) && top!.score - (nota ?? 0) >= 15));
@@ -47,7 +48,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
       <div className="flex items-center gap-1"><span className="mr-2 flex"><RetratoGrande r={r} clan={clan} size={46} ficha={onOpen} /></span><button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir ficha de ${r.name}`}>
         <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5"><b className={`truncate ${r.is_legend ? "text-amber-300" : ""}`}>{r.name}</b><TierTag r={r} />{r.jin && <span title="Jinchuuriki" className={r.jin.w ? "kv-pulse text-red-400" : "text-orange-300"}><Icon name="besta" size={13} /></span>}{r.defender && <span title="Escalado na defesa" className="text-sky-400"><Icon name="shield" size={12} /></span>}</span>
           <span className="block truncate text-xs text-stone-300">{roleLabel(r)}{civil && r.job ? ` nível ${workLevel(r, r.job)}` : ""} <span className="text-stone-500">· {Math.floor(age(r))} anos</span></span>
-          <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} /> <GeneTag r={r} /></span></span>
+          <span className="mt-0.5 block"><ClanTag clan={clan} kekkei={r.kekkei} olho={r.olho} id={r.id} /> <GeneTag r={r} /></span></span>
         <span className="shrink-0 space-y-0.5 text-right text-xs tabular-nums"><span title="Poder" className="flex items-center justify-end gap-1 font-bold text-stone-200"><Icon name="sword" size={12} className="text-stone-500" />{r.power}</span><span title={`Felicidade: ${e.label}`} className="flex items-center justify-end gap-1" style={{ color: happyColor(h) }}><MoodFace e={e} size={16} />{Math.round(h)}%</span></span>
       </button><BotaoFav r={r} /></div>
       {(st || time || r.spec) && <div className="flex flex-wrap items-center gap-1.5 text-[11px]">{st && <span className="inline-flex items-center gap-1 rounded bg-amber-950/70 px-1.5 py-0.5 text-amber-200"><Icon name={st === "Ferido" ? "hospital" : "clock"} size={11} />{st}{volta ? ` · ${until(volta, now)}` : ""}</span>}{time && <span className="rounded bg-stone-800 px-1.5 py-0.5 text-stone-300">{time.leader_id === r.id ? "Lidera " : ""}{time.name}</span>}<SpecTag r={r} /></div>}
@@ -59,6 +60,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
           : !adulto ? <div className="text-stone-400">{age(r) >= 12 ? "Já pode entrar na academia ninja." : `Pode entrar na academia em ${until(new Date(now + (daysTo(12) - daysTo(age(r))) * 86400000).toISOString(), now)}.`}</div>
           : <div className="flex items-center justify-between gap-2"><span className="text-stone-400">{d ? <>Rende <b style={{ color: fitColor(nota ?? 0) }}>{nota}</b> de 100 aqui{!troca && <span className="text-emerald-400"> · no lugar certo</span>}</> : <span className="text-amber-300">Sem trabalho</span>}</span>
               {troca && <button data-trocar className="btn-ghost btn-sm shrink-0 !px-2 !py-0.5 !text-[11px]" onClick={() => act("kv_assign", { p_id: r.id, p_role: "civil", p_job: melhor }, `${r.name} agora trabalha como ${JOB_LABEL[melhor!]}.`)}>{d ? "Trocar para" : "Colocar como"} {FN_LABEL[melhor!]} ({top!.score})</button>}</div>}
+        {sn && <div><TreinoSannin t={sn} /><div className="mt-1 text-stone-500">{sn.form >= 100 ? <span className="text-emerald-300">Potencial máximo do Modo Sábio.</span> : `100% em ${inDays(sn.days)}`}</div></div>}
         {!adulto && age(r) >= 12 && civil && <button className="btn-ghost btn-sm w-full !py-0.5 !text-[11px]" onClick={() => act("kv_assign", { p_id: r.id, p_role: "ninja", p_job: null }, `${r.name} entrou na academia ninja.`)}>Matricular na academia</button>}
       </div>
     </div>);
@@ -67,7 +69,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
 export default function Moradores() {
   const { state } = useGame(), now = useNow(), s = state!;
   const [grupo, setGrupo] = useState<Grupo>("todos"), [pat, setPat] = useState(""), [faixa, setFaixa] = useState(""), [sort, setSort] = useState<Ordem>("poder"), [open, setOpen] = useState<number | null>(null);
-  useEffect(() => { const id = Number(new URLSearchParams(location.search).get("id")); if (id) setOpen(id); }, []);   // atalho de outras páginas: /moradores/?id=
+  useEffect(() => { const q = new URLSearchParams(location.search), id = Number(q.get("id")); if (id) setOpen(id); if (q.get("grupo") === "olho") setGrupo("olho"); }, []);   // atalho de outras páginas: /moradores/?id=
   const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false), [cand, setCand] = useState(false), [filtros, setFiltros] = useState(false), [marcar, setMarcar] = useState(false);
   const [auto, setAuto] = useState(false), [sel, setSel] = useState<Set<number>>(new Set()), [out, setOut] = useState<number[] | null>(null);
   const mood = useMemo(() => liveMood(s, now), [s, now]), feliz = (r: Resident) => mood.happy.get(r.id) ?? r.happiness;
@@ -96,7 +98,7 @@ export default function Moradores() {
         <button className="btn btn-sm ml-auto" onClick={() => setAuto(true)}>{parado ? `Dar trabalho (${parado} parado${parado > 1 ? "s" : ""})` : "Organizar trabalhos"}</button>
       </div>
       <QuemFica />
-      <div className="mb-3 grid grid-cols-5 gap-1.5 lg:grid-cols-10" data-grupos>{GRUPOS.map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
+      <div className="mb-3 grid grid-cols-5 gap-1.5 lg:grid-cols-11" data-grupos>{GRUPOS.filter((g) => g.k !== "olho" || todos.some((r) => g.is(r, 0))).map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
         <button key={g.k} aria-pressed={on} onClick={() => { setGrupo(g.k); if (!["todos", "favoritos", "ninjas", "estudantes", "anime"].includes(g.k)) { setPat(""); setFaixa(""); } setSel(new Set()); }} className={`rounded-xl border px-0.5 py-2 text-center leading-tight ${on ? "border-red-500 bg-red-950/50" : g.aviso && n ? "border-amber-900 bg-amber-950/20 hover:border-amber-700" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"}`}>
           <span className="flex items-center justify-center gap-1.5"><Icon name={g.icon} size={14} className={g.aviso && n ? "text-amber-300" : "text-stone-500"} /><b className="tabular-nums">{n}</b></span><span className="block truncate text-[10px] tracking-tight text-stone-400 sm:text-[11px] sm:tracking-normal">{g.label}</span></button>); })}</div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5" data-patentes>

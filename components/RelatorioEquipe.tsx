@@ -2,10 +2,10 @@
 // Relatório da equipe: evolução geral (poder por dia) e de cada ninja desde que entrou.
 import { useEffect, useState } from "react";
 import { rpc } from "@/lib/supabase";
-import { ATTR_SHORT, COMBAT_ORDER, ago, inDays, nextRank, rankName, rankXp, trainOf, type Team } from "@/lib/kv";
+import { ATTR_SHORT, COMBAT_ORDER, ago, inDays, nextRank, rankName, rankXp, sageOf, trainOf, type Team } from "@/lib/kv";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
-import { RumoKage, Treino } from "./Evolucao";
+import { RumoKage, Treino, TreinoSannin } from "./Evolucao";
 import { Avatar, Modal } from "./ui";
 
 type Conta = { ok: number; fail: number };
@@ -57,6 +57,7 @@ export function RelatorioEquipe({ team, onClose, onVer }: { onVer: (id: number) 
               {t && <div className="mt-2.5 space-y-2.5"><Treino form={t.form} rank={r.rank} />
                 <p className="text-[11px] text-stone-400">{t.form >= 100 ? `Força máxima de ${rankName(r.rank).toLowerCase()}. Próximo passo: ${nextRank(r.rank)}${xp ? ` com ${xp.toLocaleString("pt-BR")} de experiência (tem ${r.xp.toLocaleString("pt-BR")})` : ""}.` : `100% em ${inDays(t.days)} · até +${t.gain} em cada atributo nesta patente`}</p>
                 {b && r.power !== r.base!.p && <div className="flex flex-wrap gap-1 text-[10px]">{COMBAT_ORDER.map((a, k) => <span key={a} className="rounded bg-stone-950 px-1.5 py-0.5 tabular-nums text-stone-400">{ATTR_SHORT[a]} {r[a]} {r[a] > b[k] && <b className="text-emerald-300">+{r[a] - b[k]}</b>}</span>)}</div>}
+                {sageOf(s, r) && <TreinoSannin t={sageOf(s, r)!} texto />}
                 <RumoKage power={r.power} alvo={s.config.kage_power ?? 800} /></div>}
               {r.id === team.leader_id && <p className="mt-2 text-[11px] text-stone-400">Ensino {r.teach} · Reputação {r.rep}. Quanto melhores, mais rápido os membros treinam.</p>}
             </div>); })}</div></section>

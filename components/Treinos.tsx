@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { useSearch } from "@/components/Finder";
 import { Avatar } from "@/components/ui";
-import { NO_SCHOOL, RANKS, age, inDays, nextRank, rankName, trainOf, type GameState, type Resident } from "@/lib/kv";
+import { TreinoSannin } from "./Evolucao";
+import { NO_SCHOOL, RANKS, age, inDays, nextRank, rankName, sageOf, trainOf, type GameState, type Resident } from "@/lib/kv";
 
 // patente dos ninjas; quem é ANBU também aparece na patente dele. O Kage fica de fora, porque o cargo dele é outro
 export const PATENTS: { k: string; label: string; is: (r: Resident) => boolean }[] = [
@@ -50,7 +51,7 @@ export function TreinoDosNinjas({ onVer }: { onVer: (id: number) => void }) {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{grupos.map((g) => { const on = aberto && pat === g.k; return <button key={g.k} aria-pressed={on} onClick={() => { setPat(on ? "" : g.k); setAberto(true); }} className={`rounded-lg border p-2 text-left ${on ? "border-red-500 bg-red-950/40" : "border-stone-800 bg-stone-950/60 hover:border-stone-600"}`}><span className="flex items-baseline justify-between gap-1 text-sm"><b className="truncate">{g.label}</b><b className="tabular-nums">{g.n}</b></span><BarraTreino v={g.media} /><span className="text-[11px] text-stone-400">{g.prontos ? `${g.prontos} em 100%` : "ninguém em 100%"}</span></button>; })}</div>
     {aberto && <div className="mt-3 space-y-2 border-t border-stone-800 pt-3"><FiltroTreino list={todos.map((x) => x.r)} pat={pat} faixa={faixa} onPat={setPat} onFaixa={setFaixa} />{f.box}
       {!lista.length ? <p className="text-sm text-stone-500">Ninguém com esses filtros.</p> : <div className="grid max-h-[60vh] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">{f.shown.map(({ r, t }) => <button key={r.id} data-treino-de={r.id} title="Ver a ficha" onClick={() => onVer(r.id)} className="flex items-center gap-2.5 rounded-lg border border-stone-800 p-2 text-left hover:border-stone-600"><Avatar r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={38} />
-        <span className="min-w-0 flex-1"><span className="flex items-baseline gap-1.5"><b className="truncate text-sm">{r.name}</b><span className="shrink-0 text-[11px] text-stone-400">{rankName(r.rank)}{r.anbu ? " · ANBU" : ""} · poder {r.power}</span></span><BarraTreino v={t.v} />
+        <span className="min-w-0 flex-1"><span className="flex items-baseline gap-1.5"><b className="truncate text-sm">{r.name}</b><span className="shrink-0 text-[11px] text-stone-400">{rankName(r.rank)}{r.anbu ? " · ANBU" : ""} · poder {r.power}</span></span><BarraTreino v={t.v} />{sageOf(s, r) && <span className="mt-1 block"><TreinoSannin t={sageOf(s, r)!} /></span>}
           <span className="block truncate text-[11px] text-stone-400">{t.v >= 100 ? (r.rank < 0 ? (age(r) < 12 ? "espera fazer 12 anos" : "pronto para virar genin") : `próximo passo: ${nextRank(r.rank)}`) : `100% em ${inDays(t.dias)}`}{time(r) ? ` · ${time(r)!.name}` : r.rank === 0 ? " · sem equipe, treina mais devagar" : ""}</span></span></button>)}</div>}</div>}
   </section>;
 }

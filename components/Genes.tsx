@@ -3,6 +3,7 @@
 import { GENES, GENE_MAX, GENE_PURO, geneBonus, geneNota, genePct, genesFilhos, reservas, treinoGanho } from "@/lib/genes";
 import { STAGES, faixa, stageOf } from "@/lib/clans";
 import { evMult, type Clan, type Resident } from "@/lib/kv";
+import { OLHOS, OLHO_EV } from "@/lib/olho";
 import { useGame } from "./Game";
 
 type G = Pick<Resident, "iv" | "hp">;
@@ -18,7 +19,8 @@ function Sangue({ r }: { r: Resident }) {
   return <div data-sangue className="mt-2 space-y-0.5 rounded-md bg-stone-900 px-2.5 py-2 text-[11px] leading-snug text-stone-400"><b className="text-stone-200">O que o sangue já soma nos genes</b>
     <div>Clã <b style={{ color: c.color }}>{c.name}</b> <span style={{ color: f.c }}>({f.l.toLowerCase()})</span>: {doCla(c)}</div>
     <div>Linhagem <b style={{ color: st.color }}>{st.label.toLowerCase()}</b>: {GENE_PURO[k] ? `+${GENE_PURO[k]} em todos` : "nada ainda; a partir de 60% de pureza começa a somar"}</div>
-    {ev > 0 && <div>Academia e treino rendem <b className="text-amber-200">+{ev}%</b></div>}</div>;
+    {ev > 0 && <div>Academia e treino rendem <b className="text-amber-200">+{ev}%</b></div>}
+    {!!r.olho?.s && <div>{OLHOS[r.olho.s].nome}: academia e treino rendem mais <b className="text-red-300">+{OLHO_EV[r.olho.s]}%</b></div>}</div>;
 }
 export function Genes({ r }: { r: Resident }) {
   const p = genePct(r); if (p === null) return null; const n = geneNota(p), res = reservas(r), ev = r.role === "ninja" ? treinoGanho(r) : 0;
@@ -31,7 +33,7 @@ export function Genes({ r }: { r: Resident }) {
         <div key={g.k}><div className="flex justify-between text-[11px]"><span className="text-stone-400">{g.l}</span><span className="tabular-nums"><b className={v >= 28 ? "text-amber-300" : "text-stone-200"}>{v}</b><span className="text-stone-500">/{GENE_MAX} · +{g.k === "hp" ? v * 2 : geneBonus(v)}</span></span></div>
           <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full" style={{ width: `${(v / GENE_MAX) * 100}%`, background: g.c }} /></div></div>); })}</div>
       <Sangue r={r} />
-      <p className="mt-2 text-[11px] leading-snug text-stone-500">Os genes já estão somados nos atributos acima. {ev > 0 ? <>{r.is_kage ? "Os treinos e lutas do Kage" : "Academia e treino"} já deram <b className="text-amber-200">+{ev * 2}</b> de HP. </> : null}Os genes melhoram de duas formas: nos filhos, que puxam os pontos fortes dos pais e somam o clã e a linhagem, e ao virar chunin ou jounin em um exame externo.</p>
+      <p className="mt-2 text-[11px] leading-snug text-stone-500">Os genes já estão somados nos atributos acima. {ev > 0 ? <>{r.is_kage ? "Os treinos e lutas do Kage" : "Academia e treino"} já deram <b className="text-amber-200">+{ev * 2}</b> de HP. </> : null}Os genes melhoram nos filhos, que puxam os pontos fortes dos pais e somam o clã e a linhagem, ao virar chunin ou jounin em um exame externo e quando o Sharingan desperta ou evolui.</p>
     </div>);
 }
 export function GenesFilhos({ a, b, consang }: { a: Resident; b: Resident; consang: number }) {

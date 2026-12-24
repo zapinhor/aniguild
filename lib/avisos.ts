@@ -26,12 +26,13 @@ export const AVISOS: Record<string, Aviso> = {
   pais: { nome: "Ameaça do país", icon: "sword", quando: "Uma ameaça apareceu, seus ninjas voltaram ou ela foi vencida", som: sfx.avBesta },
   besta: { nome: "Bestas e jinchuuriki", icon: "besta", quando: "Eventos das bestas e sinais do jinchuuriki", som: sfx.avBesta },
   lendario: { nome: "Lendários", icon: "lendario", quando: "Um lendário apareceu ou chegou", som: sfx.avLendario },
+  olho: { nome: "Sharingan", icon: "olho", quando: "Um Sharingan despertou ou evoluiu", som: sfx.avOlho },
   temporada: { nome: "Temporadas", icon: "ranking", quando: "Fim e começo de temporada", som: sfx.avLendario },
   pergaminho: { nome: "Pergaminhos", icon: "convocar", quando: "Pergaminhos e convites", som: sfx.scroll },
 };
 const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", reliquia: "reliquia", reliquiamundo: "reliquia", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
   morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", obrapais: "obra", ameaca: "pais", meta: "povo", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
-  hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", jin: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho", temporada: "temporada" };
+  hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", jin: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho", temporada: "temporada", olho: "olho" };
 export const avisoDe = (kind: string) => DO_REGISTRO[kind] ?? "povo";
 
 const KEY = "kv-avisos-off";

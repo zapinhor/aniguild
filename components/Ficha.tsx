@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { rpc } from "@/lib/supabase";
-import { RumoKage, Treino } from "@/components/Evolucao";
+import { RumoKage, Treino, TreinoSannin } from "@/components/Evolucao";
+import { OlhoPainel } from "@/components/Olho";
 import { Attrs, ClanTag, Modal, RetratoGrande, SpecTag, Traits, Bar } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { RelicIcon } from "@/components/RelicIcon";
@@ -21,7 +22,7 @@ import { FN_LABEL, WORK_MAX, fitColor, fitness, workBonus, workHours, workLevel,
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtsOf } from "@/lib/mood";
 import { FORMAS, comBesta } from "@/lib/jin";
-import { ATTRS, ATTR_LABEL, ATTR_SHORT, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, inDays, nextRank, rankName, rankXp, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
+import { ATTRS, ATTR_LABEL, ATTR_SHORT, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, inDays, nextRank, rankName, rankXp, roleLabel, sageOf, statusOf, trainOf, until, type Resident } from "@/lib/kv";
 
 type Full = Resident & { kit?: Kit };
 
@@ -33,7 +34,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
   const s = state!;
   const live = s.residents.find((r) => r.id === id);
   useEffect(() => setFoto(false), [id]);
-  useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage]);
+  useEffect(() => { setFull(null); rpc<Full>("kv_resident", { p_id: id }).then(setFull).catch(() => { if (!live) onClose(); }); }, [id, live?.job, live?.role, live?.spouse_id, live?.is_kage, live?.olho?.s, live?.olho?.c]);
   const r = live ?? full;
   const clan = (cid: number | null) => s.clans.find((c) => c.id === cid) ?? null;
   if (!r) return <Modal open onClose={onClose} title="…"><p className="text-stone-500">Carregando…</p></Modal>;
@@ -43,7 +44,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
   const h = live ? liveMood(s, now).happy.get(id) ?? r.happiness : r.happiness;
   const emo = emotionOf(r as Resident, h, now), thoughts = live ? thoughtsOf(live, s, h, now).slice(0, 3) : [];
   const team = s.teams.find((t) => t.leader_id === id || t.member_ids.includes(id));
-  const xpNext = r.role === "ninja" ? rankXp(r.rank) : null, treino = live ? trainOf(s, live) : null;
+  const xpNext = r.role === "ninja" ? rankXp(r.rank) : null, treino = live ? trainOf(s, live) : null, sannin = live ? sageOf(s, live) : null;
   const items = s.village.items ?? {};
 
   async function setJob(role: "civil" | "ninja", job: string | null) { await act("kv_assign", { p_id: r!.id, p_role: role, p_job: job }, role === "ninja" ? (r!.rank < 0 ? `${r!.name} entrou na academia ninja.` : `${r!.name} agora é ninja.`) : job ? `${r!.name} agora trabalha como ${JOB_LABEL[job]}.` : `${r!.name} está sem trabalho.`); }
@@ -60,7 +61,7 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
           {(r as Resident).char_id && !(r as Resident).is_legend && <div className="text-xs font-semibold" style={{ color: TIERS[(r as Resident).tier]?.color ?? "#7dd3fc" }}>{TIERS[(r as Resident).tier] ? `${TIERS[(r as Resident).tier]!.label} · personagem do anime` : "Personagem do anime"}</div>}
           <div className="text-sm text-stone-400">{Math.floor(age(r))} anos · {roleLabel(r as Resident)} · {r.generation}ª geração{st ? ` · ${st}` : ""}</div>
           {r.status === "morador" && !r.char_id && age(r) < 25 && (() => { const a = age(r), alvo = a < 12 ? 12 : a < 16 ? 16 : 25; return <div className="text-[11px] text-sky-300">Cresce {a < 12 ? 4 : 2} anos por dia: faz {alvo} em {until(new Date(now + (daysTo(alvo) - daysTo(a)) * 86400000).toISOString(), now)}.</div>; })()}
-          <div className="flex flex-wrap items-center gap-1"><ClanTag clan={c} kekkei={r.kekkei} kekkei2={r.kekkei2} /><PurityTag r={r} long /></div>
+          <div className="flex flex-wrap items-center gap-1"><ClanTag clan={c} kekkei={r.kekkei} kekkei2={r.kekkei2} olho={r.olho} id={r.id} /><PurityTag r={r} long /></div>
           <div className="flex flex-wrap items-center gap-1"><SpecTag r={r} /><Traits traits={r.traits} /></div>
           {c?.kekkei_desc && r.kekkei === c.kekkei && <p className="text-[11px] text-amber-200/80">{c.kekkei_desc}</p>}
         </div>
@@ -82,9 +83,12 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
         <span className="mt-0.5 block text-stone-300">{FORMAS[live.jin.s - 1].nome} · controle {Math.round(live.jin.c)}% · amizade {Math.round(live.jin.b)}%{live.jin.w ? <b className="text-red-300"> · a besta quer sair</b> : ""}</span>
         <span className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-0.5 tabular-nums sm:grid-cols-6">{ATTRS.map((a) => <span key={a} className="flex justify-between gap-1"><span className="text-stone-400">{ATTR_SHORT[a]}</span><b className="text-emerald-300">{comBesta(live[a], live.jin!.m, a)}</b></span>)}</span><span className="mt-1 block text-[11px] text-stone-500">Atributos com a força da besta. Os de cima são os da própria pessoa.</span></Link>}
       <Genes r={{ ...(r as Resident), hp: r.hp ?? full?.hp, ev: full?.ev }} />
+      <OlhoPainel r={r as Resident} meu={!!live && live.status === "morador" && !live.loan_from} hist={full?.olho} />
       {treino && live && <div data-treino className="mt-3 space-y-2.5 rounded-lg border border-orange-900/60 bg-orange-950/10 p-3"><Treino form={treino.form} rank={live.rank} />
         <p className="text-[11px] text-stone-400">{treino.form >= 100 ? `Força máxima de ${rankName(live.rank).toLowerCase()}. Próximo passo: ${nextRank(live.rank)}.` : `100% em ${inDays(treino.days)}, com até +${treino.gain} em cada atributo nesta patente. Missões aceleram.`}{treino.up > 0 ? <> Nesta patente já ganhou <b className="text-emerald-300">+{treino.up} de poder</b>.</> : null}{live.rank === 0 && treino.q === null && treino.form < 100 ? <b className="text-amber-300"> Sem equipe, o treino é bem mais lento.</b> : null}</p>
+        {sannin && <TreinoSannin t={sannin} texto />}
         <RumoKage power={live.power} alvo={s.config.kage_power ?? 800} /></div>}
+      {sannin && !treino && <div className="mt-3 rounded-lg border border-amber-900/60 bg-amber-950/10 p-3"><TreinoSannin t={sannin} texto /></div>}
       {live?.gear && <div data-reliquias className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/10 p-2.5"><div className="mb-1.5 flex items-center justify-between text-xs"><b className="text-fuchsia-200">Relíquias</b><Link href="/reliquias/" className="text-stone-400 underline">trocar</Link></div>
         <div className="space-y-1.5">{live.gear.it.map((c) => { const d = relicDef(s, c); return d && <div key={c} className="flex items-center gap-2 text-xs"><RelicIcon code={c} d={d} size={34} /><span className="min-w-0"><b className="block truncate" style={{ color: TIER[d.tier].c }}>{d.name}{c === live.forbidden ? " · aprendido" : ""}</b><span className="text-emerald-300">{fxText(d).join(" · ")}</span></span></div>; })}</div></div>}
       {full?.kit && r.role === "ninja" && <div className="mt-3 space-y-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2.5">

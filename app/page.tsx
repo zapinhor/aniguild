@@ -201,7 +201,7 @@ function Traveler({ r, clan, full, onAnswer }: { r: Resident; full: boolean; cla
         <Avatar r={r} clan={clan} />
         <div className="min-w-0 flex-1">
           <div className="font-semibold">{r.name} <span className="text-xs font-normal text-stone-500">{Math.floor(r.age)} anos{r.role === "ninja" ? (r.rank < 0 ? " · quer entrar na academia" : ` · ${rankName(r.rank)}`) : ""}</span></div>
-          <div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} />{clan && <FaixaTag c={clan} />}<Traits traits={r.traits} /></div>
+          <div className="flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} olho={r.olho} id={r.id} />{clan && <FaixaTag c={clan} />}<Traits traits={r.traits} /></div>
         </div>
       </div>
       <div className="mt-2"><Attrs r={r} compact /></div>

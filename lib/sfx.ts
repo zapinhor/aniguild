@@ -80,6 +80,7 @@ export const sfx = {
   avKage: () => { sweep(110, 440, 0.5, "sawtooth", 0, 0.06, 12); tone(440, 0.4, "triangle", 0.45, 0.12); tone(660, 0.5, "triangle", 0.55, 0.12); },
   avDiplomacia: () => { [440, 554, 659].forEach((f) => tone(f, 0.8, "sine", 0, 0.07)); [494, 587, 740].forEach((f) => tone(f, 0.8, "sine", 0.4, 0.06)); },
   avBesta: () => { sweep(140, 55, 0.9, "sawtooth", 0, 0.16, 14); noise(0.9, 0, 0.3, 800, 70); },
+  avOlho: () => { tone(110, 0.9, "sawtooth", 0, 0.07); [330, 392, 523, 659].forEach((f, i) => tone(f, 0.55, "triangle", 0.12 + i * 0.09, 0.12)); sweep(180, 720, 0.7, "sine", 0.05, 0.06, 5); },
   avLendario: () => { [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, 0.45, "triangle", i * 0.07, 0.1)); tone(392, 1, "sine", 0, 0.1); },
   tick: () => tone(1200, 0.025, "sine", 0, 0.035),
   coin: () => { tone(1568, 0.08, "square", 0, 0.05); tone(2093, 0.14, "square", 0.06, 0.05); },

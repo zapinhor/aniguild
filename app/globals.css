@@ -187,3 +187,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-corte { animation: kv-corte 1.9s ease-out both; border-width: 2px 0; }
 .kv-corte-e { animation-name: kv-corte-e; }
 @media (prefers-reduced-motion: reduce) { .kv-corte, .kv-corte-e { animation: kv-move 1.9s linear both; } }
+/* Sharingan: íris girando e olho que abre */
+.kv-olho-gira { animation: kv-spin 9s linear infinite; transform-origin: 0 0; }
+@keyframes kv-olho-abre { 0% { clip-path: inset(50% 0 50% 0); } 55% { clip-path: inset(50% 0 50% 0); } 100% { clip-path: inset(0 0 0 0); } }
+.kv-olho-abre { animation: kv-olho-abre 1.1s cubic-bezier(.3,.9,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .kv-olho-gira, .kv-olho-abre { animation: none !important; } }

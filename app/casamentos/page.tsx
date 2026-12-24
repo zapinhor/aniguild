@@ -115,7 +115,7 @@ function Person({ r, clan }: { r: Resident; clan: Clan | null }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Avatar r={r} clan={clan} size={34} />
-      <div className="min-w-0"><div className="truncate text-sm font-semibold">{r.name} <span className="text-xs font-normal text-stone-500">{Math.floor(r.age)}a</span></div><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} /> <PurityTag r={r} /> <GeneTag r={r} /></div>
+      <div className="min-w-0"><div className="truncate text-sm font-semibold">{r.name} <span className="text-xs font-normal text-stone-500">{Math.floor(r.age)}a</span></div><ClanTag clan={clan} kekkei={r.kekkei} kekkei2={r.kekkei2} olho={r.olho} id={r.id} /> <PurityTag r={r} /> <GeneTag r={r} /></div>
     </div>
   );
 }

@@ -8,6 +8,8 @@ import type { Emotion } from "@/lib/mood";
 import { useState } from "react";
 import { useFinder } from "./Finder";
 import { useGame } from "./Game";
+import type { Olho } from "@/lib/olho";
+import { OlhoTag } from "./Olho";
 import { favoritos, useFoto, useTemFoto, verFoto, type Rostinho } from "@/lib/fotos";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
@@ -25,13 +27,16 @@ export function Bar({ value, max = 100, color }: { value: number; max?: number; 
   );
 }
 
-export function ClanTag({ clan, kekkei, kekkei2 }: { clan?: Clan | null; kekkei?: string | null; kekkei2?: string | null }) {
-  if (!clan && !kekkei) return <span className="text-[11px] text-stone-600">sem clã</span>;
+export function ClanTag({ clan, kekkei: k1, kekkei2: k2, olho, id }: { clan?: Clan | null; kekkei?: string | null; kekkei2?: string | null; olho?: Olho | null; id?: number }) {
+  // o Sharingan e o Rinnegan de quem tem nível aparecem na etiqueta do olho
+  const doOlho = (k?: string | null) => !!olho && (k === "Sharingan" || k === "Rinnegan"), kekkei = doOlho(k1) ? null : k1, kekkei2 = doOlho(k2) ? null : k2;
+  if (!clan && !kekkei && !olho) return <span className="text-[11px] text-stone-600">sem clã</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-[11px]">
       {clan && <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold" style={{ background: clan.color + "22", color: clan.color }}><Crest clan={clan} size={13} />{clan.name}</span>}
       {kekkei && <span className={`rounded px-1.5 py-0.5 ${clan?.custom ? "bg-fuchsia-900/50 text-fuchsia-200" : "bg-amber-900/40 text-amber-200"}`}>✦ {kekkei}</span>}
       {kekkei2 && <span title="Segunda habilidade herdada" className="rounded bg-sky-900/40 px-1.5 py-0.5 text-sky-200">✦ {kekkei2}</span>}
+      <OlhoTag o={olho} id={id} />
     </span>
   );
 }
@@ -85,7 +90,7 @@ export function Rosto({ r, clan, country }: { r: Rostinho; clan?: Clan | null; c
   return foto ? <img data-foto src={foto} alt="" className="h-full w-full object-cover" />
     : r.look ? <KageFace look={r.look} />
     : r.image ? <img src={r.image} alt="" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: "50% 18%" }} />
-    : r.id !== undefined ? <NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /> : null;
+    : r.id !== undefined ? <NinjaFace p={{ id: r.id, sex: r.sex, age: r.age, clan: clan?.name, kekkei: r.kekkei, olho: r.olho?.s, role: r.role, rank: r.rank, is_kage: r.is_kage, country: country ?? state?.village.country }} /> : null;
 }
 /** Coração dos favoritos, no canto do retrato. */
 export const Coracao = ({ size = 14, className = "" }: { size?: number; className?: string }) => <svg data-fav viewBox="0 0 24 24" width={size} height={size} className={className} role="img" aria-label="Favorito"><path d="M12 21s-9-5.6-9-12.2A5.1 5.1 0 0112 5.6a5.1 5.1 0 019 3.2C21 15.4 12 21 12 21z" fill="#fb7185" stroke="#1c1917" strokeWidth="2.4" strokeLinejoin="round" /></svg>;
@@ -201,7 +206,7 @@ export function ResidentRow({ r, clan, onClick, right, now, emotion, thought, ex
           <span className="text-xs text-stone-500">{Math.floor(r.age)} anos · {roleLabel(r)}</span>
           {st && <span className="rounded bg-stone-800 px-1.5 text-[10px] text-amber-300">{st}</span>}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} /><Traits traits={r.traits} /></div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={r.kekkei} olho={r.olho} id={r.id} /><Traits traits={r.traits} /></div>
         {thought && emotion && <div className="mt-1 flex items-start gap-1.5 text-xs"><MoodFace e={emotion} size={18} /><span><b style={{ color: emotion.color }}>{emotion.label}</b> <i className="text-stone-400">“{thought}”</i></span></div>}
         {extra}
       </div>

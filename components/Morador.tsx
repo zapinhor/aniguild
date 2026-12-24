@@ -21,5 +21,5 @@ export function Pessoa({ p, country, right, sub }: { p: P; country?: string; rig
   const s = useGame().state!, clan = s.clans.find((c) => c.id === p.clan_id) ?? null;
   return <span className="flex min-w-0 flex-1 items-center gap-2.5 text-left"><Avatar r={p} clan={clan} size={40} country={country} />
     <span className="min-w-0 flex-1 text-sm"><b className="block truncate">{p.name}</b><span className="block text-[11px] text-stone-400">{p.age}a · {role(p)} · poder {p.power}{sub ? ` · ${sub}` : ""}</span>
-      <span className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={p.kekkei} kekkei2={p.kekkei2} /><PurityTag r={p} /><SpecTag r={p} /></span></span>{right}</span>;
+      <span className="mt-0.5 flex flex-wrap items-center gap-1"><ClanTag clan={clan} kekkei={p.kekkei} kekkei2={p.kekkei2} olho={p.olho} id={p.id} /><PurityTag r={p} /><SpecTag r={p} /></span></span>{right}</span>;
 }

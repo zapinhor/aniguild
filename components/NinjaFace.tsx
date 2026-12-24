@@ -1,6 +1,6 @@
 // Rosto ninja gerado para moradores sem foto do anime: cabelo do clã, bandana do país, olhos de kekkei genkai, chapéu de Kage.
 // Determinístico pelo id, então o mesmo morador sempre tem o mesmo rosto.
-type P = { id: number; sex: "M" | "F"; age?: number; clan?: string | null; kekkei?: string | null; role?: string; rank?: number; is_kage?: boolean; country?: string };
+type P = { id: number; sex: "M" | "F"; age?: number; clan?: string | null; kekkei?: string | null; olho?: number; role?: string; rank?: number; is_kage?: boolean; country?: string };
 
 const SKIN = ["#f6d7b8", "#efc9a4", "#e8b98f", "#d9a47a", "#c68c63", "#f3dcc7"];
 const HAIR_RANDOM = ["#1f1b24", "#3b2a20", "#5a3a24", "#8a5a2b", "#e6c35c", "#d98aa8", "#2b3a67", "#c2552d", "#3f4a3a", "#6b4c8a"];
@@ -39,8 +39,8 @@ export function NinjaFace({ p }: { p: P }) {
   const ninja = p.role === "ninja" && age >= 12 && (p.rank ?? 0) >= 0; // estudante ainda não tem bandana
   const shirt = ninja ? (p.rank && p.rank >= 1 ? "#55703f" : "#283453") : SHIRT_CIVIL[Math.floor(r() * SHIRT_CIVIL.length)];
   const k = p.kekkei ?? "";
-  const sharingan = k.includes("Sharingan"), byakugan = k.includes("Byakugan");
-  const iris = sharingan ? "#d61f1f" : k.includes("Rinnegan") ? "#a78bfa" : k.includes("Tenseigan") ? "#38bdf8" : byakugan ? "#e9e4f5" : ["#2b2118", "#3d2b1f", "#1e3a5f", "#2f4f2f"][Math.floor(r() * 4)];
+  const nivel = p.olho ?? (k.includes("Sharingan") ? 2 : 0), sharingan = nivel >= 1 && nivel <= 5, byakugan = k.includes("Byakugan");
+  const iris = sharingan ? "#d61f1f" : nivel === 6 || k.includes("Rinnegan") ? "#a78bfa" : k.includes("Tenseigan") ? "#38bdf8" : byakugan ? "#e9e4f5" : ["#2b2118", "#3d2b1f", "#1e3a5f", "#2f4f2f"][Math.floor(r() * 4)];
   const shades = p.clan === "Aburame" && age >= 10;
   const fy = kid ? 52 : 48, rx = kid ? 21 : 22, ry = kid ? 22 : 25;
   const nara = p.clan === "Nara" && p.sex === "M";
@@ -66,7 +66,8 @@ export function NinjaFace({ p }: { p: P }) {
           <ellipse cx={41} cy={fy + 2} rx={kid ? 5 : 4.5} ry={kid ? 4.4 : 3.4} fill="#fff" /><ellipse cx={59} cy={fy + 2} rx={kid ? 5 : 4.5} ry={kid ? 4.4 : 3.4} fill="#fff" />
           <circle cx={41.5} cy={fy + 2} r={kid ? 3.2 : 2.6} fill={iris} /><circle cx={58.5} cy={fy + 2} r={kid ? 3.2 : 2.6} fill={iris} />
           {!byakugan && <><circle cx={41.5} cy={fy + 2} r={1} fill="#111" /><circle cx={58.5} cy={fy + 2} r={1} fill="#111" /></>}
-          {sharingan && <><circle cx={40} cy={fy + 0.8} r={0.6} fill="#111" /><circle cx={60} cy={fy + 0.8} r={0.6} fill="#111" /></>}
+          {sharingan && [41.5, 58.5].map((x) => nivel >= 4 ? <path key={x} transform={`translate(${x} ${fy + 2})`} d="M0,-2.5 L0.8,-0.6 L2.2,1.3 L0,0.8 L-2.2,1.3 L-0.8,-0.6 Z" fill="#111" /> : <g key={x}>{(nivel === 1 ? [0] : nivel === 2 ? [0, 180] : [0, 120, 240]).map((a) => <circle key={a} cx={x + 1.8 * Math.sin((a * Math.PI) / 180)} cy={fy + 2 - 1.8 * Math.cos((a * Math.PI) / 180)} r={0.6} fill="#111" />)}</g>)}
+          {nivel === 6 && [41.5, 58.5].map((x) => <circle key={x} cx={x} cy={fy + 2} r={1.8} fill="none" stroke="#3b0764" strokeWidth={0.5} />)}
           {byakugan && <path d={`M33,${fy} l-3,-2 M67,${fy} l3,-2`} stroke="#b8a9cf" strokeWidth={1} />}
           <circle cx={42.5} cy={fy + 1} r={0.8} fill="#fff" /><circle cx={59.5} cy={fy + 1} r={0.8} fill="#fff" />
         </g>

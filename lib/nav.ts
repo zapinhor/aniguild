@@ -1,6 +1,7 @@
 // Menu do jogo: poucas entradas, cada uma com as suas telas em abas no topo da página.
 import type { GameState } from "./kv";
 import { equipesEmRisco } from "./exame";
+import { NOTAS, temNota } from "./notas";
 
 export type Tela = { href: string; label: string; torre?: number; master?: boolean };
 export type Area = { label: string; icon: string; telas: Tela[] };
@@ -16,7 +17,7 @@ export const AREAS: Area[] = [
   { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
   { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra", torre: 4 }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }, { href: "/jinchuuriki/", label: "Jinchuuriki" }] },
   { label: "Lendários", icon: "lendario", telas: [{ href: "/lendarios/", label: "Lendários", torre: 5 }] },
-  { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }] },
+  { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }, { href: "/novidades/", label: "Notas da versão" }] },
   { label: "Ranking", icon: "ranking", telas: [{ href: "/ranking/", label: "Ranking" }] },
   { label: "Convites e códigos", icon: "convidar", telas: [{ href: "/convidar/", label: "Convidar amigos" }, { href: "/codigos/", label: "Códigos" }] },
 ];
@@ -31,6 +32,7 @@ export type Selo = { n?: number; text?: string; tone: "red" | "amber" | "green";
 export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
   const o: Record<string, Selo> = {}, v = s.village, risco = equipesEmRisco(s).length;
   const grads = s.residents.filter((r) => r.status === "morador" && (r.prep ?? 0) >= 100 && r.age >= 12).length + (v.jonin_picks ?? 0);
+  if (temNota()) o["/novidades/"] = { text: "novo", tone: "green", title: `Saíram as notas da versão ${NOTAS[0].v}` };
   if (s.council.length) o["/"] = { n: s.council.length, tone: "amber", title: "Pedidos do povo" };
   if (grads) o["/academia/"] = { n: grads, tone: "green", title: "Estudantes prontos para a formatura" };
   if (s.exam?.live) o["/exame/"] = { text: "AO VIVO", tone: "red", title: "O exame está acontecendo", pulse: true };

@@ -1,6 +1,8 @@
 "use client";
 import { vidaTxt } from "@/lib/luta/vida";
 import { Genes } from "@/components/Genes";
+import { TreinoSannin } from "@/components/Evolucao";
+import { OlhoPainel } from "@/components/Olho";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
@@ -11,7 +13,7 @@ import { KageEditor } from "@/components/KageEditor";
 import { KageFerido } from "@/components/KageFerido";
 import { Avatar, Attrs, Bar, ClanTag, Item, Modal, RetratoGrande, RushButton, Tabs, TierTag } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
-import { ATTRS, ATTR_COLOR, ago, fmt, roleLabel, until, type Attr, type GameState, type Resident } from "@/lib/kv";
+import { ATTRS, ATTR_COLOR, ago, fmt, roleLabel, sageOf, until, type Attr, type GameState, type Resident } from "@/lib/kv";
 
 type Place = { key: string; name: string; land: string; minutes: number; power: number; waves: string[]; ryo: number; xp: number; attr: Attr; items?: Record<string, number> };
 type Defs = { treinos: Record<string, { name: string; desc: string }>; intensidades: { name: string; minutes: number; ryo: number; xp: number; risk: number }[]; tecnicas: Record<string, { name: string; desc: string }>; lugares: Place[] };
@@ -58,7 +60,7 @@ export default function MeuKage() {
         <div className="space-y-3">
           <div className="panel space-y-3">
             <div className="flex items-center gap-3"><RetratoGrande r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={72} />
-              <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><b className="text-lg leading-tight">{r.name}</b><TierTag r={r} /></div><div className="text-xs text-stone-400">{roleLabel(r)} · {Math.floor(r.age)} anos</div><ClanTag clan={s.clans.find((c) => c.id === r.clan_id)} kekkei={r.kekkei} /></div></div>
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><b className="text-lg leading-tight">{r.name}</b><TierTag r={r} /></div><div className="text-xs text-stone-400">{roleLabel(r)} · {Math.floor(r.age)} anos</div><ClanTag clan={s.clans.find((c) => c.id === r.clan_id)} kekkei={r.kekkei} olho={r.olho} id={r.id} /></div></div>
             <div className="grid grid-cols-2 gap-2"><button className="btn-ghost btn-sm" onClick={() => setVisual(true)}>Mudar aparência</button><button className="btn-ghost btn-sm" onClick={() => setFoto(true)}><Icon name="camera" size={15} />Usar uma foto</button></div>
             {visual && <KageEditor r={r} country={s.village.country} onClose={() => setVisual(false)} />}
             <Modal open={foto} onClose={() => setFoto(false)} title={`Fotos de ${r.name}`}><FotoMorador r={r} onDone={() => setFoto(false)} /></Modal>
@@ -66,6 +68,8 @@ export default function MeuKage() {
             <div className="grid grid-cols-3 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-stone-100">{fmt(k.power)}</b>poder</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-emerald-300">{k.wins}</b>vitórias</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-red-300">{k.losses}</b>derrotas</div></div>
             <Attrs r={r} />
             <Genes r={{ ...r, ev: 3 * (k.level - 1) }} />
+            {sageOf(s, r) && <div className="rounded-lg border border-amber-900/60 bg-amber-950/10 p-3"><TreinoSannin t={sageOf(s, r)!} texto /></div>}
+            <OlhoPainel r={r} meu />
             <Link href={`/moradores/?id=${r.id}`} className="btn-ghost btn-sm mt-2">Ver golpes e jutsus</Link>
             <p className="text-[11px] text-stone-500">Limite de cada atributo: {k.cap} (sobe 4 por nível). Vira jounin no nível 5, jounin de elite no 12 e sannin no 20.</p>
           </div>

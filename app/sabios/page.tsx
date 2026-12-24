@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { useSearch } from "@/components/Finder";
 import { Icon } from "@/components/Icon";
+import { TreinoSannin } from "@/components/Evolucao";
 import { Avatar, Bar, Modal, TierTag } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
-import { facultyIds, rankName, until } from "@/lib/kv";
+import { facultyIds, rankName, sageOf, until } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
 
 type Place = "sapos" | "cobras" | "lesmas";
@@ -61,14 +62,14 @@ export default function Sabios() {
   const block = (r: NonNullable<ReturnType<typeof by>>, tried: boolean) => tried ? "já tentou aqui" : r.medic ? "de plantão no hospital" : staff.has(r.id) ? "trabalha na academia" : ms(r.busy_until) > now ? "fora da vila" : ms(r.injured_until) > now ? "ferido" : ms(r.rest_until) > now ? "descansando" : null;
   return (
     <div className="space-y-4">
-      <div><h1 className="h1">Treino sábio</h1><p className="sub !mb-0">Leve 1 morador por vez a cada lugar. São 3 dias fora e <b>uma única tentativa</b> por pessoa em cada um: quem falha nunca mais pode voltar lá. Sábio perfeito ganha +35% de poder; imperfeito, +15%. Cada lugar também dá um dom próprio nas lutas.</p></div>
+      <div><h1 className="h1">Treino sábio</h1><p className="sub !mb-0">Leve 1 morador por vez a cada lugar. São 3 dias fora e <b>uma única tentativa</b> por pessoa em cada um: quem falha nunca mais pode voltar lá. Sábio perfeito já volta com +35% de poder; imperfeito, +15%. Depois disso abre o <b>treino sannin</b>, uma barra separada da patente: completa, o perfeito luta com a força da patente Sannin e o imperfeito com a de um jounin, mesmo que ainda seja genin. Leva 7 dias no perfeito e 10 dias e meio no imperfeito para um genin, e menos a cada patente. Cada lugar também dá um dom próprio nas lutas.</p></div>
       <div className="grid gap-4 lg:grid-cols-3">{PLACES.map((x) => { const t = data?.tries.find((q) => q.place === x.k && !q.result), r = t && by(t.id), pct = t ? Math.min(100, ((now - ms(t.started_at)) / (ms(t.ends_at) - ms(t.started_at))) * 100) : 0; return (
         <section key={x.k} className="overflow-hidden rounded-2xl border bg-stone-950" style={{ borderColor: x.color + "88" }}><Cast k={x.k} color={x.color} />
           <div className="space-y-2 p-4"><div><b className="font-ninja text-lg" style={{ color: x.color }}>{x.name}</b><div className="text-[11px] uppercase tracking-wider text-stone-500">{x.sub}</div></div><p className="min-h-[60px] text-sm text-stone-300">{x.about}</p><p className="text-sm"><b style={{ color: x.color }}>Dom nas lutas:</b> <span className="text-stone-300">{x.dom}.</span></p>
             {t ? <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-2.5"><div className="flex items-center gap-2.5">{r && <Avatar r={r} clan={clan(r.clan_id)} size={42} />}<div className="min-w-0 flex-1 text-sm"><b className="block truncate">{t.name}</b><span className="text-xs text-stone-400">volta em {until(t.ends_at, now)}</span></div><span className="text-right text-[11px]"><b className="block text-emerald-300">{t.p}% perfeito</b><span className="text-amber-300">{t.i}% imperfeito</span></span></div><div className="mt-2"><Bar value={pct} color={x.color} /></div></div>
               : <button className="btn w-full" disabled={!data} onClick={() => { setPlace(x.k); setWho(null); }}>Levar um morador</button>}</div></section>); })}</div>
 
-      <section className="panel"><h2 className="mb-2 font-bold">Sábios da vila ({sages.length})</h2>{sages.length === 0 ? <p className="text-sm text-stone-500">Nenhum ainda.</p> : <div className="flex flex-wrap gap-3">{sages.map((r) => <div key={r.id} className="flex items-center gap-2 rounded-xl border p-2 text-sm" style={{ borderColor: PLACES.find((x) => x.k === r.sage_place)?.color }}><Avatar r={r} clan={clan(r.clan_id)} size={40} /><div><b>{r.name}</b><div className="text-[11px] text-stone-400">{r.sage === 2 ? "Sábio perfeito" : "Sábio imperfeito"} · {PLACES.find((x) => x.k === r.sage_place)?.name}</div></div></div>)}</div>}
+      <section className="panel"><h2 className="mb-2 font-bold">Sábios da vila ({sages.length})</h2>{sages.length === 0 ? <p className="text-sm text-stone-500">Nenhum ainda.</p> : <div className="flex flex-wrap gap-3">{sages.map((r) => <div key={r.id} className="flex items-center gap-2 rounded-xl border p-2 text-sm" style={{ borderColor: PLACES.find((x) => x.k === r.sage_place)?.color }}><Avatar r={r} clan={clan(r.clan_id)} size={40} /><div className="min-w-0 flex-1"><b>{r.name}</b><div className="text-[11px] text-stone-400">{r.sage === 2 ? "Sábio perfeito" : "Sábio imperfeito"} · {PLACES.find((x) => x.k === r.sage_place)?.name}</div>{sageOf(s, r) && <div className="mt-1 w-56 max-w-full"><TreinoSannin t={sageOf(s, r)!} /></div>}</div></div>)}</div>}
         {done.length > 0 && <div className="mt-3 space-y-1 border-t border-stone-800 pt-3 text-xs">{done.slice(0, 12).map((t) => <div key={t.id + t.place} className="flex gap-2"><b className={t.result === "perfeito" ? "text-emerald-300" : t.result === "imperfeito" ? "text-amber-300" : "text-stone-500"}>{t.result === "perfeito" ? "Sábio perfeito" : t.result === "imperfeito" ? "Sábio imperfeito" : "Não aprendeu"}</b><span>{t.name} · {PLACES.find((x) => x.k === t.place)?.name}</span></div>)}</div>}</section>
 
       <Modal open={!!place} wide onClose={() => setPlace(null)} title={P ? `Quem vai para ${P.name}?` : ""}>

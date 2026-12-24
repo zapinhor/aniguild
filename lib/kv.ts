@@ -1,4 +1,5 @@
 // Tipos e textos do KageVillage. As regras moram no banco (RPCs kv_*); aqui só o que a tela precisa mostrar.
+import { OLHO_EV } from "./olho";
 export type Attr = "atk" | "def" | "chakra" | "intel" | "speed" | "charisma";
 export const ATTRS: Attr[] = ["atk", "def", "chakra", "intel", "speed", "charisma"];
 export const ATTR_LABEL: Record<Attr, string> = {
@@ -21,7 +22,7 @@ export type Resident = {
   happiness: number; mood: number; busy_until: string | null; rest_until?: string | null; injured_until: string | null; station_id?: number | null; guard_from?: string | null; pregnant_until: string | null;
   children: number; is_kage: boolean; age: number; power: number;
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
-  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
+  tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
   jin?: import("./jin").Jin | null; fav_by?: string | null; loan_from?: string | null;
 };
@@ -65,6 +66,8 @@ export const gradeGain = (prep: number, sc: School, mult = 1) => Math.round((2 +
 /** Quanto o sangue aumenta o treino (EV): raridade do clã e pureza da linhagem, igual a kv_ev_mult. */
 export const evMult = (c: Clan | null | undefined, purity?: number | null) => (c ? 1 + [0, 0.05, 0.1, 0.15, 0.2][(c.grade ?? 1) - 1] + EV_PURO[(purity ?? 0) >= 95 ? 3 : (purity ?? 0) >= 80 ? 2 : (purity ?? 0) >= 60 ? 1 : 0] : 1);
 export const EV_PURO = [0, 0.05, 0.1, 0.2];
+/** O sangue mais o que o Sharingan soma: vale para academia, treino e Kage. */
+export const evDe = (c: Clan | null | undefined, r: { purity?: number | null; olho?: import("./olho").Olho | null }) => evMult(c, r.purity) + OLHO_EV[r.olho?.s ?? 0] / 100;
 // treino de cada patente, de 0 a 100% (mesmas contas de kv_teams_train e kv_form_gain)
 const FORM_DAYS = [1, 2, 3, 12, 16], stage = (rank: number) => Math.max(0, Math.min(4, rank));
 export const COMBAT_ORDER = ["atk", "def", "chakra", "speed", "intel"] as const;
@@ -80,7 +83,13 @@ export function trainOf(s: GameState, r: Resident) {
   if (r.role !== "ninja" || r.rank < 0 || r.is_kage || r.status !== "morador") return null;
   const t = s.teams.find((x) => x.member_ids.includes(r.id)), lead = t && s.residents.find((x) => x.id === t.leader_id && x.status === "morador"), q = lead ? lead.mentor_q : null, form = r.form ?? 0;
   const rate = formRate(r.rank, q, s.teams.some((x) => x.leader_id === r.id));
-  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round(formGain(r.rank, q) * evMult(s.clans.find((c) => c.id === r.clan_id), r.purity)), up: r.base ? r.power - r.base.p : 0 };
+  return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round(formGain(r.rank, q) * evDe(s.clans.find((c) => c.id === r.clan_id), r)), up: r.base ? r.power - r.base.p : 0 };
+}
+/** Treino sannin: barra própria de quem tem o Modo Sábio, separada da patente (mesmas contas de kv_sage_rate e kv_sage_gain). */
+export function sageOf(s: GameState, r: Resident) {
+  if (!r.sage || r.role !== "ninja" || r.rank < 0 || r.status !== "morador") return null;
+  const form = Number(r.sage_form ?? 0), rate = (100 / (r.sage === 2 ? 7 : 10.5)) * (1 + 0.15 * Math.min(4, r.rank));
+  return { form, sage: r.sage, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round((r.sage === 2 ? 20 : 10) * evDe(s.clans.find((c) => c.id === r.clan_id), r)) };
 }
 export const inDays = (d: number) => (d < 1 ? `${Math.max(1, Math.round(d * 24))} h` : `${d.toFixed(1).replace(".", ",").replace(",0", "")} dia${d >= 1.95 ? "s" : ""}`);
 export const facultyIds = (v: Village) => [v.director_id, ...(v.prof_ids ?? [])].filter((x): x is number => !!x);
@@ -95,8 +104,8 @@ export const rushCost = (end: string, now: number) => Math.max(1, Math.ceil((new
 export type Auto = { k: "m" | "e"; code?: string; region?: number; name?: string; hours?: number };
 export type Team = { id: number; name: string; leader_id: number; member_ids: number[]; auto?: Auto | null; auto_note?: string | null; auto_n?: number; gain?: number };
 // antes (0) e depois (1) de cada ninja: a = [atk, def, chakra, speed, intel], p = poder, t = ensino, f = treino %, k = patente
-export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null };
-export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente"; title: string; at: string; auto: boolean; who: EvoWho[] };
+export type EvoWho = { id: number; n: string; a0: number[]; a1: number[]; p0: number; p1: number; t0: number; t1: number; f0: number; f1: number; k0: number; k1: number; g0?: number | null; g1?: number | null; e0?: number | null; e1?: number | null; mv?: string[] | null; o0?: number; o1?: number; w?: string; sg?: number };
+export type Evo = { id: number; kind: "academia" | "cem" | "missao" | "exame" | "jounin" | "anbu" | "patente" | "olho" | "sabio" | "sannin"; title: string; at: string; auto: boolean; who: EvoWho[] };
 export type GameState = {
   evo?: Evo[];
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
