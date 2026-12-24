@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0094**. Feito lendo o repositório inteiro (97 migrações, 36 telas, 592 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 24/12/2026, com o banco na migração **0095**. Feito lendo o repositório inteiro (98 migrações, 36 telas, 594 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -391,7 +391,7 @@ Publicado em 24/12/2026.
 - **Favoritos:** coração no cartão e na ficha, até 30 por vila. Anel rosa e coração no retrato em todas as telas, primeiro lugar nas listas e escolhas de ninja (`components/Finder.tsx`), grupo próprio em Moradores, faixa na tela da vila e passeio garantido no desenho da vila. Só o dono vê. A marca guarda a vila (`fav_by`), então quem muda de vila deixa de ser destaque.
 
 ## 28. Foto grande ao tocar no retrato (migração 0095)
-Pronto no branch, aguardando o OK para publicar.
+Publicado em 24/12/2026.
 - Tocar no retrato abre a foto em tamanho grande (`components/FotoGrande.tsx`, uma janela só para o jogo todo, aberta por `verFoto` em `lib/fotos.ts`). Fecha no botão, tocando fora ou com Esc.
 - Vale em todo retrato que não faz parte de um botão. Onde tocar no retrato já escolhe alguém ou abre a ficha, continua assim; na ficha, a foto abre grande. No cartão de Moradores, o retrato abre a foto (com o botão "Abrir a ficha") e o resto do cartão abre a ficha.
 - Foto enviada pelo jogador: além da pequena das listas (256 px), guarda uma de até 640 px e 90 mil caracteres (`kv_resident_art.big`), baixada só por quem abre e guardada no aparelho. Sem a grande, mostra a pequena. Se a tabela passar de 120 MB, só a pequena é guardada.
