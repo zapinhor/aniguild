@@ -2,6 +2,8 @@
 
 Idle ninja de navegador: você é o Kage de uma vila que atravessa gerações. Moradores envelhecem, casam, têm filhos que herdam atributos e kekkei genkai, e o povo julga cada decisão — se a aprovação ficar abaixo de 15% por 3 dias, acontece um golpe e você perde a vila.
 
+**O jogo inteiro, como está hoje, está descrito em [docs/CONTEXTO.md](docs/CONTEXTO.md).** O texto abaixo é da primeira fase e ficou como registro.
+
 Fan game sem fins lucrativos. Substitui o AniGuild no mesmo repositório (as migrações antigas estão em `supabase/legacy-aniguild/`).
 
 ## Fase 1 · Vila solo (pronta)

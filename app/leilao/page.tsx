@@ -1,5 +1,6 @@
 "use client";
 // Casa de leilões: lances ao vivo, lotes da casa e dos jogadores, e o direito de caçar uma besta com cauda.
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BeastArt } from "@/components/Beast";
 import { useServerClock } from "@/lib/useServerClock";
@@ -92,7 +93,7 @@ function Lote({ l, d, now, master, reload }: { l: Lot; d: House; now: number; ma
 function Cacada({ r, beast, onClose, act }: { r: House["rights"][number]; beast: boolean; onClose: () => void; act: ReturnType<typeof useGame>["act"] }) {
   const { state } = useGame(), s = state!, now = useNow(), [team, setTeam] = useState<number[]>([]), [res, setRes] = useState<Hunt | null>(null), [busy, setBusy] = useState(false);
   const gear = 1 + Math.min(0.3, (s.village.items?.armas ?? 0) * 0.005), pw = s.residents.filter((x) => team.includes(x.id)).reduce((a, x) => a + x.power, 0) * gear, ch = Math.min(0.9, Math.max(0.1, 1 / (1 + Math.pow(r.power / Math.max(1, pw), 1.7))));
-  if (res) return <Modal open onClose={onClose} title={res.refund ? "Sem besta livre" : res.win ? `${res.beast} foi selada!` : `${res.beast} escapou`}><p className="text-sm text-stone-300">{res.refund ? "Todas as bestas já têm dono. O ryō do seu lance voltou inteiro." : res.win ? "A besta agora é a arma militar da sua vila. Veja na aba Bestas com cauda." : "A equipe volta em 3 horas, e parte dela se feriu. Todos ganharam experiência."}</p><button className="btn mt-3 w-full" onClick={onClose}>Fechar</button></Modal>;
+  if (res) return <Modal open onClose={onClose} title={res.refund ? "Sem besta livre" : res.win ? `${res.beast} foi selada!` : `${res.beast} escapou`}><p className="text-sm text-stone-300">{res.refund ? "Todas as bestas já têm dono. O ryō do seu lance voltou inteiro." : res.win ? "Agora escolha, em até 48 horas, o ninja que vai guardar a besta no corpo." : "A equipe volta em 3 horas, e parte dela se feriu. Todos ganharam experiência."}</p>{res.win && <Link href="/jinchuuriki/" className="btn mt-3 w-full">Escolher o jinchuuriki</Link>}<button className={`${res.win ? "btn-ghost" : "btn"} mt-2 w-full`} onClick={onClose}>Fechar</button></Modal>;
   return <Modal open onClose={onClose} title={`Caçar ${r.beast}`}><p className="mb-2 text-sm text-stone-400">Escolha de 2 a 4 ninjas com 16 anos ou mais. Quanto mais força, maior a chance, mas nunca é garantido.</p>
     <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={4} minAge={16} />
     <div className="my-3 flex items-center justify-between rounded-lg bg-stone-900 p-2 text-sm"><span className="text-stone-400">Poder {fmt(Math.round(pw))} contra {fmt(r.power)}</span><b className={ch >= 0.5 ? "text-emerald-300" : "text-amber-300"}>{team.length < 2 ? "—" : `${Math.round(ch * 100)}% de chance`}</b></div>

@@ -331,3 +331,53 @@ NEXT_PUBLIC_SUPABASE_URL=... NEXT_PUBLIC_SUPABASE_ANON_KEY=... npm run dev
 A lista exata sai de `git log --reverse --format='%cs %s'`; cada migração explica a sua mudança no cabeçalho.
 
 ## 26. Próxima atualização: jinchuuriki
+
+**Situação:** pronta e testada no branch `claude/great-darwin-jznoz8` (migração `kv_0092_jinchuuriki.sql` e tela `/jinchuuriki/`). Ainda não está no ar: depende do OK do dono do jogo. Até lá, vale a regra antiga da seção 18.
+
+### O pedido
+- Quando a vila tiver uma besta com cauda, escolhe um ninja, genérico ou do anime, para ser jinchuuriki.
+- Todos os atributos sobem muito, mas não de uma vez: já sobe bem no começo e cresce com o tempo e com o controle da besta. O ritmo depende principalmente de poder, chakra e carisma.
+- Aprender a controlar leva tempo. Se falhar, a besta toma o corpo e pode atacar a vila, com muitas baixas e perdas.
+- Uma tela mostra como ele está, o que aumentou e o que está fazendo. Ele segue como morador normal, na função que já tinha.
+
+### Escolha
+- A vila que sela a besta tem **48 horas** para escolher. Serve ninja formado, com 12 anos ou mais, livre e sem ferimento. O Kage pode ser escolhido pelo jogador.
+- Se o prazo vencer, o conselho escolhe o mais compatível (nunca o Kage).
+- **Compatibilidade, de 0 a 100:** chakra até 40, poder até 30, carisma até 30; +15 para sangue Uzumaki, +25 para quem guardou aquela besta no anime, +5 para o Kage e parentes dele.
+
+### Força
+| Forma | Quando chega | Atributos (média) |
+|---|---|---|
+| Forma inicial | ao selar | +25% |
+| Manto da besta | 15% de controle | +40% |
+| Manto sombrio | 35% de controle | +65% |
+| Transformação parcial | 60% de controle | +100% |
+| Modo besta com cauda | 85% de controle e 60% de amizade | +125% a +150% |
+
+- Compatibilidade e número de caudas ajustam esses valores. O chakra sobe uma vez e meia isso; o HP, 60%.
+- Vale em missão, exame, guerra, aula, hospital e trabalho. Os filhos não herdam. Cada forma libera um golpe próprio da besta.
+- Forma aprendida não se perde.
+
+### Controle, amizade e selo
+- **Controle** sobe de 2 a 7% por dia, conforme a compatibilidade; em ação sobe 25% mais, ferido sobe metade.
+- **Amizade** sobe com carisma e felicidade.
+- **Selo** começa em 80% e gasta todo dia. Reforçar custa 2.500 ryō + 500 por cauda e devolve 25% (35% com um Uzumaki adulto na vila), a cada 12 horas.
+- Quatro treinos, sem custo e sem ocupar o ninja: equilibrado, dominar à força, fazer amizade, cuidar do selo.
+- Na simulação, a forma completa leva de 12 a 26 dias.
+
+### Crise
+- O risco diário cai com controle, selo e amizade. Aparece um sinal **12 horas antes**, com aviso no sino e no celular.
+- O jogador pode reforçar o selo, chamar até 3 ninjas de vigília (até +20% de chance) ou enfrentar na hora. Enquanto isso, o jinchuuriki não sai da vila.
+- **Segurou:** +4% de controle. **A vila conteve:** poucos feridos e 2% da comida, madeira e pedra. **A besta venceu:** até 25 mortes conforme o tamanho da vila, até 60 feridos, de 6 a 16% dos recursos e, nos casos graves, um nível de uma construção.
+- Kage, crianças, emprestados e prisioneiros ficam de fora; lendários e os níveis mais altos só se ferem.
+
+### Vila e besta
+- O bônus de guerra passa a depender do controle: de 40% a 100% de (15% + 2% por cauda). Sem jinchuuriki, não há bônus.
+- Soltar o poder (50% + 5% por cauda, por 2 horas) exige 50% de controle, gasta 15% do selo e pede 3 dias de descanso.
+- **Passar a besta** para outro ninja só depois de 3 dias: 35% de chance de quem a guardava morrer (10% para Uzumaki, 50% a partir de 55 anos, zero para o Kage). O controle recomeça do zero e fica metade da amizade.
+- Se o jinchuuriki morrer na vila, há mais 48 horas para escolher outro; se morrer fora, a besta fica à solta. Também dá para libertar a besta.
+- Jinchuuriki não pode ser negociado, emprestado, leiloado, sequestrado nem casar para fora.
+
+### Junto no mesmo branch
+- **Dar trabalho:** em Moradores, escolher entre só quem está sem trabalho e todos os civis.
+- **Patente e treino:** filtro em Moradores e na Academia por patente e por % do treino, com o resumo de cada patente e o tempo que falta para cada ninja.

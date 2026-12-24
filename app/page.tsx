@@ -8,7 +8,7 @@ import { useRpc } from "@/components/useRpc";
 import { Pedidos } from "@/components/Pedidos";
 import { Metas } from "@/components/Metas";
 import { Protecao } from "@/components/Protecao";
-import { BeastBanner } from "@/components/Beast";
+import { BeastBanner, JinBanner } from "@/components/Beast";
 import { ClanDistricts, FaixaTag, RaridadeClas } from "@/components/Clans";
 import { PORTAO } from "@/lib/clans";
 import { VillageScene } from "@/components/VillageScene";
@@ -42,6 +42,7 @@ export default function Vila() {
       <VillageScene />
       <Metas />
       <ClanDistricts />
+      <JinBanner />
       <BeastBanner />
       <Pedidos />
       <Protecao />

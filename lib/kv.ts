@@ -23,6 +23,7 @@ export type Resident = {
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
+  jin?: import("./jin").Jin | null;
 };
 // logo e cor da vila: a = fundo, b = borda, c = desenho, d = detalhe
 export type VCrest = { s: string; f: string; p?: string; t?: string; z?: number; a: string; b: string; c: string; d: string };
@@ -100,7 +101,7 @@ export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null; queue?: number; each?: number | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; jonin_ext?: { starts_at: string; live: boolean; mine: number[] } | null; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[];
+  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[]; besta?: { tails: number; name: string; color: string; host_until: string | null; host: number | null } | null;
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
 /** Ainda na proteção de vila nova (que acaba no prazo ou quando a própria vila ataca). */

@@ -1,9 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { BeastArt, BeastBattle, Pair, useBeasts, type BeastEvent } from "@/components/Beast";
 import { Icon } from "@/components/Icon";
 import { Modal, NinjaPicker } from "@/components/ui";
+import { FORMAS } from "@/lib/jin";
 import { until, type Clan } from "@/lib/kv";
 
 export default function Bestas() {
@@ -14,20 +16,19 @@ export default function Bestas() {
   const e = data.event, b = e && data.beasts.find((x) => x.tails === e.tails), own = data.beasts.find((x) => x.village_id === data.me) ?? null;
   const clan = (id: number | null): Clan | null => s.clans.find((c) => c.id === id) ?? null;
   const picked = sel ?? e?.mine ?? [], t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
-  const raging = own && t(own.unleashed_until) > clock, resting = own && t(own.ready_at) > clock;
+  const raging = own && t(own.unleashed_until) > clock;
   const send = async (ids: number[]) => { const r = await act("kv_beast_enter", { p_event: e!.id, p_ninjas: ids }, ids.length ? "Dupla inscrita! Boa sorte." : "Inscrição retirada."); if (r !== null) { setSel(null); setOpen(false); reload(); } };
   const last = data.last;
   return (
     <div className="space-y-4">
       <div><h1 className="h1">Bestas com cauda</h1>
-        <p className="sub !mb-0">Elas nunca chegam pela entrada da vila nem pela convocação. Quando uma aparece, cada vila manda 2 ninjas; quem selar a besta ganha uma arma militar. O limite é <b>uma por vila</b>.</p></div>
+        <p className="sub !mb-0">Elas nunca chegam pela entrada da vila nem pela convocação. Quando uma aparece, cada vila manda 2 ninjas; quem selar a besta escolhe um ninja para guardá-la no corpo, o <b>jinchuuriki</b>. O limite é <b>uma por vila</b>.</p></div>
 
       {own && <section className="panel flex flex-wrap items-center gap-4" style={{ borderColor: own.color }}>
         <BeastArt b={own} className="h-40 w-28 shrink-0" hurt={!!raging} />
-        <div className="min-w-0 flex-1 basis-56"><div className="text-[10px] font-bold uppercase tracking-wider text-stone-500">Arma militar da vila</div><b className="text-lg">{own.name} <span className="text-sm font-normal text-stone-400">· {own.alias}</span></b>
-          <p className="text-sm text-stone-300">Ataque e defesa <b className="text-emerald-300">+{raging ? 50 + 5 * own.tails : 15 + 2 * own.tails}%</b>{raging ? ` por mais ${until(own.unleashed_until, clock)}` : " o tempo todo"}.</p>
-          <p className="text-xs text-stone-500">Soltar a besta sobe o bônus para +{50 + 5 * own.tails}% por 2 horas, contando ataques que chegarem nesse tempo. Depois ela descansa 3 dias.</p></div>
-        <button className="btn" disabled={!!resting} onClick={async () => { if (confirm(`Soltar ${own.name} por 2 horas?`)) { await act("kv_beast_unleash", {}, `${own.name} foi solta!`); reload(); } }}>{raging ? "Solta agora" : resting ? `Descansa ${until(own.ready_at, clock)}` : `Soltar ${own.name}`}</button>
+        <div className="min-w-0 flex-1 basis-56"><div className="text-xs text-stone-400">Besta da vila</div><b className="text-lg">{own.name} <span className="text-sm font-normal text-stone-400">· {own.alias}</span></b>
+          {own.host ? <p className="text-sm text-stone-300">Guardada por <b>{own.host}</b>, em {FORMAS[(own.stage ?? 1) - 1].nome.toLowerCase()}. O bônus de guerra da vila cresce com o controle da besta{raging ? ` e está em +${50 + 5 * own.tails}% por mais ${until(own.unleashed_until, clock)}` : ""}.</p> : <p className="text-sm text-amber-200">Presa num selo provisório. Escolha quem vai guardar a besta.</p>}</div>
+        <Link href="/jinchuuriki/" className="btn">{own.host ? "Acompanhar o jinchuuriki" : "Escolher o jinchuuriki"}</Link>
       </section>}
 
       {e && b && (e.status === 1 && e.t0 ? <section className="panel border-red-900"><h2 className="mb-3 flex items-center gap-2 font-bold"><span className="kv-pulse rounded bg-red-600 px-1.5 py-0.5 text-[10px] uppercase text-white">ao vivo</span>{e.title}</h2><BeastBattle e={e} b={b} clock={clock} me={data.me} /></section> : (
@@ -50,7 +51,7 @@ export default function Bestas() {
 
       <section className="panel"><h2 className="mb-3 font-bold">As nove bestas</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{data.beasts.map((x) => <div key={x.tails} className="rounded-xl border border-stone-800 bg-stone-950/60 p-2 text-center" style={x.village_id ? { borderColor: x.color } : {}}>
-          <BeastArt b={x} className="mx-auto mb-1.5 h-36 w-full" /><b className="text-sm">{x.name}</b><div className="text-[11px] text-stone-500">{x.alias} · +{15 + 2 * x.tails}%</div><div className={`truncate text-[11px] ${x.village ? "font-bold text-amber-200" : "text-stone-500"}`}>{x.village ?? (e?.tails === x.tails ? "aparece no próximo evento" : "à solta")}</div></div>)}</div></section>
+          <BeastArt b={x} className="mx-auto mb-1.5 h-36 w-full" /><b className="text-sm">{x.name}</b><div className="text-[11px] text-stone-500">{x.alias} · até +{15 + 2 * x.tails}%</div><div className={`truncate text-[11px] ${x.village ? "font-bold text-amber-200" : "text-stone-500"}`}>{x.village ?? (e?.tails === x.tails ? "aparece no próximo evento" : "à solta")}</div>{x.host && <div className="truncate text-[11px] text-stone-400">em {x.host}</div>}</div>)}</div></section>
 
       {last && last.t0 && <section className="panel"><div className="flex flex-wrap items-center gap-3"><h2 className="font-bold">Última caçada</h2><span className="text-sm text-stone-400">{last.title} · vencida por <b className="text-amber-200">{last.winner_name}</b></span><button className="btn-ghost btn-sm ml-auto" onClick={() => setPlay(now)}><Icon name="aovivo" size={15} />Ver o replay</button></div></section>}
       {play !== null && last && <Replay e={last} now={now} from={play} me={data.me} b={data.beasts.find((x) => x.tails === last.tails)!} onClose={() => setPlay(null)} />}

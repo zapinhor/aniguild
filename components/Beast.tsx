@@ -18,7 +18,7 @@ export type BeastTeam = { i: number; v: string; vname: string; country: string; 
 export type BeastDuel = { i: number; r: string; a: number; b: number; s: number; e: number; w?: number; h: Hit[] };
 export type BeastEvent = { id: number; tails: number; title: string; theme: string | null; starts_at: string; ends_at: string | null; status: number; winner: string | null; winner_name: string | null; t0: string | null; teams: BeastTeam[]; w: number | null;
   raid: { s: number; i: number; d: number; hp: number; t: string; b?: boolean }[]; duels: BeastDuel[]; mine?: number[]; entries?: { village_id: string; name: string; country: string; player: string; n: BeastNinja[] }[] };
-export type BeastInfo = { tails: number; name: string; alias: string; about: string; color: string; village_id: string | null; village: string | null; unleashed_until: string | null; ready_at: string | null };
+export type BeastInfo = { tails: number; name: string; alias: string; about: string; color: string; village_id: string | null; village: string | null; unleashed_until: string | null; ready_at: string | null; host?: string | null; stage?: number | null };
 export type Beasts = { now: string; me: string; beasts: BeastInfo[]; event: BeastEvent | null; last: BeastEvent | null };
 
 export function useBeasts() {
@@ -102,6 +102,14 @@ function SealDuel({ d, a, b, beast, t, clan }: { d: BeastDuel; a: BeastTeam; b: 
   return <div className="pb-4"><div className="mx-auto my-2 w-1/3 max-w-[130px] opacity-80"><BeastArt scene b={beast} className="aspect-[225/280]" /></div><div className="mb-2 text-center text-sm font-bold text-amber-200">{d.r}</div>
     <div className="flex items-start gap-3 rounded-xl bg-black/60 p-3">{side(a, 0)}<span className="pt-4 text-xl font-black text-stone-400">×</span>{side(b, 1)}</div>
     {(done || hot || t < d.s) && <p className="mx-auto mt-2 w-fit rounded bg-black/70 px-2 text-center text-sm font-bold text-orange-200">{done ? `${d.w === a.i ? a.vname : b.vname} venceu!` : hot ? `${l[1] === 1 ? a.vname : b.vname}: ${l[5]}!${selo(l) ? ` ${selo(l)}` : ""}` : t < d.s ? "As duplas se encaram…" : ""}</p>}</div>;
+}
+
+// faixa na tela da vila quando falta escolher o jinchuuriki ou a besta está tentando sair
+export function JinBanner() {
+  const { state } = useGame(), now = useNow(), b = state?.besta; if (!b) return null;
+  const r = b.host ? state!.residents.find((x) => x.id === b.host) : null, w = r?.jin?.w; if (b.host && !w) return null;
+  return <Link href="/jinchuuriki/" data-jin-faixa className="panel kv-pop flex items-center gap-3 border-red-700 bg-red-950/40 py-2"><BeastArt b={b} hurt={!!w} className="h-16 w-16 shrink-0" />
+    <div className="min-w-0 flex-1"><b className="text-sm">{w ? `${b.name} quer tomar o corpo de ${r!.name}` : `Escolha quem vai guardar ${b.name}`}</b><p className="text-xs text-stone-300">{w ? new Date(w).getTime() > now ? `Faltam ${until(w, now)}. Reforce o selo ou chame uma vigília.` : "Pode acontecer a qualquer momento." : `Você tem ${until(b.host_until, now)}. Depois disso, o conselho escolhe.`}</p></div><Icon name="besta" className="kv-pulse shrink-0 text-red-300" /></Link>;
 }
 
 // faixa na tela da vila enquanto há inscrição aberta ou luta rolando

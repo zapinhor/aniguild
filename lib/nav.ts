@@ -14,7 +14,7 @@ export const AREAS: Area[] = [
   { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
   { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },
   { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
-  { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra", torre: 4 }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }] },
+  { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra", torre: 4 }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }, { href: "/jinchuuriki/", label: "Jinchuuriki" }] },
   { label: "Lendários", icon: "lendario", telas: [{ href: "/lendarios/", label: "Lendários", torre: 5 }] },
   { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }] },
   { label: "Ranking", icon: "ranking", telas: [{ href: "/ranking/", label: "Ranking" }] },
@@ -45,6 +45,9 @@ export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
   if (s.reserva) o["/reserva/"] = { n: s.reserva, tone: "amber", title: "Propostas de aluguel e escolta esperando você" };
   if (s.work?.todo) o["/obra/"] = { text: "doar", tone: "amber", title: "Você já pode pagar o mínimo que dá direito ao bônus da obra" };
   if (s.incoming.length) o["/guerra/"] = { n: s.incoming.length, tone: "red", title: "Ataques chegando", pulse: true };
+  const jin = s.besta?.host ? s.residents.find((r) => r.id === s.besta!.host)?.jin : null;
+  if (s.besta && !s.besta.host) o["/jinchuuriki/"] = { text: "escolher", tone: "red", title: `Escolha quem vai guardar ${s.besta.name}`, pulse: true };
+  else if (jin?.w) o["/jinchuuriki/"] = { text: "perigo", tone: "red", title: `${s.besta!.name} está tentando sair`, pulse: true };
   return o;
 }
 /** Um selo só para a área: o mais urgente, somando os números quando dá. */

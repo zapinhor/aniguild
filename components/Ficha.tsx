@@ -17,7 +17,8 @@ import { Elements, JutsuList, type Kit } from "@/components/Jutsus";
 import { FN_LABEL, WORK_MAX, fitColor, fitness, workBonus, workHours, workLevel, workNext, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood, thoughtsOf } from "@/lib/mood";
-import { ATTR_LABEL, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, inDays, nextRank, rankName, rankXp, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
+import { FORMAS, comBesta } from "@/lib/jin";
+import { ATTRS, ATTR_LABEL, ATTR_SHORT, JOB_DESC, JOB_LABEL, age, daysTo, happyColor, TIERS, inDays, nextRank, rankName, rankXp, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
 
 type Full = Resident & { kit?: Kit };
 
@@ -71,6 +72,9 @@ export function Ficha({ id, onClose, onOpen }: { id: number; onClose: () => void
       )}
 
       <div className="mt-4"><Attrs r={r as Resident} /></div>
+      {live?.jin && <Link href="/jinchuuriki/" data-jin className="mt-3 block rounded-lg border border-orange-700 bg-orange-950/20 p-2.5 text-xs hover:border-orange-500"><span className="flex items-center justify-between gap-2"><b className="flex items-center gap-1.5 text-sm text-orange-200"><Icon name="besta" size={15} />Jinchuuriki{s.besta ? ` de ${s.besta.name}` : ""}</b><span className="underline">acompanhar</span></span>
+        <span className="mt-0.5 block text-stone-300">{FORMAS[live.jin.s - 1].nome} · controle {Math.round(live.jin.c)}% · amizade {Math.round(live.jin.b)}%{live.jin.w ? <b className="text-red-300"> · a besta quer sair</b> : ""}</span>
+        <span className="mt-1.5 grid grid-cols-3 gap-x-3 gap-y-0.5 tabular-nums sm:grid-cols-6">{ATTRS.map((a) => <span key={a} className="flex justify-between gap-1"><span className="text-stone-400">{ATTR_SHORT[a]}</span><b className="text-emerald-300">{comBesta(live[a], live.jin!.m, a)}</b></span>)}</span><span className="mt-1 block text-[11px] text-stone-500">Atributos com a força da besta. Os de cima são os da própria pessoa.</span></Link>}
       <Genes r={{ ...(r as Resident), hp: r.hp ?? full?.hp, ev: full?.ev }} />
       {treino && live && <div data-treino className="mt-3 space-y-2.5 rounded-lg border border-orange-900/60 bg-orange-950/10 p-3"><Treino form={treino.form} rank={live.rank} />
         <p className="text-[11px] text-stone-400">{treino.form >= 100 ? `Força máxima de ${rankName(live.rank).toLowerCase()}. Próximo passo: ${nextRank(live.rank)}.` : `100% em ${inDays(treino.days)}, com até +${treino.gain} em cada atributo nesta patente. Missões aceleram.`}{treino.up > 0 ? <> Nesta patente já ganhou <b className="text-emerald-300">+{treino.up} de poder</b>.</> : null}{live.rank === 0 && treino.q === null && treino.form < 100 ? <b className="text-amber-300"> Sem equipe, o treino é bem mais lento.</b> : null}</p>

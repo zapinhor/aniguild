@@ -9,7 +9,7 @@ export type Mods = { region_mult: number; approval_mult: number; country_food: n
 export function perDay(r: Resident, job: string, s: GameState, m: Mods) {
   const j = s.defs.jobs[job];
   if (!j?.res) return 0;
-  let x = j.base * (1 + r[j.attr] / 100) * (0.7 + (0.6 * r.happiness) / 100) * m.region_mult * m.approval_mult * (1 + workBonus(r, job));
+  let x = j.base * (1 + (r[j.attr] * (1 + (r.jin?.m ?? 0))) / 100) * (0.7 + (0.6 * r.happiness) / 100) * m.region_mult * m.approval_mult * (1 + workBonus(r, job));
   if (r.traits.includes("preguicoso")) x *= 0.7;
   if (r.traits.includes("prodigio")) x *= 1.1;
   if (job === "agricultor") x *= m.country_food * (1 + 0.2 * m.farm) * (1 + 0.15 * (m.celeiro ?? 0));
