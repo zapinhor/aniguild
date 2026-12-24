@@ -9,6 +9,7 @@ import { useFinder, useSearch } from "@/components/Finder";
 import { Attrs, Avatar, Bar, ClanTag, Modal, TierTag, Traits } from "@/components/ui";
 import { Treino } from "@/components/Evolucao";
 import { Ficha } from "@/components/Ficha";
+import { TreinoDosNinjas } from "@/components/Treinos";
 import { RelatorioEquipe } from "@/components/RelatorioEquipe";
 import { equipesEmRisco, hora } from "@/lib/exame";
 import { ATTR_SHORT, NO_SCHOOL, age, bestAttr, evMult, facultyIds, formGain, gradeGain, inDays, quality, rankName, trainOf, type Resident, type Team } from "@/lib/kv";
@@ -93,6 +94,8 @@ export default function Academia() {
       </div>
 
       <Link href="/jounin/" className="panel mb-4 flex flex-wrap items-center gap-3 border-orange-900 transition hover:border-orange-600"><Icon name="sword" size={24} className="text-orange-300" /><div className="min-w-0 flex-1 basis-52"><b>Prova Jounin e ANBU</b><p className="text-xs text-stone-400">A cada 2 dias seus chunins disputam {s.jonin_slots ?? 5} vagas de jounin na vila; a cada 3 dias, mais 10 contra as outras vilas. Os 3 caçadores ANBU são escolhidos por você.</p></div><span className="text-sm text-orange-300">{s.village.jonin_exam && new Date(s.village.jonin_exam.ends_at).getTime() > now ? "ao vivo agora" : "abrir"} →</span></Link>
+
+      <TreinoDosNinjas onVer={setVer} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
         <section className="panel min-w-0 space-y-3">

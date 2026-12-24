@@ -8,11 +8,12 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { GeneTag } from "@/components/Genes";
 import { genePct } from "@/lib/genes";
+import { FAIXAS, FiltroTreino, PATENTS, hasPatent, naFaixa, treinoDe } from "@/components/Treinos";
 import { AutoJobs, DismissNinjas, canDismiss, weakest } from "@/components/Jobs";
 import { FN_LABEL, FN_LIST, FN_WHY, bestFns, canDo, doing, fitColor, fitness, workLevel, worksAs, type Fn } from "@/lib/work";
 import { MoodFace } from "@/components/Mood";
 import { emotionOf, liveMood } from "@/lib/mood";
-import { JOB_LABEL, age, daysTo, happyColor, RANKS, inDays, nextRank, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
+import { JOB_LABEL, age, daysTo, happyColor, inDays, nextRank, roleLabel, statusOf, trainOf, until, type Resident } from "@/lib/kv";
 import { Ficha } from "@/components/Ficha";
 
 type Grupo = "todos" | "ninjas" | "estudantes" | "civis" | "desocupados" | "criancas" | "anime" | "solteiros" | "tristes";
@@ -28,12 +29,6 @@ const GRUPOS: { k: Grupo; label: string; icon: string; is: (r: Resident, h: numb
   { k: "anime", label: "Do anime", icon: "lendario", is: (r) => !!r.char_id },
 ];
 type Ordem = "poder" | "genes" | "hp" | "treino" | "idade" | "felicidade" | "nome";
-// patente dos ninjas; quem é ANBU também aparece na patente dele. O Kage fica de fora, porque o cargo dele é outro
-const PATENTS: { k: string; label: string; is: (r: Resident) => boolean }[] = [
-  { k: "estudante", label: "Estudante", is: (r) => r.rank < 0 }, ...RANKS.map((label, i) => ({ k: "p" + i, label, is: (r: Resident) => r.rank === i })), { k: "anbu", label: "ANBU", is: (r) => !!r.anbu },
-];
-const hasPatent = (r: Resident, k: string) => r.status === "morador" && r.role === "ninja" && !r.is_kage && !!PATENTS.find((p) => p.k === k)?.is(r);
-
 const tempo = (x?: string | null) => (x ? new Date(x).getTime() : 0);
 
 // cartão do morador: quem é, o que faz, como está e o próximo passo dele
@@ -68,7 +63,7 @@ function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number
 
 export default function Moradores() {
   const { state } = useGame(), now = useNow(), s = state!;
-  const [grupo, setGrupo] = useState<Grupo>("todos"), [pat, setPat] = useState(""), [sort, setSort] = useState<Ordem>("poder"), [open, setOpen] = useState<number | null>(null);
+  const [grupo, setGrupo] = useState<Grupo>("todos"), [pat, setPat] = useState(""), [faixa, setFaixa] = useState(""), [sort, setSort] = useState<Ordem>("poder"), [open, setOpen] = useState<number | null>(null);
   useEffect(() => { const id = Number(new URLSearchParams(location.search).get("id")); if (id) setOpen(id); }, []);   // atalho de outras páginas: /moradores/?id=
   const [fn, setFn] = useState<Fn | "">(""), [place, setPlace] = useState(false), [cand, setCand] = useState(false), [filtros, setFiltros] = useState(false), [marcar, setMarcar] = useState(false);
   const [auto, setAuto] = useState(false), [sel, setSel] = useState<Set<number>>(new Set()), [out, setOut] = useState<number[] | null>(null);
@@ -77,16 +72,16 @@ export default function Moradores() {
   const list = useMemo(() => {
     let l = todos.filter((r) => GRUPOS.find((g) => g.k === grupo)!.is(r, mood.happy.get(r.id) ?? r.happiness));
     if (pat) l = l.filter((r) => hasPatent(r, pat));
+    if (faixa) l = l.filter((r) => naFaixa(s, r, faixa));
     if (place) l = l.filter((r) => { const d = doing(r), b = bestFns(r, s, 1)[0]; return !!b && !r.is_kage && (!d || !b.fns.includes(d) && b.score - (canDo(r, d) ? fitness(r, d, s) : 0) >= 15); });
     if (fn) return l.filter((r) => worksAs(r, fn, s) || (cand && canDo(r, fn))).sort((a, b) => fitness(b, fn, s) - fitness(a, fn, s) || b.power - a.power);
-    const k: Record<Ordem, (r: Resident) => number> = { idade: (r) => -r.age, poder: (r) => -r.power, genes: (r) => -(genePct(r) ?? 0), hp: (r) => -(r.hp ?? 0), treino: (r) => -(trainOf(s, r)?.form ?? -1), felicidade: (r) => mood.happy.get(r.id) ?? r.happiness, nome: () => 0 };
+    const k: Record<Ordem, (r: Resident) => number> = { idade: (r) => -r.age, poder: (r) => -r.power, genes: (r) => -(genePct(r) ?? 0), hp: (r) => -(r.hp ?? 0), treino: (r) => -(treinoDe(s, r)?.v ?? -1), felicidade: (r) => mood.happy.get(r.id) ?? r.happiness, nome: () => 0 };
     return [...l].sort((a, b) => (sort === "nome" ? a.name.localeCompare(b.name, "pt-BR") : k[sort](a) - k[sort](b)) || (b.is_kage ? 1 : 0) - (a.is_kage ? 1 : 0));
-  }, [todos, s, grupo, pat, sort, fn, place, cand, mood]);
+  }, [todos, s, grupo, pat, faixa, sort, fn, place, cand, mood]);
   const se = useSearch(list, s.clans, undefined, { min: 0, hint: "Pesquisar nome, clã ou linhagem…" }), [lim, setLim] = useState(24);
-  useEffect(() => setLim(24), [se.q, grupo, pat, fn, sort, place]);
-  const pats = useMemo(() => PATENTS.map((p) => ({ ...p, n: todos.filter((r) => hasPatent(r, p.k)).length })).filter((p) => p.n > 0 || p.k === pat), [todos, pat]);
+  useEffect(() => setLim(24), [se.q, grupo, pat, faixa, fn, sort, place]);
   const weak = useMemo(() => weakest(s.residents, s.teams, now), [s, now]);
-  const limpa = () => { setPat(""); setFn(""); setPlace(false); setCand(false); setSel(new Set()); }, ativos = [pat && pats.find((p) => p.k === pat)?.label, fn && FN_LABEL[fn], place && "renderia mais em outra função"].filter(Boolean) as string[];
+  const limpa = () => { setPat(""); setFaixa(""); setFn(""); setPlace(false); setCand(false); setSel(new Set()); }, ativos = [pat && PATENTS.find((p) => p.k === pat)?.label, faixa && `treino ${FAIXAS.find((f) => f.k === faixa)?.label}`, fn && FN_LABEL[fn], place && "renderia mais em outra função"].filter(Boolean) as string[];
   const vagas = (s.buildings.casa?.level ?? 0) * (s.config.house_capacity ?? 12), media = Math.round(todos.reduce((a, r) => a + feliz(r), 0) / Math.max(1, todos.length)), parado = todos.filter((r) => GRUPOS[4].is(r, 0)).length;
 
   return (
@@ -98,15 +93,15 @@ export default function Moradores() {
         <button className="btn btn-sm ml-auto" onClick={() => setAuto(true)}>{parado ? `Dar trabalho (${parado} parado${parado > 1 ? "s" : ""})` : "Organizar trabalhos"}</button>
       </div>
       <div className="mb-3 grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-9" data-grupos>{GRUPOS.map((g) => { const n = todos.filter((r) => g.is(r, feliz(r))).length, on = grupo === g.k; return (
-        <button key={g.k} aria-pressed={on} onClick={() => { setGrupo(g.k); if (!["todos", "ninjas", "estudantes", "anime"].includes(g.k)) setPat(""); setSel(new Set()); }} className={`rounded-xl border px-1.5 py-2 text-center leading-tight ${on ? "border-red-500 bg-red-950/50" : g.aviso && n ? "border-amber-900 bg-amber-950/20 hover:border-amber-700" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"}`}>
+        <button key={g.k} aria-pressed={on} onClick={() => { setGrupo(g.k); if (!["todos", "ninjas", "estudantes", "anime"].includes(g.k)) { setPat(""); setFaixa(""); } setSel(new Set()); }} className={`rounded-xl border px-1.5 py-2 text-center leading-tight ${on ? "border-red-500 bg-red-950/50" : g.aviso && n ? "border-amber-900 bg-amber-950/20 hover:border-amber-700" : "border-stone-800 bg-stone-900/50 hover:border-stone-600"}`}>
           <span className="flex items-center justify-center gap-1.5"><Icon name={g.icon} size={14} className={g.aviso && n ? "text-amber-300" : "text-stone-500"} /><b className="tabular-nums">{n}</b></span><span className="block truncate text-[11px] text-stone-400">{g.label}</span></button>); })}</div>
       <div className="mb-3 rounded-xl border border-stone-800 bg-stone-900/50 p-2.5" data-patentes>
         <div className="flex flex-wrap items-start gap-2"><div className="min-w-0 flex-1 basis-full sm:basis-48 [&>div]:mb-0">{se.box}</div>
           <select aria-label="Ordenar" value={sort} disabled={!!fn} onChange={(e) => setSort(e.target.value as Ordem)} className="input !w-auto !py-2 text-sm disabled:opacity-40"><option value="poder">Mais fortes</option><option value="genes">Melhores genes</option><option value="hp">Mais HP</option><option value="treino">Mais treinados</option><option value="felicidade">Menos felizes</option><option value="idade">Mais velhos</option><option value="nome">Nome</option></select>
-          <button aria-expanded={filtros} className={`chip !py-2.5 ${filtros || ativos.length ? "chip-on" : ""}`} onClick={() => setFiltros(!filtros)}>Filtros{ativos.length ? ` (${ativos.length})` : ""}</button></div>
+          <button aria-expanded={filtros} className={`chip !py-2.5 ${filtros || fn || place ? "chip-on" : ""}`} onClick={() => setFiltros(!filtros)}>Mais filtros{fn || place ? ` (${Number(!!fn) + Number(place)})` : ""}</button></div>
+        <div className="mt-2"><FiltroTreino list={todos} pat={pat} faixa={faixa} onPat={(k) => { setPat(k); if (k && !["todos", "anime"].includes(grupo)) setGrupo("todos"); setSel(new Set()); }} onFaixa={(k) => { setFaixa(k); if (k) { setSort("treino"); if (!["todos", "ninjas", "estudantes", "anime"].includes(grupo)) setGrupo("todos"); } setSel(new Set()); }} /></div>
         {ativos.length > 0 && !filtros && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-stone-400">Mostrando só: {ativos.map((a) => <span key={a} className="chip chip-on">{a}</span>)}<button className="text-orange-300 underline" onClick={limpa}>limpar</button></div>}
         {filtros && <div className="mt-3 space-y-3 border-t border-stone-800 pt-3">
-          <div><div className="mb-1.5 text-xs font-bold text-stone-300">Patente</div><div className="flex flex-wrap gap-1.5">{pats.map((p) => <button key={p.k} aria-pressed={pat === p.k} onClick={() => { setPat(pat === p.k ? "" : p.k); if (!["todos", "anime"].includes(grupo)) setGrupo("todos"); setSel(new Set()); }} className={`chip ${pat === p.k ? "chip-on" : ""}`}>{p.label} <b>{p.n}</b></button>)}</div></div>
           <div><div className="mb-1.5 text-xs font-bold text-stone-300">Função</div><div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">{FN_LIST.map((f) => <button key={f} aria-pressed={fn === f} onClick={() => setFn(fn === f ? "" : f)} className={`chip shrink-0 ${fn === f ? "chip-on" : ""}`}>{FN_LABEL[f]} <b>{todos.filter((r) => worksAs(r, f, s)).length}</b></button>)}</div>
             {fn && <p className="mt-1.5 text-[11px] text-stone-500">Do melhor para o pior em {FN_LABEL[fn]}: a nota vem de {FN_WHY[fn]}, dos traços e da experiência.</p>}</div>
           <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-stone-300">{fn && <label className="flex items-center gap-1.5"><input type="checkbox" checked={cand} onChange={(e) => setCand(e.target.checked)} className="accent-red-600" />mostrar também quem poderia assumir</label>}<label className="flex items-center gap-1.5"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} className="accent-red-600" />só quem renderia bem mais em outra função</label>{ativos.length > 0 && <button className="text-orange-300 underline" onClick={limpa}>limpar filtros</button>}</div></div>}
@@ -118,7 +113,7 @@ export default function Moradores() {
           <div key={r.id} className={mark ? "flex items-center gap-2" : ""}>{mark && <input type="checkbox" aria-label={`Marcar ${r.name}`} disabled={!can} checked={can && sel.has(r.id)} onChange={() => setSel((x) => { const n = new Set(x); if (!n.delete(r.id)) n.add(r.id); return n; })} className="h-5 w-5 shrink-0 accent-red-600 disabled:opacity-20" />}<div className="h-full min-w-0 flex-1"><Cartao r={r} h={feliz(r)} now={now} fn={fn} onOpen={() => setOpen(r.id)} /></div></div>); })}
       </div>
       {se.shown.length > lim && <button className="btn-ghost mt-3 w-full" onClick={() => setLim(lim + 24)}>Mostrar mais ({se.shown.length - lim})</button>}
-      {list.length === 0 && <p className="panel text-sm text-stone-500">{fn && !cand ? `Ninguém está como ${FN_LABEL[fn]} agora${grupo !== "todos" || pat || place ? " com esses filtros" : ""}.` : ativos.length ? "Ninguém com esses filtros." : "Ninguém aqui."}{ativos.length > 0 && <button className="ml-2 text-orange-300 underline" onClick={limpa}>limpar filtros</button>}</p>}
+      {list.length === 0 && <p className="panel text-sm text-stone-500">{fn && !cand ? `Ninguém está como ${FN_LABEL[fn]} agora${grupo !== "todos" || pat || faixa || place ? " com esses filtros" : ""}.` : ativos.length ? "Ninguém com esses filtros." : "Ninguém aqui."}{ativos.length > 0 && <button className="ml-2 text-orange-300 underline" onClick={limpa}>limpar filtros</button>}</p>}
       {auto && <AutoJobs onClose={() => setAuto(false)} />}
       {out && <DismissNinjas ids={out} onClose={() => setOut(null)} onDone={() => { setOut(null); setSel(new Set()); }} />}
       {open !== null && <Ficha id={open} onClose={() => setOpen(null)} onOpen={setOpen} />}
