@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.3", em: "2026-12-26T18:00:00Z", titulo: "Invasões, terras raras e a Grande Guerra", resumo: "As vilas ganham motivos para lutar, e um inimigo que só cai com todas juntas.", partes: [
+  { v: "1.3", em: "2026-12-26T15:45:00Z", titulo: "Invasões, terras raras e a Grande Guerra", resumo: "As vilas ganham motivos para lutar, e um inimigo que só cai com todas juntas.", partes: [
     { t: "Invasões com objetivo", icon: "guerra", l: [
       "A guerra entre vilas mudou: agora o grupo sai para buscar algo certo. Pode ser alguém de um clã, um lendário, o jinchuuriki, uma relíquia ou um ninja seu que está preso.",
       "Em silêncio vão de 1 a 4 ninjas, e contam velocidade, carisma e inteligência. Demora mais, é mais seguro e tem mais chance. Chegar lutando é rápido, perigoso e alerta a outra vila.",
