@@ -246,7 +246,7 @@ Níveis acima do antigo máximo valem só uma parte (`kv_soft`). Pergaminhos ter
 
 - **Obra do país:** as vilas ativas do país juntam ryō. Quem doa o mínimo ganha 3 dias de +25% de ryō e produção, +50% do recurso típico e missões até 90%.
 - **Ameaça do país:** um bicho do anime por vez (3 por país, em rodízio), 3 dias, até 3 grupos de 12 ninjas por vila, 2 horas por ataque.
-- **Reserva natural:** a vila aluga lotes a outras, que montam estação (nível 1 a 3), mandam trabalhadores e levam a carga pela estrada, com escolta contra bandidos.
+- **Reserva natural:** a vila aluga lotes a outras, que montam estação (nível 1 a 3), mandam trabalhadores e levam a carga pela estrada, com escolta contra bandidos. Tela em `app/reserva`, cenas do anime em `public/arte/reserva` (uma por país, mais estrada, escolta, bandidos e guardas) via `components/ReservaCena.tsx`.
 
 ## 17. Guerra e diplomacia
 

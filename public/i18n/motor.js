@@ -14,8 +14,8 @@
       .replace(MIL, function (_, a, m) { return a + m.replace(/\./g, "\u0001"); }).replace(DEZ, function (_, a, i, d) { return a + i + "\u0002" + d; })
       .replace(/\u0001/g, ",").replace(/\u0002/g, ".");
   }
-  function leve(t) { // "22h" vira 22:00 e "23a" (idade) vira 23y
-    return numeros(t.replace(/\b(\d+)a\b/g, "$1y").replace(/\b(\d\d)h\b(?!\d)/g, "$1:00"));
+  function leve(t) { // "22h" (hora do dia) vira 22:00 e "23a" (idade) vira 23y; "19h 55min", "3d 23h" e "48h" são duração e ficam
+    return numeros(t.replace(/\b(\d+)a\b/g, "$1y").replace(/(\d+d )?\b([01]\d|2[0-3])h\b(?!\d| \d+ ?min)/g, function (m, d, h) { return d ? m : h + ":00"; }));
   }
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
   function criar(dic) {
