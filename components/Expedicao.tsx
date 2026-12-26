@@ -39,7 +39,7 @@ export function bestPlaces(p: Places, goal: Goal, h: Hours, kind: string, countr
 
 function Ficha({ s, p, g, h }: { s: GameState; p: Places; g: Place; h: Hours }) {
   const o: Odds = oddsOf(p, g, h), d = s.defs.regions[g.kind], achar = 1 + (s.mods?.achar ?? 0), str = strengths(p, g, h), e = expected(o, g.reg);
-  const rel = Object.entries(s.defs.relics ?? {}).filter(([, x]) => x.em.includes(g.kind)).sort((a, b) => b[1].tier - a[1].tier);
+  const rel = Object.entries(s.defs.relics ?? {}).filter(([, x]) => x.em?.includes(g.kind)).sort((a, b) => b[1].tier - a[1].tier);
   const L = ({ l, v }: { l: React.ReactNode; v: React.ReactNode }) => <div className="flex items-center justify-between gap-2 border-t border-stone-800 py-1.5 first:border-0"><span className="min-w-0 text-stone-300">{l}</span><span className="shrink-0 text-right tabular-nums">{v}</span></div>;
   return (
     <div className="space-y-3 text-sm">

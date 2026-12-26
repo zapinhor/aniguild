@@ -1,4 +1,5 @@
-// Desenho de cada relíquia (48×48), na cor do nível dela.
+// Foto oficial da arma quando existe; senão o desenho da relíquia (48×48), na cor do nível dela.
+import { fotoArma } from "@/lib/guerra";
 import { TIER } from "@/lib/relics";
 import type { RelicDef } from "@/lib/kv";
 
@@ -29,8 +30,9 @@ const D: Record<string, React.ReactNode> = {
 const ROLO = <path d="M8 5h28a5 5 0 010 10h-2v18h4a5 5 0 010 10H12a5 5 0 01-5-5 5 5 0 015-5h2V15H8a5 5 0 010-10zM20 18v12h8V18zM22 20h4v8h-4z" fillRule="evenodd" />;
 
 export function RelicIcon({ code, d, size = 48, dim }: { code: string; d: RelicDef; size?: number; dim?: boolean }) {
-  const c = TIER[d.tier].c;
-  return <span className={`grid shrink-0 place-items-center rounded-xl border ${dim ? "opacity-45 grayscale" : ""}`} style={{ width: size, height: size, color: c, borderColor: c + "88", background: `radial-gradient(circle at 50% 30%, ${c}33, #0c0a09 75%)`, boxShadow: d.tier === 3 && !dim ? `0 0 14px ${c}55` : undefined }}>
+  const c = TIER[d.tier].c, foto = fotoArma(code, size < 90);
+  if (foto) return <span className={`relative block shrink-0 overflow-hidden rounded-xl border-2 bg-stone-950 ${dim ? "opacity-45 grayscale" : ""}`} style={{ width: size, height: size, borderColor: c + "cc", boxShadow: d.tier >= 3 && !dim ? `0 0 14px ${c}66` : undefined }}><img src={foto} alt="" loading="lazy" className="h-full w-full object-cover" /></span>;
+  return <span className={`grid shrink-0 place-items-center rounded-xl border ${dim ? "opacity-45 grayscale" : ""}`} style={{ width: size, height: size, color: c, borderColor: c + "88", background: `radial-gradient(circle at 50% 30%, ${c}33, #0c0a09 75%)`, boxShadow: d.tier >= 3 && !dim ? `0 0 14px ${c}55` : undefined }}>
     <svg viewBox="0 0 48 48" width={size * 0.66} height={size * 0.66} fill="currentColor" aria-hidden>{D[code] ?? (d.kind === "jutsu" ? ROLO : <path d={cabo} />)}</svg></span>;
 }
-export const TierBadge = ({ d }: { d: RelicDef }) => <span className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: TIER[d.tier].c, background: TIER[d.tier].c + "1f" }}>{TIER[d.tier].l}{d.tier === 3 ? " · única" : ""}</span>;
+export const TierBadge = ({ d }: { d: RelicDef }) => <span className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: TIER[d.tier].c, background: TIER[d.tier].c + "1f" }}>{TIER[d.tier].l}{d.tier >= 3 ? " · única" : ""}</span>;

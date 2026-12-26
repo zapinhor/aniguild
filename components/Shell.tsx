@@ -121,10 +121,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Icon name="shield" size={16} />A proteção da sua vila acaba em {until(state.shield!, now)}. Veja se a defesa está pronta.
           </Link>
         )}
+        {state.gw && state.gw.status < 2 && !active("/grande-guerra/") && (
+          <Link href="/grande-guerra/" data-aviso-guerra className={`mt-2 flex items-center gap-2 rounded-lg border border-red-600 bg-gradient-to-r from-red-950 to-stone-950 px-3 py-1.5 text-sm text-red-100 ${state.gw.status === 1 && state.gw.order ? "kv-pulse" : ""}`}>
+            <Icon name="guerra" size={16} />{state.gw.status === 0 ? `A Grande Guerra começa em ${until(state.gw.at!, now)}. Prepare a vila.` : state.gw.order ? `Grande Guerra: dê a ordem do turno ${state.gw.turn}. Faltam ${until(state.gw.at!, now)}.` : `Grande Guerra: o turno ${state.gw.turn} acaba em ${until(state.gw.at!, now)}.`}
+          </Link>
+        )}
         {state.incoming.length > 0 && (
-          <Link href="/guerra/" className="kv-pulse mt-2 flex items-center gap-2 rounded-lg border border-red-700 bg-red-950/70 px-3 py-1.5 text-sm text-red-100">
+          <Link href="/guerra/#defesa" className="kv-pulse mt-2 flex items-center gap-2 rounded-lg border border-red-700 bg-red-950/70 px-3 py-1.5 text-sm text-red-100">
             <Icon name="alert" size={16} />
-            {state.incoming.map((a) => `${a.from} ataca (${a.n} ninja${a.n > 1 ? "s" : ""}) em ${until(a.arrives_at, now)}`).join(" · ")} — escale a defesa!
+            {state.incoming.map((a) => a.objective === "espioes" ? `Espiões dentro da vila! Eles fogem em ${until(a.arrives_at, now)}` : `${a.from} ataca (${a.n} ninja${a.n > 1 ? "s" : ""}) em ${until(a.arrives_at, now)}`).join(" · ")} — escale a defesa!
           </Link>
         )}
       </header>

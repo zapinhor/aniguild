@@ -10,6 +10,8 @@ import { useFinder } from "./Finder";
 import { useGame } from "./Game";
 import type { Olho } from "@/lib/olho";
 import { OlhoTag } from "./Olho";
+import { FRAG_COR } from "@/lib/guerra";
+import { workLevel } from "@/lib/work";
 import { favoritos, useFoto, useTemFoto, verFoto, type Rostinho } from "@/lib/fotos";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, TRAIT, fmt, happyColor, roleLabel, statusOf, until, type Clan, type GameState, type KageLook, type Resident, rushCost } from "@/lib/kv";
 
@@ -120,10 +122,12 @@ export function RetratoGrande({ ficha, ...p }: { r: Rostinho; clan?: Clan | null
 }
 
 // Itens: ícone de bolsa com cor por tipo
-const ITEM_COLOR: Record<string, string> = { regional: "#38bdf8", produzido: "#f97316", raro: "#e879f9", basico: "#a8a29e" };
+const ITEM_COLOR: Record<string, string> = { regional: "#38bdf8", produzido: "#f97316", raro: "#e879f9", basico: "#a8a29e", terra: "#2dd4bf" };
+const itemCor = (d?: { kind: string; t?: number }) => (d?.kind === "fragmento" ? FRAG_COR[d.t ?? 1] : ITEM_COLOR[d?.kind ?? "basico"] ?? ITEM_COLOR.basico);
+const itemIcon = (d?: { kind: string }) => (d?.kind === "fragmento" ? "shuriken" : "bag");
 export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: number; s: GameState; bare?: boolean }) {
-  if (bare) { const d = s.defs.items[k]; const c = k in RES ? RES[k as keyof typeof RES].color : ITEM_COLOR[d?.kind ?? "basico"];
-    return <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap"><span className="shrink-0" style={{ color: c }}><Icon name={k in RES ? k : "bag"} size={14} /></span><span className="truncate text-xs">{k === "ryo" ? "Ryō" : d?.name ?? k}</span></span>; }
+  if (bare) { const d = s.defs.items[k]; const c = k in RES ? RES[k as keyof typeof RES].color : itemCor(d);
+    return <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap"><span className="shrink-0" style={{ color: c }}><Icon name={k in RES ? k : itemIcon(d)} size={14} /></span><span className="truncate text-xs">{k === "ryo" ? "Ryō" : d?.name ?? k}</span></span>; }
   if (k in RES) return <Res k={k as keyof typeof RES} v={q ?? 0} need={need} />;
   if (k === "scrolls") return <span title="Pergaminho de convocação" className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-orange-300"><Icon name="convocar" size={14} />{fmt(q ?? 0)} pergaminho{(q ?? 0) === 1 ? "" : "s"}</span>;
   const d = s.defs.items[k];
@@ -131,26 +135,28 @@ export function Item({ k, q, need, s, bare }: { k: string; q?: number; need?: nu
   const short = need !== undefined && have < need;
   return (
     <span title={d?.name ?? k} className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${short ? "text-red-400" : ""}`}>
-      <span style={{ color: ITEM_COLOR[d?.kind ?? "basico"] }}><Icon name="bag" size={14} /></span>
+      <span style={{ color: itemCor(d) }}><Icon name={itemIcon(d)} size={14} /></span>
       <span className="text-xs text-stone-400">{d?.name ?? k}</span> {fmt(need ?? q ?? have)}
     </span>
   );
 }
 
 // Seletor de ninjas usado em missões, expedições, ataques, eventos e no Exame
-export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime, top = "power", noTeams }: {
-  noTeams?: boolean;
+export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter, note, anytime, top = "power", noTeams, civis, dentro }: {
+  noTeams?: boolean; civis?: boolean; dentro?: number[];   // civis: escolhe trabalhadores; dentro: quem já está no posto continua podendo ser marcado
   s: GameState; now: number; value: number[]; onChange: (ids: number[]) => void; max: number; minAge?: number;
-  filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null; anytime?: boolean; top?: "power" | "charisma";
+  filter?: (r: Resident) => boolean; note?: (r: Resident) => string | null; anytime?: boolean; top?: "power" | "charisma" | "furtivo";
 }) {
   const clan = (id: number | null) => s.clans.find((c) => c.id === id) ?? null, [all, setAll] = useState(false);
-  const ninjas = s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && r.age >= minAge && (!filter || filter(r))).sort((a, b) => b[top] - a[top] || b.power - a.power);
+  const nota = (r: Resident) => (civis ? workLevel(r, "extracao") * 1000 + r.def : top === "furtivo" ? r.speed + r.intel + r.charisma : r[top]);
+  const ninjas = s.residents.filter((r) => r.status === "morador" && (civis ? r.role === "civil" && !r.is_kage : r.role === "ninja" && r.rank >= 0) && r.age >= minAge && (!filter || filter(r))).sort((a, b) => nota(b) - nota(a) || b.power - a.power);
   const t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
-  const free = (r: Resident) => anytime || !r.medic && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
-  const why = (r: Resident) => r.medic ? "de plantão no hospital" : t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
-  const ready = ninjas.filter(free), off = ninjas.length - ready.length, f = useFinder(all ? ninjas : ready, s.clans, top === "charisma" ? "Mais carisma primeiro" : "Mais fortes primeiro", true), chosen = ninjas.filter((r) => value.includes(r.id));
+  const free = (r: Resident) => anytime || !!dentro?.includes(r.id) || !r.medic && !r.land && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now;
+  const why = (r: Resident) => r.medic ? "de plantão no hospital" : r.land ? "em terra rara" : t(r.busy_until) > now ? "fora da vila" : t(r.injured_until) > now ? "ferido" : `descansando ${until(r.rest_until!, now)}`;
+  const ready = ninjas.filter(free), off = ninjas.length - ready.length, f = useFinder(all ? ninjas : ready, s.clans, civis ? "Mais experientes primeiro" : top === "charisma" ? "Mais carisma primeiro" : top === "furtivo" ? "Melhores espiões primeiro" : "Mais fortes primeiro", true), chosen = ninjas.filter((r) => value.includes(r.id));
+  if (!ninjas.length && civis) return <p className="text-sm text-stone-500">Nenhum civil adulto na vila.</p>;
   if (!ninjas.length) return <p className="text-sm text-stone-500">Nenhum ninja disponível{minAge > 12 ? ` com ${minAge} anos ou mais` : ""}. Forme estudantes na aba Academia.</p>;
-  const teams = max >= 4 && !noTeams ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
+  const teams = max >= 4 && !noTeams && !civis ? (s.teams ?? []).map((tm) => ({ tm, ids: [tm.leader_id, ...tm.member_ids] })).filter(({ ids }) => ids.every((id) => { const r = ninjas.find((x) => x.id === id); return r && free(r); })) : [];
   return (
     <div className="space-y-1.5">
       {teams.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="text-stone-500">Equipe completa (+15%):</span>
@@ -166,12 +172,13 @@ export function NinjaPicker({ s, now, value, onChange, max, minAge = 12, filter,
         const on = value.includes(r.id) && free(r); const ok = free(r);
         const extra = note?.(r);
         return (
-          <button key={r.id} disabled={!ok} onClick={() => onChange(on ? value.filter((x) => x !== r.id) : max === 1 ? [r.id] : value.length < max ? [...value, r.id] : value)}
+          <button key={r.id} data-ninja={r.id} disabled={!ok} onClick={() => onChange(on ? value.filter((x) => x !== r.id) : max === 1 ? [r.id] : value.length < max ? [...value, r.id] : value)}
             className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-sm ${on ? "border-red-500 bg-red-950/40" : "border-stone-800 hover:bg-stone-800"} disabled:opacity-40`}>
             <Avatar r={r} clan={clan(r.clan_id)} size={30} />
             <div className="min-w-0 flex-1"><div className="truncate font-semibold">{r.name}</div>
               <div className="text-[11px] text-stone-500">{roleLabel(r)} · {Math.floor(r.age)}a{!ok ? " · " + why(r) : ""}{extra ? " · " + extra : ""}</div></div>
-            <span className="flex items-center gap-1 text-xs text-stone-400"><Icon name="sword" size={12} />{r.power}</span>
+            {top === "furtivo" ? <span className="grid shrink-0 grid-cols-3 gap-1.5 text-center text-[11px] tabular-nums">{(["speed", "charisma", "intel"] as const).map((a) => <span key={a}><span className="block text-[9px] leading-none text-stone-500">{ATTR_SHORT[a]}</span><b style={{ color: ATTR_COLOR[a] }}>{r[a]}</b></span>)}</span>
+              : civis ? <span className="shrink-0 text-xs text-stone-400">nível {workLevel(r, "extracao")}</span> : <span className="flex items-center gap-1 text-xs text-stone-400"><Icon name="sword" size={12} />{r.power}</span>}
           </button>
         );
       })}{f.more}</div>

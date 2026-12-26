@@ -6,7 +6,7 @@ import { NOTAS, temNota } from "./notas";
 export type Tela = { href: string; label: string; torre?: number; master?: boolean };
 export type Area = { label: string; icon: string; telas: Tela[] };
 export const AREAS: Area[] = [
-  { label: "Vila", icon: "vila", telas: [{ href: "/", label: "Vila" }, { href: "/recursos/", label: "Recursos" }, { href: "/reliquias/", label: "Relíquias" }] },
+  { label: "Vila", icon: "vila", telas: [{ href: "/", label: "Vila" }, { href: "/recursos/", label: "Recursos" }, { href: "/reliquias/", label: "Relíquias" }, { href: "/forja/", label: "Forja" }] },
   { label: "Moradores", icon: "moradores", telas: [{ href: "/moradores/", label: "Moradores" }, { href: "/casamentos/", label: "Casamentos" }, { href: "/clas/", label: "Clãs e linhagens" }, { href: "/hospital/", label: "Hospital" }] },
   { label: "Construções", icon: "construcoes", telas: [{ href: "/construcoes/", label: "Construções" }] },
   { label: "Missões", icon: "missoes", telas: [{ href: "/missoes/", label: "Missões" }, { href: "/expedicoes/", label: "Expedições", torre: 3 }, { href: "/ao-vivo/", label: "Ao vivo" }] },
@@ -15,7 +15,7 @@ export const AREAS: Area[] = [
   { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
   { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },
   { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
-  { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra", torre: 4 }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }, { href: "/jinchuuriki/", label: "Jinchuuriki" }] },
+  { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra e invasões", torre: 4 }, { href: "/terras/", label: "Terras raras", torre: 3 }, { href: "/raid/", label: "Raids" }, { href: "/grande-guerra/", label: "Grande Guerra" }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }, { href: "/jinchuuriki/", label: "Jinchuuriki" }] },
   { label: "Lendários", icon: "lendario", telas: [{ href: "/lendarios/", label: "Lendários", torre: 5 }] },
   { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }, { href: "/novidades/", label: "Notas da versão" }] },
   { label: "Ranking", icon: "ranking", telas: [{ href: "/ranking/", label: "Ranking" }] },
@@ -47,6 +47,10 @@ export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
   if (s.reserva) o["/reserva/"] = { n: s.reserva, tone: "amber", title: "Propostas de aluguel e escolta esperando você" };
   if (s.work?.todo) o["/obra/"] = { text: "doar", tone: "amber", title: "Você já pode pagar o mínimo que dá direito ao bônus da obra" };
   if (s.incoming.length) o["/guerra/"] = { n: s.incoming.length, tone: "red", title: "Ataques chegando", pulse: true };
+  if (s.raid) o["/raid/"] = { text: "chefe", tone: "red", title: "Um chefe de raid apareceu e sua vila ainda não lutou" };
+  if (s.terra) o["/terras/"] = { n: s.terra, tone: "red", title: "Suas terras raras precisam de atenção", pulse: true };
+  if (s.gw?.status === 1) o["/grande-guerra/"] = s.gw.order ? { text: "ordens", tone: "red", title: "Dê a ordem deste turno da Grande Guerra", pulse: true } : { text: "guerra", tone: "red", title: "A Grande Guerra está acontecendo" };
+  else if (s.gw?.status === 0) o["/grande-guerra/"] = { text: "convocação", tone: "red", title: "A Grande Guerra foi declarada" };
   const jin = s.besta?.host ? s.residents.find((r) => r.id === s.besta!.host)?.jin : null;
   if (s.besta && !s.besta.host) o["/jinchuuriki/"] = { text: "escolher", tone: "red", title: `Escolha quem vai guardar ${s.besta.name}`, pulse: true };
   else if (jin?.w) o["/jinchuuriki/"] = { text: "perigo", tone: "red", title: `${s.besta!.name} está tentando sair`, pulse: true };

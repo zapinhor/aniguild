@@ -1,4 +1,5 @@
 "use client";
+import { Preparos } from "@/components/Preparos";
 import Link from "next/link";
 import { workLevel } from "@/lib/work";
 import { useEffect, useMemo, useState } from "react";
@@ -116,6 +117,7 @@ export default function Recursos() {
         </div>
       )}
 
+      <Preparos />
       <AllResources s={s} produced={P.keys} />
 
       <Modal open={assign && !!cur} onClose={() => setAssign(false)} title={cur ? `Atribuir: ${itemName(s, cur.k)}` : ""}>
@@ -148,9 +150,11 @@ export default function Recursos() {
   );
 }
 
-const KIND: Record<string, [string, string]> = { basico: ["Básicos", "#a8a29e"], regional: ["Regionais", "#38bdf8"], produzido: ["Produzidos", "#f97316"], raro: ["Raros", "#e879f9"] };
+const KIND: Record<string, [string, string]> = { basico: ["Básicos", "#a8a29e"], regional: ["Regionais", "#38bdf8"], produzido: ["Produzidos", "#f97316"], raro: ["Raros", "#e879f9"], terra: ["Terras raras", "#2dd4bf"], fragmento: ["Fragmentos", "#fbbf24"] };
 function where(s: GameState, k: string, d: { kind: string; country?: string | null }, produced: string[]) {
   if (produced.includes(k)) return "sua vila produz";
+  if (d.kind === "terra") return "terras raras e raids";
+  if (d.kind === "fragmento") return "raids e Grande Guerra";
   if (d.kind === "raro") return "expedições perigosas e jogadores";
   if (d.country) return `típico do ${COUNTRIES[d.country as Country]?.name ?? ({ chuva: "País da Chuva", grama: "País da Grama", ondas: "País das Ondas", cachoeira: "País da Cachoeira" } as Record<string, string>)[d.country] ?? d.country}`;
   if (k === "armas") return "ferreiros (precisa de Ferraria)";

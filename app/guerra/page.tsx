@@ -5,6 +5,9 @@ import { Icon } from "@/components/Icon";
 import { Chave } from "@/components/Chave";
 import { useRpc } from "@/components/useRpc";
 import { Item, NinjaPicker, Tabs } from "@/components/ui";
+import { Invadir } from "@/components/Invadir";
+import { RelatoInvasao, Vigilancia } from "@/components/Vigilancia";
+import type { Invasoes } from "@/lib/guerra";
 import type { MapRegion } from "@/components/World";
 import { OBJECTIVE, ago, fmt, novaVila, until } from "@/lib/kv";
 
@@ -25,12 +28,12 @@ export default function Guerra() {
   const now = useNow();
   const s = state!;
   const { data: w, reload } = useRpc<War>("kv_war");
-  const [tab, setTab] = useState<"defesa" | "ataque" | "conquista" | "relatorios">("defesa");
+  const { data: inv, reload: reinv } = useRpc<Invasoes>("kv_invasoes");
+  const [tab, setTab] = useState<"invadir" | "defesa" | "ataque" | "conquista" | "relatorios">("invadir");
   const [target, setTarget] = useState("");
-  const [obj, setObj] = useState<"saque" | "sequestro">("saque");
   const [team, setTeam] = useState<number[]>([]);
-  useEffect(() => { const t = new URLSearchParams(window.location.search).get("alvo"); if (t) { setTarget(t); setTab("ataque"); } }, []);
-  if (!w) return <p className="text-stone-500">Carregando…</p>;
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get("alvo"); if (t) setTarget(t); const h = () => { if (window.location.hash === "#defesa") setTab("defesa"); }; h(); window.addEventListener("hashchange", h); return () => window.removeEventListener("hashchange", h); }, []);
+  if (!w || !inv) return <p className="text-stone-500">Carregando…</p>;
   const defenders = s.residents.filter((r) => r.status === "morador" && r.defender);
   const myTorre = w.torre;
   const tgt = w.targets.find((t) => t.id === target);
@@ -39,7 +42,11 @@ export default function Guerra() {
   return (
     <div>
       <h1 className="h1">Guerra</h1>
-      <p className="sub">Ataques abrem com a Torre 4. Saque leva 20% dos recursos; sequestro traz um morador (de preferência com kekkei genkai). Vilas novas ficam 7 dias protegidas. Ninjas que morrem não voltam — e cada morte entristece a vila.</p>
+      <p className="sub">Mande um grupo a outra vila buscar alguém de um clã, um lendário, o jinchuuriki ou uma relíquia, em silêncio ou lutando. Ataques abrem com a Torre 4, e vilas novas ficam 7 dias protegidas. Ninjas que morrem não voltam.</p>
+      {inv.in.length > 0 && <div className="panel mb-4 border-red-700 bg-red-950/40" data-invasao-dentro>
+        <h2 className="mb-1 flex items-center gap-2 font-bold text-red-200"><Icon name="alert" />Invasão!</h2>
+        {inv.in.map((i) => <div key={i.id} className="text-sm">{i.style === "assalto" ? <><span translate="no">{i.from}</span> mandou {i.n} ninjas contra a vila. Eles agem em <b className="kv-pulse">{until(i.ends_at, now)}</b></> : <>Os vigias viram espiões desconhecidos dentro da vila. Eles fogem em <b className="kv-pulse">{until(i.ends_at, now)}</b></>}</div>)}
+        <p className="mt-1 text-xs text-red-200/80">Escale os melhores defensores e dobre a guarda. Vale até o último minuto.</p>{tab !== "defesa" && <button className="btn btn-sm mt-2" data-abrir-defesa onClick={() => setTab("defesa")}><Icon name="shield" size={14} />Abrir a defesa</button>}</div>}
       {w.incoming.length > 0 && (
         <div className="panel mb-4 border-red-700 bg-red-950/40">
           <h2 className="mb-1 flex items-center gap-2 font-bold text-red-200"><Icon name="alert" />Ataques chegando</h2>
@@ -47,10 +54,13 @@ export default function Guerra() {
           <p className="mt-1 text-xs text-red-200/80">Escale defensores agora (aba Defesa). Ninjas fora da vila não defendem.</p>
         </div>
       )}
-      <Tabs value={tab} onChange={setTab} items={[["defesa", "Defesa"], ["ataque", "Atacar vila"], ["conquista", "Conquistar região"], ["relatorios", `Relatórios (${w.reports.length})`]]} />
+      <Tabs value={tab} onChange={setTab} items={[["invadir", "Invadir"], ["defesa", "Defesa e vigilância"], ["ataque", "Saque"], ["conquista", "Conquistar região"], ["relatorios", `Relatórios (${w.reports.length + inv.reports.length})`]]} />
+
+      {tab === "invadir" && <Invadir d={inv} inicio={target || undefined} reload={() => { reinv(); reload(); }} />}
 
       {tab === "defesa" && (
         <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-4"><Vigilancia d={inv} reload={reinv} />
           <div className="panel space-y-2">
             <h2 className="font-bold">Poder de defesa: {fmt(Number(w.defense.total ?? 0))}</h2>
             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -61,7 +71,7 @@ export default function Guerra() {
             </div>
             <p className="text-[11px] text-stone-500">Defensores somam o poder todo e a patrulha soma 10% do dela. Muralha +15%/nível, cada arma +0,5% (até 30%), pólvora gasta 5 para +10%. Aliados da sua aliança mandam 25% da defesa escalada deles.</p>
             {new Date(w.protected_until).getTime() > now && <p className="text-xs text-sky-300"><Icon name="shield" size={13} /> Protegida por mais {until(w.protected_until, now)}.</p>}
-          </div>
+          </div></div>
           <div className="panel space-y-2">
             <h2 className="font-bold">Escalar defensores</h2>
             <Chave on={!!s.village.auto_def} label="Defesa automática" hint={`se faltarem defensores, os mais fortes em casa completam ${s.config.auto_def ?? 6}`} onChange={(on) => act("kv_auto_set", { p_what: "defesa", p_on: on }, on ? "Defesa automática ligada." : "Defesa automática desligada.").then(reload)} />
@@ -96,13 +106,13 @@ export default function Guerra() {
             })}
           </div>
           <div className="panel h-fit space-y-3 md:sticky md:top-20">
-            <h2 className="font-bold">{tgt ? `Atacar ${tgt.name}` : "Escolha um alvo"}</h2>
-            <div className="flex gap-1">{(["saque", "sequestro"] as const).map((o) => <button key={o} onClick={() => setObj(o)} className={`flex-1 rounded-lg border py-1.5 text-sm ${obj === o ? "border-red-500 bg-red-950/40" : "border-stone-700"}`}>{OBJECTIVE[o]}</button>)}</div>
+            <h2 className="font-bold">{tgt ? `Saquear ${tgt.name}` : "Escolha um alvo"}</h2>
+            <p className="text-xs text-stone-400">O saque leva 20% dos recursos da outra vila. Para trazer alguém ou uma relíquia, use a aba Invadir.</p>
             <NinjaPicker s={s} now={now} value={team} onChange={setTeam} max={8} minAge={16} />
             {novaVila(s, now) && myTorre >= 4 && <p className="rounded-lg border border-amber-800 bg-amber-950/30 p-2 text-xs text-amber-200">Sua vila ainda tem a proteção de vila nova por {until(w.protected_until, now)}. <b>Atacar acaba com ela na hora.</b></p>}
             <button className="btn w-full" disabled={!tgt || !team.length || myTorre < 4} onClick={async () => {
               if (novaVila(s, now) && !confirm("Atacar acaba com a proteção de vila nova da sua vila. Marchar mesmo assim?")) return;
-              const r = await act("kv_attack", { p_target: target, p_objective: obj, p_ninjas: team }, `Tropas a caminho de ${tgt?.name}!`);
+              const r = await act("kv_attack", { p_target: target, p_objective: "saque", p_ninjas: team }, `Tropas a caminho de ${tgt?.name}!`);
               if (r !== null) { setTeam([]); reload(); }
             }}><Icon name="guerra" size={16} />Marchar ({team.length}/8)</button>
             <p className="text-[11px] text-stone-500">O tempo de marcha depende da distância. O alvo recebe um alerta e pode escalar a defesa.</p>
@@ -114,7 +124,8 @@ export default function Guerra() {
 
       {tab === "relatorios" && (
         <div className="space-y-2">
-          {w.reports.length === 0 && <p className="text-sm text-stone-500">Nenhuma batalha ainda.</p>}
+          {w.reports.length + inv.reports.length === 0 && <p className="text-sm text-stone-500">Nenhuma batalha ainda.</p>}
+          {inv.reports.map((r) => <RelatoInvasao key={`i${r.id}`} r={r} plans={inv.plans} />)}
           {w.reports.map((r) => {
             const good = r.mine ? r.report.win : !r.report.win;
             return (

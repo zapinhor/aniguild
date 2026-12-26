@@ -147,7 +147,10 @@ begin
     'next', case when p.id is not null then jsonb_build_object('boss', p.boss, 'starts_at', p.starts_at) end,
     'past', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'boss', q.boss, 'won', q.status = 2, 'at', q.closed_at, 'left', round(100 * q.hp / q.hp0), 'best', (select w.name from kv_raid_shares h join kv_villages w on w.id = h.village_id where h.raid_id = q.id and h.dmg > 0 order by h.dmg desc limit 1), 'mine', (select jsonb_build_object('pct', pct, 'dmg', dmg, 'prizes', prizes) from kv_raid_shares where raid_id = q.id and village_id = v.id)) order by q.id desc), '[]') from (select * from kv_raids where status >= 2 order by id desc limit 10) q));
 end $$;
+-- quem da vila tem o elemento que fere o chefe: cálculo pesado, a tela pede só ao abrir
+create or replace function kv_raid_fit() returns jsonb language sql stable security definer set search_path to 'public' as $$
+  select coalesce(jsonb_agg(q.id), '[]') from (select boss from kv_raids where status = 1 order by id desc limit 1) b, kv_residents q where q.village_id = (kv_require_village()).id and q.status = 'morador' and q.role = 'ninja' and q.rank >= 2 and not q.is_kage and kv_kit(q)->'elements' ? (kv_boss_defs()->b.boss->>'weak') $$;
 select pg_temp.troca('kv_push_kind(text,text)', $q$when k = 'ameaca' then 'pais'$q$, $q$when k = 'raid' and (t like 'Raid aberto%' or t like '%Prêmios:%') then 'pais' when k = 'ameaca' then 'pais'$q$);
 select pg_temp.troca('kv_state(jsonb)', $q$'terra', (select count(*)$q$, $q$'raid', (select count(*) from kv_raids q where q.status = 1 and q.ends_at > now() and not exists (select 1 from kv_raid_groups z where z.raid_id = q.id and z.village_id = v.id)), 'terra', (select count(*)$q$);
 revoke all on function kv_raid_bonus(text,bigint[]), kv_raid_world(), kv_raid_prize(uuid,text,boolean,jsonb), kv_raid_tick() from public, anon, authenticated;
-revoke all on function kv_raid_send(bigint[],text), kv_raid() from public, anon; grant execute on function kv_raid_send(bigint[],text), kv_raid() to authenticated;
+revoke all on function kv_raid_send(bigint[],text), kv_raid(), kv_raid_fit() from public, anon; grant execute on function kv_raid_send(bigint[],text), kv_raid(), kv_raid_fit() to authenticated;

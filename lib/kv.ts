@@ -25,13 +25,13 @@ export type Resident = {
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; dote?: import("./dote").Dote | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
-  jin?: import("./jin").Jin | null; fav_by?: string | null; loan_from?: string | null;
+  land?: import("./guerra").NaTerra | null; jin?: import("./jin").Jin | null; fav_by?: string | null; loan_from?: string | null;
 };
 // logo e cor da vila: a = fundo, b = borda, c = desenho, d = detalhe
 export type VCrest = { s: string; f: string; p?: string; t?: string; z?: number; a: string; b: string; c: string; d: string };
 export type Flag = { id: string; crest?: VCrest | null; color?: string | null; art_at?: string | null; cos?: import("./premios").Cos | null };
-export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vila"; tier: 1 | 2 | 3; fx: Record<string, number>; em: string[]; mv?: string[]; desc: string };
-export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; finder?: string; place?: string; at: string };
+export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vila"; tier: 0 | 1 | 2 | 3 | 4; uses?: number; rec?: Record<string, number>; fh?: number; fl?: number; fx: Record<string, number>; em?: string[]; mv?: string[]; desc: string };
+export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; uses?: number; plus?: number; gem?: string; finder?: string; place?: string; at: string };
 export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
   grade?: number; rarity?: number; genes?: number[]; custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string; poder?: import("./dote").Poder | null; olhar?: boolean };
@@ -53,7 +53,7 @@ export type Expedition = { id: number; region_id: number; region: string; kind?:
 export type Council = { id: number; code: string; text: string; data: Record<string, unknown>; expires_at: string };
 export type Incoming = { id: number; from: string; from_id: string; objective: string; started_at: string; arrives_at: string; n: number };
 export type Outgoing = { id: number; to: string | null; to_id: string | null; region_id: number | null; objective: string; started_at: string; arrives_at: string; ninja_ids: number[] };
-export type ItemDef = { name: string; price: number; kind: "basico" | "regional" | "produzido" | "raro"; country?: string };
+export type ItemDef = { name: string; price: number; kind: "basico" | "regional" | "produzido" | "raro" | "terra" | "fragmento"; t?: number; country?: string };
 export type RegionDef = { danger: number; name: string; peril: string; fail: string; loot: string[] };
 export type Mission = { id: number; code: string; team_id: number | null; team_name: string | null; auto?: boolean; ninja_ids: number[]; started_at: string; ends_at: string; done: boolean; route?: string[] | null; hosp_name?: string | null; result: { ok: boolean; chance: number; casualty: string | null; ambush?: string } | null };
 export type LogEntry = { id: number; at: string; kind: string; text: string };
@@ -112,7 +112,8 @@ export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null; queue?: number; each?: number | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; jonin_ext?: { starts_at: string; live: boolean; mine: number[] } | null; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; offers?: number; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[]; besta?: { tails: number; name: string; color: string; host_until: string | null; host: number | null } | null;
+  expeditions: Expedition[]; incoming: Incoming[]; raid?: number; terra?: number; gw?: { status: number; at: string | null; turn: number; order: boolean } | null;   // order: falta a ordem deste turno
+  offers?: number; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[]; besta?: { tails: number; name: string; color: string; host_until: string | null; host: number | null } | null;
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
 /** Ainda na proteção de vila nova (que acaba no prazo ou quando a própria vila ataca). */
@@ -135,7 +136,7 @@ export const COUNTRIES: Record<Country, { name: string; color: string; bonus: st
 export const JOB_LABEL: Record<string, string> = {
   agricultor: "Agricultor", pescador: "Pescador", lenhador: "Lenhador", mineiro: "Mineiro",
   construtor: "Construtor", policial: "Policial", medico: "Médico", professor: "Professor",
-  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante", escolta: "Guarda de escolta", extracao: "Extrator na reserva",
+  coletor: "Coletor", ferreiro: "Ferreiro", comerciante: "Comerciante", escolta: "Guarda de escolta", extracao: "Extrator",
 };
 export const JOB_DESC: Record<string, string> = {
   agricultor: "Produz comida. Resistência ajuda.", pescador: "Produz comida. Velocidade ajuda.",
@@ -220,7 +221,7 @@ export const BONUS: Record<string, string> = {
   ataque: "+20% de ataque", defesa: "+20% de defesa", expedicao: "+25% de sucesso em expedições", cura: "Feridos curam 2× mais rápido",
   missao: "+15% de sucesso em missões", producao: "+15% de produção", aprovacao: "Aprovação nunca cai abaixo de 30%",
 };
-export const OBJECTIVE: Record<string, string> = { saque: "Saque", sequestro: "Sequestro", conquista: "Conquista" };
+export const OBJECTIVE: Record<string, string> = { saque: "Saque", sequestro: "Sequestro", conquista: "Conquista", invasao: "Invasão", espioes: "Espiões na vila" };
 /** Dia e hora curtos: 23/12 14:05 */
 export const hm = (x: string) => new Date(x).toLocaleString(LOC, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 export const itemName = (s: { defs: { items: Record<string, ItemDef> } } | null, k: string) =>
@@ -267,6 +268,7 @@ export function roleLabel(r: Resident) {
 }
 export function statusOf(r: Resident, now = Date.now()) {
   if (r.station_id) return "Na estação da reserva";
+  if (r.land) return r.injured_until && new Date(r.injured_until).getTime() > now ? "Ferido em terra rara" : "Em terra rara";
   if (r.busy_until && new Date(r.busy_until).getTime() > now) return "Fora da vila";
   if (r.injured_until && new Date(r.injured_until).getTime() > now) return "Ferido";
   if (r.rest_until && new Date(r.rest_until).getTime() > now) return "Descansando";

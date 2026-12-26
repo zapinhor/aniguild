@@ -17,7 +17,7 @@ type Book = { item: string; fee: number; stock: number; ryo: number; npc_buy: nu
   sells: Order[]; buys: Order[]; deals: { qty: number; price: number; at: string }[];
   mine: { id: number; side: string; item: string; qty: number; filled: number; price: number; auto?: boolean }[] };
 
-const KIND_LABEL: Record<string, string> = { basico: "Básicos", regional: "Regionais", produzido: "Produzidos", raro: "Raros" };
+const KIND_LABEL: Record<string, string> = { basico: "Básicos", regional: "Regionais", produzido: "Produzidos", raro: "Raros", terra: "Terras raras", fragmento: "Fragmentos" };
 
 // desconto ou acréscimo que a vila dona dá para a sua
 function Ajuste({ o }: { o: { price: number; base?: number } }) {

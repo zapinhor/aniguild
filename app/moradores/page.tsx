@@ -43,7 +43,7 @@ const tempo = (x?: string | null) => (x ? new Date(x).getTime() : 0);
 // cartão do morador: quem é, o que faz, como está e o próximo passo dele
 function Cartao({ r, h, now, fn, onOpen }: { r: Resident; h: number; now: number; fn: Fn | ""; onOpen: () => void }) {
   const { state, act } = useGame(), s = state!, clan = s.clans.find((c) => c.id === r.clan_id) ?? null, e = emotionOf(r, h, now), adulto = age(r) >= 16, civil = r.role === "civil";
-  const time = s.teams.find((t) => t.leader_id === r.id || t.member_ids.includes(r.id)), tr = trainOf(s, r), sn = sageOf(s, r), st = statusOf(r, now), volta = tempo(r.busy_until) > now ? r.busy_until : tempo(r.injured_until) > now ? r.injured_until : tempo(r.rest_until) > now ? r.rest_until ?? null : null;
+  const time = s.teams.find((t) => t.leader_id === r.id || t.member_ids.includes(r.id)), tr = trainOf(s, r), sn = sageOf(s, r), st = statusOf(r, now), volta = r.land ? (tempo(r.injured_until) > now ? r.injured_until : null) : tempo(r.busy_until) > now ? r.busy_until : tempo(r.injured_until) > now ? r.injured_until : tempo(r.rest_until) > now ? r.rest_until ?? null : null;
   const d = doing(r), nota = d && canDo(r, d) ? fitness(r, d, s) : null, top = civil && adulto ? bestFns(r, s, 1)[0] : null;
   // sugestão: só funções civis liberadas, e só quando rende bem mais
   const melhor = top?.fns.find((f) => f !== "ninja" && f !== "medico_ninja" && s.defs.jobs[f] && !(s.defs.jobs[f].need && !s.buildings[s.defs.jobs[f].need!]?.level)), troca = melhor && !r.is_kage && (!d || (!top!.fns.includes(d) && top!.score - (nota ?? 0) >= 15));

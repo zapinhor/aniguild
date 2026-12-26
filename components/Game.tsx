@@ -168,6 +168,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       ...state.residents.map((r) => r.pregnant_until),
       ...(state.expeditions ?? []).filter((e) => !e.done).map((e) => e.ends_at),
       ...(state.incoming ?? []).map((a) => a.arrives_at),
+      state.gw?.at,
       state.village.next_traveler_at,
       state.exam && !state.exam.live && state.exam.phase === 0 ? state.exam.starts_at : null,
     ].filter(Boolean).map((t) => new Date(t!).getTime());

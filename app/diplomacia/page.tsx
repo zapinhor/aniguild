@@ -8,7 +8,7 @@ import { useRpc } from "@/components/useRpc";
 import { Avatar, ClanTag, Tabs } from "@/components/ui";
 import type { Visit } from "@/components/World";
 import { rpc } from "@/lib/supabase";
-import { ago, fmt, itemName } from "@/lib/kv";
+import { ago, fmt, itemName, type GameState } from "@/lib/kv";
 
 type Dip = {
   me: string; torre: number; gifts_left: number;
@@ -22,7 +22,9 @@ type Dip = {
   proposals: { id: number; incoming: boolean; dowry: number; from: string; to: string; mine: string; theirs: string }[];
 };
 type Tab = "amigos" | "alianca" | "acordos" | "casamento";
-const TRADE = ["ryo", "food", "wood", "stone", "ferro", "ervas", "polvora", "sal", "metal_condutor", "seda", "papel_selo", "armas", "cristal_chakra", "metal_meteoro", "pergaminho"];
+const BASE = ["ryo", "food", "wood", "stone", "ferro", "ervas", "polvora", "sal", "metal_condutor", "seda", "papel_selo", "armas", "cristal_chakra", "metal_meteoro", "pergaminho"];
+// tudo que dá para dar ou trocar: os de sempre, mais os recursos das terras raras e os fragmentos
+const trocaveis = (s: GameState) => [...BASE, ...Object.keys(s.defs.items).filter((k) => ["terra", "fragmento"].includes(s.defs.items[k].kind))];
 
 export default function Diplomacia() {
   const { state, act } = useGame();
@@ -96,7 +98,7 @@ function Gift({ s, onSend, left }: { s: S; target: string; left: number; onSend:
   const [it, setIt] = useState("food"); const [q, setQ] = useState(50);
   return (
     <span className="flex items-center gap-1 text-xs">
-      <select value={it} onChange={(e) => setIt(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{TRADE.map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
+      <select value={it} onChange={(e) => setIt(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{trocaveis(s).map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
       <input type="number" value={q} min={1} max={1000} onChange={(e) => setQ(+e.target.value)} className="w-16 rounded border border-stone-700 bg-stone-900 p-1" />
       <button className="btn-ghost btn-sm" disabled={left <= 0} onClick={() => onSend(it, q)}>Presentear</button>
     </span>
@@ -145,7 +147,7 @@ function Alliance({ d, s, a }: { d: Dip; s: S; a: A }) {
           <h2 className="font-bold">Banco da aliança</h2>
           <div className="flex flex-wrap gap-2 text-xs">{Object.entries(al.bank ?? {}).filter(([, v]) => v > 0).map(([k, v]) => <span key={k} className="rounded bg-stone-900 px-2 py-1">{itemName(s, k)}: {fmt(v)}</span>)}{!Object.values(al.bank ?? {}).some((v) => v > 0) && <span className="text-stone-500">Vazio.</span>}</div>
           <div className="flex flex-wrap items-center gap-1 text-xs">
-            <select value={it} onChange={(e) => setIt(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{TRADE.map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
+            <select value={it} onChange={(e) => setIt(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{trocaveis(s).map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
             <input type="number" min={1} value={q} onChange={(e) => setQ(+e.target.value)} className="w-20 rounded border border-stone-700 bg-stone-900 p-1" />
             <button className="btn-ghost btn-sm" onClick={() => a("kv_alliance_deposit", { p_item: it, p_qty: q }, "Depositado.")}>Depositar</button>
             {leader && <><select value={to} onChange={(e) => setTo(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1"><option value="">para…</option>{al.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
@@ -218,9 +220,9 @@ function Routes({ d, s, a, target, setTarget }: { d: Dip; s: S; a: A; target: st
         <VillagePick value={target} onChange={setTarget} />
         <div className="flex flex-wrap items-center gap-1 text-xs">
           Mando <input type="number" min={1} value={gq} onChange={(e) => setGq(+e.target.value)} className="w-16 rounded border border-stone-700 bg-stone-900 p-1" />
-          <select value={give} onChange={(e) => setGive(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{TRADE.filter((k) => k !== "ryo").map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
+          <select value={give} onChange={(e) => setGive(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{trocaveis(s).filter((k) => k !== "ryo").map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
           e recebo <input type="number" min={1} value={rq} onChange={(e) => setRq(+e.target.value)} className="w-16 rounded border border-stone-700 bg-stone-900 p-1" />
-          <select value={get} onChange={(e) => setGet(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{TRADE.filter((k) => k !== "ryo").map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
+          <select value={get} onChange={(e) => setGet(e.target.value)} className="rounded border border-stone-700 bg-stone-900 p-1">{trocaveis(s).filter((k) => k !== "ryo").map((k) => <option key={k} value={k}>{itemName(s, k)}</option>)}</select>
           por dia
         </div>
         <button className="btn btn-sm" disabled={!target || d.torre < 3} onClick={() => a("kv_route_propose", { p_target: target, p_give: give, p_give_qty: gq, p_get: get, p_get_qty: rq }, "Rota proposta.")}>Propor rota</button>

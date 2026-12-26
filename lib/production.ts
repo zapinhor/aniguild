@@ -29,7 +29,7 @@ export const producible = (m: Mods) => ["food", "wood", "stone", "ryo", m.region
 export function patrulhaPorHora(s: GameState, now: number) {
   const v = s.village, c = s.config, t = (x?: string | null) => (x ? new Date(x).getTime() : 0);
   if (!v.patrol || v.master) return 0;
-  return s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && !r.is_kage && !r.medic && !r.station_id && r.id !== v.director_id && !(v.prof_ids ?? []).includes(r.id) && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now)
+  return s.residents.filter((r) => r.status === "morador" && r.role === "ninja" && r.rank >= 0 && !r.is_kage && !r.medic && !r.station_id && !r.land && r.id !== v.director_id && !(v.prof_ids ?? []).includes(r.id) && t(r.busy_until) < now && t(r.injured_until) < now && t(r.rest_until) < now)
     .reduce((a, r) => a + (r.rank === 0 ? c.patrol_genin ?? 1.5 : r.rank === 1 ? c.patrol_chunin ?? 3 : c.patrol_jounin ?? 5), 0);
 }
 
