@@ -1,12 +1,13 @@
 "use client";
 // Clãs e linhagens: clãs da vila, laboratório de mutações e o livro dos clãs descobertos no mundo.
 import { useMemo, useState } from "react";
-import { ClanForm, ClanPanel, FaixaTag, RaridadeClas, useClanGroups, useCodex } from "@/components/Clans";
+import { ClanForm, ClanPanel, DivisaoClas, FaixaTag, RaridadeClas, useClanGroups, useCodex } from "@/components/Clans";
 import { Crest } from "@/components/Crest";
 import { useSearch } from "@/components/Finder";
 import { useGame } from "@/components/Game";
 import { PoderArte } from "@/components/Dote";
 import { semPoder } from "@/lib/dote";
+import { temporada } from "@/components/Temporada";
 import { Tabs } from "@/components/ui";
 import { PORTAO, STAGES, mixOf, mixes, stageOf } from "@/lib/clans";
 import { useRpc } from "@/components/useRpc";
@@ -29,9 +30,9 @@ export default function Clas() {
 }
 
 function Raridade({ open }: { open: (id: number) => void }) {
-  const { data } = useRpc<{ clas: number[] }>("kv_summon_odds");
+  const { data } = useRpc<{ clas: number[] }>("kv_summon_odds"), { n } = temporada(useGame().state!);
   return <><p className="mb-3 text-sm text-stone-400">Chance de cada clã do seu país quando chega alguém de clã. Clã mais raro soma mais nos genes e faz o treino render mais. Toque em um clã para ver o que ele dá.</p>
-    <div className="grid gap-3 lg:grid-cols-2"><section className="panel"><h2 className="mb-2 font-bold">No portão</h2><RaridadeClas odds={PORTAO} open={open} /></section>{data?.clas && <section className="panel"><h2 className="mb-2 font-bold">Na convocação</h2><RaridadeClas odds={data.clas} open={open} /></section>}</div></>;
+    <div className="grid gap-3 lg:grid-cols-2"><section className="panel"><h2 className="mb-2 font-bold">No portão</h2><RaridadeClas odds={PORTAO} open={open} /></section>{data?.clas && <section className="panel"><h2 className="mb-2 font-bold">Na convocação</h2><RaridadeClas odds={data.clas} open={open} /></section>}</div>{n >= 1 && <DivisaoClas n={n} open={open} />}</>;
 }
 
 function Mine({ open }: { open: (id: number) => void }) {

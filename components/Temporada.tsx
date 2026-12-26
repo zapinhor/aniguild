@@ -31,7 +31,7 @@ export function FaixaTemporada() {
     <section id="temporada" data-faixa-temporada className="panel scroll-mt-28 border-orange-700/70 bg-gradient-to-br from-orange-950/70 via-stone-900 to-red-950/40">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div className="min-w-0 flex-1 basis-64"><h2 className="font-ninja text-xl leading-tight text-orange-100">Temporada 0 <span className="text-sm text-stone-400">(playtest)</span></h2>
-          <p className="mt-1 text-sm text-stone-300">À meia-noite de 1º de janeiro começa a <b>Temporada 1</b>, a versão 1.0: todas as vilas recomeçam do zero.</p></div>
+          <p className="mt-1 text-sm text-stone-300">À meia-noite de 1º de janeiro começa a <b>Temporada 1</b>, a versão 1.0: todas as vilas recomeçam do zero. O país de cada vila e os clãs de cada país passam a ser sorteados.</p></div>
         <div className="text-center"><b className="block text-2xl font-black tabular-nums leading-none text-orange-300">{f ?? "Começando…"}</b><span className="text-xs text-stone-400">{f ? "para a Temporada 1" : "aguarde na página"}</span></div></div>
       <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
         <Link href="/moradores/#quem-fica" className={`flex items-center gap-2.5 rounded-xl border p-2.5 hover:brightness-125 ${escolhido ? "border-emerald-800 bg-emerald-950/30" : "border-amber-700 bg-amber-950/40"}`}>

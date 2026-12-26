@@ -1,6 +1,12 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3.3", em: "2026-12-26T18:30:00Z", titulo: "Clãs e países sorteados na Temporada 1", resumo: "Vale a partir do recomeço de 1º de janeiro. Na Temporada 0 nada muda.", partes: [
+    { t: "Sorteio da temporada", icon: "mapa", l: [
+      "Os clãs do anime são sorteados entre os 5 países. Cada país recebe o mesmo número de clãs lendários, raros, incomuns e comuns.",
+      "Os clãs que sobram na divisão por 5 são nômades: aparecem em todos os países.",
+      "O país da sua vila também é sorteado quando você a funda, entre os que têm menos vilas.",
+      "Os clãs são sorteados de novo a cada temporada. A divisão vai aparecer em Clãs, na aba Raridade."] }] },
   { v: "1.3.2", em: "2026-12-26T16:31:00Z", titulo: "Raid ao vivo", resumo: "Todas as vilas batem no mesmo chefe, ao mesmo tempo.", partes: [
     { t: "Raids", icon: "lendario", l: [
       "O raid agora dura até 2 horas, e todas as vilas lutam juntas, ao vivo. A sala de espera abre 1 hora antes.",
@@ -71,7 +77,8 @@ export const NOTAS: Nota[] = [
       "1 morador genérico vem com você, com toda a força que tinha. Escolha em Moradores; sem escolha, vem o mais forte.",
       "Se ele for de um clã criado por mutação, o clã continua existindo com ele.",
       "Os 3 primeiros de cada ranking da Temporada 0 ganham título e moldura para sempre. O 1º lugar leva também um fundo exclusivo.",
-      "O nome, o logo e a cor da sua vila ficam guardados para você."] },
+      "O nome, o logo e a cor da sua vila ficam guardados para você.",
+      "O país de cada vila e os clãs de cada país passam a ser sorteados."] },
     { t: "Sharingan", icon: "olho", l: [
       "Uchiha não nasce mais com o Sharingan aberto. Ele desperta com o que a pessoa vive: missões, exames, guerras, ferimentos, casamento, filhos e festivais.",
       "O olho evolui de 1 a 3 tomoe, depois Mangekyō, Mangekyō Eterno e Rinnegan. Cada nível aumenta os atributos, os genes e tudo o que a pessoa ganha treinando.",

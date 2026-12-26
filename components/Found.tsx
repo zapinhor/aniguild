@@ -12,7 +12,7 @@ import { Moldura, Titulo, VillageCrest, autoCrest, flagColor } from "./VillageCr
 
 // Tela de fundação: primeira vila ou recomeço depois de um golpe (com o sobrevivente).
 export function Found({ fallen }: { fallen: Fallen | null }) {
-  const { act } = useGame();
+  const { act, toast } = useGame();
   const [country, setCountry] = useState<Country>("fogo");
   const [name, setName] = useState("");
   const [kage, setKage] = useState("");
@@ -22,13 +22,14 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
   const [invite, setInvite] = useState(() => (typeof localStorage !== "undefined" && localStorage.getItem("kv-invite")) || "");
 
   // começo de temporada: o que veio da anterior já aparece preenchido
-  const [info, setInfo] = useState<InfoTemporada | null>(null), L = info?.legado ?? null;
+  const [info, setInfo] = useState<InfoTemporada | null>(null), L = info?.legado ?? null, sorteia = info ? info.n >= 1 : Date.now() >= Date.parse("2027-01-01T03:00:00Z");   // desde a Temporada 1 o país é sorteado pelo servidor
   useEffect(() => { let vivo = true; rpc<InfoTemporada>("kv_temporada").then((r) => { if (!vivo) return; setInfo(r); const l = r.legado; if (l) { setCountry(l.country as Country); setName(l.name); if (l.kage) setKage(l.kage); if (l.sex) setSex(l.sex); } }).catch(() => { /* sem isso, a fundação normal continua valendo */ }); return () => { vivo = false; }; }, []);
 
   async function go(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
     sessionStorage.setItem("kv-sortear-cla", "1");   // assim que a vila abre, o Kage sorteia o clã
-    await act("kv_found", { p_name: name, p_country: country, p_kage_name: kage, p_kage_sex: sex, p_survivor: survivor, p_invite: invite.trim() || null }, "Vila fundada!").then((r) => {
+    await act<{ country?: Country }>("kv_found", { p_name: name, p_country: country, p_kage_name: kage, p_kage_sex: sex, p_survivor: survivor, p_invite: invite.trim() || null }).then((r) => {
+      if (r !== null) toast(sorteia && r.country ? `Vila fundada no ${COUNTRIES[r.country].name}!` : "Vila fundada!", "ok");
       // quem usava a logo automática fica com a mesma: ela nasce do número da vila antiga
       if (r !== null && L && !L.crest && !L.logo) { const velha = { id: L.vid, color: L.color }; return act("kv_village_crest_set", { p_crest: autoCrest(velha), p_color: flagColor(velha), p_logo: null }); }
     });
@@ -80,7 +81,11 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
           </div>
         )}
 
-        <div>
+        {sorteia ? <section data-pais-sorteado className="panel border-stone-700">
+          <h2 className="text-sm font-semibold text-stone-200">1. O país é sorteado</h2>
+          <p className="mt-1 text-sm text-stone-400">Quando você funda a vila, o jogo sorteia o país dela entre os que têm menos vilas. Os clãs do anime também foram sorteados: cada país tem o mesmo número de clãs de cada raridade.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">{(Object.keys(COUNTRIES) as Country[]).map((c) => { const d = COUNTRIES[c]; return <div key={c} className="rounded-lg border border-stone-800 bg-stone-950/60 p-2 text-xs"><b style={{ color: d.color }}>{d.name}</b><div className="mt-0.5 text-emerald-300">▲ {d.bonus}</div><div className="text-red-300">▼ {d.weak}</div></div>; })}</div>
+        </section> : <div>
           <div className="mb-2 text-sm font-semibold text-stone-300">1. Escolha o país</div>
           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
             {(Object.keys(COUNTRIES) as Country[]).map((c) => {
@@ -97,7 +102,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
               );
             })}
           </div>
-        </div>
+        </div>}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="mb-1 block text-sm font-semibold text-stone-300">2. Nome da vila</span>

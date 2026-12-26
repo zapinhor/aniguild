@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 26/12/2026, com o banco na migração **0111**. Feito lendo o repositório inteiro (114 migrações, 42 telas, 798 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 26/12/2026, com o banco na migração **0112**. Feito lendo o repositório inteiro (115 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -136,6 +136,7 @@ O menu mora em `lib/nav.ts`. Os selos (números e "AO VIVO") saem da função `s
 ## 7. Clãs, linhagens e genes
 
 - **Clãs:** os do anime, com países próprios, raridade (comum, incomum, raro, lendário, divino) e kekkei genkai, mais os criados pelos jogadores.
+- **Sorteio da temporada (kv_0112):** a partir da Temporada 1, `kv_clan_draw` divide os clãs do anime entre os 5 países, com o mesmo número de cada raridade. Os que sobram na divisão por 5 são nômades (`country` nulo) e aparecem em todos. Entre 60 sorteios vale o que melhor divide a força dos personagens. Clãs criados, moradores e vilas não mudam de lugar.
 - **Pureza** (0 a 100): quem chega de fora começa em 35 ou 50. Casar dentro do clã soma 20 por geração. Faixas: 60 nobre, 80 pura, 95 primordial. A pureza aumenta o máximo de cada atributo ao nascer (100, 110, 125, 150), o poder do sangue e os golpes de linhagem.
 - **Mutação:** pais de clãs diferentes têm 10% de chance de gerar um **clã novo**, com 18 essências. **Mesma mistura, mesmo clã (kv_0110):** a primeira mutação entre dois clãs sorteia uma de 4 combinações de essências; depois disso, toda mutação entre os mesmos dois, em qualquer vila, dá alguém desse clã, com a mesma kekkei genkai. Quem funda dá nome, logo e imagem. Clã criado só cresce por nascimento ou acordo; nunca aparece em sorteio de outra vila.
 - **Genes (IV):** 7 valores de 0 a 31 (HP e os 6 atributos), somando +1 no atributo a cada 3 pontos. Filhos herdam 3 genes do melhor dos pais, até 6 nas linhagens puras; parentes próximos perdem genes. O clã e a pureza somam nos genes sem se acumular por geração.
@@ -271,7 +272,7 @@ Desde o pacote da guerra (seção 39) há também peças comuns e míticas, feit
 - **Sino em tempo real:** o banco manda um sinal vazio quando outra pessoa ou o relógio gera um aviso; a tela só adianta a leitura normal, com intervalo mínimo e teto para nunca virar ciclo.
 - **Notícias** (`kv_feed`): o que acontece entre as vilas, 30 dias.
 - **Rankings:** vilas, exames, ninjas de sangue puro (só genéricos) e clãs descobertos por mutação, com ficha. Conta refeita no máximo a cada 5 minutos.
-- **Metas do dia:** 3 por dia, com sequência. **Temporadas** de 90 dias.
+- **Metas do dia:** 3 por dia, com sequência. **Temporadas** de 90 dias. Na virada (`kv_close_season`) os clãs são sorteados de novo, o número da temporada sobe e as vilas continuam.
 
 ## 21. Vila mestre
 
@@ -424,6 +425,7 @@ Publicado em 24/12/2026.
 - **Temporada 0** é o playtest. **Temporada 1** é a versão 1.0 e começa em 01/01/2027 à 0h de Brasília (03:00 UTC). O menu mostra a temporada e a contagem; a tela da Vila tem o quadro com quem fica e os prêmios que a vila está ganhando.
 - **Relógio:** publicar a 0097 já agenda a virada no `pg_cron` (`kv_temporada_vira`, tenta a cada minuto das 03:00 às 03:59 UTC). Avisos em 30/12 às 21h, 31/12 às 12h e às 23h de Brasília. Para adiar: mudar `temporada_fim` em `kv_config` e os quatro agendamentos `kv_temporada_*`.
 - **`kv_season_reset`:** copia todas as tabelas `kv_*` (menos as chaves dos avisos) para o esquema `kv_temporada0`, entrega os prêmios, guarda o que fica em `kv_legacy` e zera o resto. Tudo numa transação: se algo falhar, nada muda.
+- **País sorteado (kv_0112):** desde a Temporada 1, `kv_found` ignora o país pedido e usa `kv_land_draw`, que sorteia entre os países com menos vilas e com lugar livre. Vale também para quem recomeça depois de um golpe.
 - **O que some:** vilas, moradores, construções, dinheiro, relíquias, negócios, guerras, alianças, amizades, chat e notícias. Os códigos de resgate antigos ficam desligados.
 - **O que fica:** contas, perfis, avisos do celular, nome, logo e cor da vila (o nome fica reservado para o dono), títulos e cosméticos, e **1 morador genérico** por jogador.
 - **Quem fica** (`kv_keep`, `kv_set_keep`): só genéricos moradores fixos. Sem escolha, vai o mais forte. Volta com a idade, a patente, os genes, os atributos, as fotos, o Sharingan e o Modo Sábio que tinha; sem cônjuge, cargo, besta ou relíquia.

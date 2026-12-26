@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { rpc } from "@/lib/supabase";
 import { FAIXAS, STAGES, faixa, stageOf, type Codex, type Gene } from "@/lib/clans";
 import { GENE_PURO } from "@/lib/genes";
-import { ATTR_LABEL, EV_PURO, age, evMult, rankName, type Clan, type Crest as C, type Flag, type Resident } from "@/lib/kv";
+import { ATTR_LABEL, COUNTRIES, EV_PURO, age, evMult, rankName, type Clan, type Country, type Crest as C, type Flag, type Resident } from "@/lib/kv";
 import { Built, Crest, FRAMES, SYMBOLS, shrink } from "./Crest";
 import { FamilyTree } from "./FamilyTree";
 import { useSearch } from "./Finder";
@@ -41,6 +41,19 @@ export function RaridadeClas({ odds, open }: { odds: number[]; open?: (id: numbe
   return <div data-raridade className="space-y-2.5">{[4, 3, 2, 1].map((g) => { const f = FAIXAS[g - 1], l = list.filter((c) => c.grade === g); if (!l.length) return null; return <div key={g}>
     <div className="mb-1 flex items-baseline justify-between text-sm"><b style={{ color: f.c }}>{f.l}</b><span className="tabular-nums"><b>{pct(odds[g - 1])}</b>{l.length > 1 && <span className="ml-1 text-[11px] text-stone-500">{pct(odds[g - 1] / l.length)} cada</span>}</span></div>
     <div className="flex flex-wrap gap-1.5">{l.map((c) => { const in_ = <><Crest clan={c} size={18} />{c.name}</>, cl = "inline-flex items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1 text-xs"; return open ? <button key={c.id} onClick={() => open(c.id)} className={`${cl} hover:border-stone-600`} style={{ color: c.color }}>{in_}</button> : <span key={c.id} className={cl} style={{ color: c.color }}>{in_}</span>; })}</div></div>; })}</div>;
+}
+
+// a divisão dos clãs do anime entre os países nesta temporada (kv_clan_draw)
+export function DivisaoClas({ n, open }: { n: number; open: (id: number) => void }) {
+  const s = useGame().state!, meu = s.village.country, todos = s.clans.filter((c) => !c.custom && (c.grade ?? 1) < 5), paises = [meu, ...(Object.keys(COUNTRIES) as Country[]).filter((p) => p !== meu)];
+  const Lista = ({ de }: { de: Clan[] }) => { const some = de.filter((c) => !(c.rarity ?? 0)); return <>
+    <div className="mt-2 space-y-1.5">{[4, 3, 2, 1].map((g) => { const l = de.filter((c) => c.grade === g && (c.rarity ?? 0) > 0); if (!l.length) return null; const f = FAIXAS[g - 1]; return <div key={g}><span className="text-[11px] font-bold uppercase" style={{ color: f.c }}>{f.l}</span>
+      <div className="flex flex-wrap gap-1">{l.map((c) => <button key={c.id} onClick={() => open(c.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950/60 px-2 text-xs hover:border-stone-600" style={{ color: c.color }}><Crest clan={c} size={16} />{c.name}</button>)}</div></div>; })}</div>
+    {some.length > 0 && <p className="mt-2 text-[11px] leading-snug text-stone-500"><b>Só com personagens do anime:</b> <span>{some.map((c) => c.name).join(", ")}</span></p>}</>; };
+  return <section data-divisao className="mt-5"><h2 className="text-lg font-bold">Clãs por país na Temporada {n}</h2><p className="mb-3 text-sm text-stone-400">Todo país tem o mesmo número de clãs de cada raridade. Cada temporada traz um sorteio novo.</p>
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {paises.map((p) => <section key={p} data-pais={p} className="panel" style={p === meu ? { borderColor: COUNTRIES[p].color } : {}}><h3 className="font-bold" style={{ color: COUNTRIES[p].color }}>{COUNTRIES[p].name}{p === meu && <span className="ml-1.5 text-xs font-normal text-stone-400">seu país</span>}</h3><Lista de={todos.filter((c) => c.country === p)} /></section>)}
+      <section data-pais="nomades" className="panel"><h3 className="font-bold text-stone-200">Clãs nômades</h3><p className="text-xs text-stone-400">Sobraram na divisão por 5 e aparecem em todos os países.</p><Lista de={todos.filter((c) => !c.country)} /></section></div></section>;
 }
 
 type Group = { clan: Clan; who: Resident[]; best: number };
