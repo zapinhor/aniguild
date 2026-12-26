@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.3.2", em: "2026-12-26T21:00:00Z", titulo: "Raid ao vivo", resumo: "Todas as vilas batem no mesmo chefe, ao mesmo tempo.", partes: [
+  { v: "1.3.2", em: "2026-12-26T16:31:00Z", titulo: "Raid ao vivo", resumo: "Todas as vilas batem no mesmo chefe, ao mesmo tempo.", partes: [
     { t: "Raids", icon: "lendario", l: [
       "O raid agora dura até 2 horas, e todas as vilas lutam juntas, ao vivo. A sala de espera abre 1 hora antes.",
       "Seu time bate sozinho. Quando você toca em um jutsu, o ninja solta um golpe a mais, e cada jutsu tem seu tempo de recarga.",
