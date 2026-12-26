@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.3.3", em: "2026-12-26T18:30:00Z", titulo: "Clãs e países sorteados na Temporada 1", resumo: "Vale a partir do recomeço de 1º de janeiro. Na Temporada 0 nada muda.", partes: [
+  { v: "1.3.3", em: "2026-12-26T16:41:00Z", titulo: "Clãs e países sorteados na Temporada 1", resumo: "Vale a partir do recomeço de 1º de janeiro. Na Temporada 0 nada muda.", partes: [
     { t: "Sorteio da temporada", icon: "mapa", l: [
       "Os clãs do anime são sorteados entre os 5 países. Cada país recebe o mesmo número de clãs lendários, raros, incomuns e comuns.",
       "Os clãs que sobram na divisão por 5 são nômades: aparecem em todos os países.",
