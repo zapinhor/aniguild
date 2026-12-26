@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 26/12/2026, com o banco na migração **0109**. Feito lendo o repositório inteiro (112 migrações, 42 telas, 785 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 26/12/2026, com o banco na migração **0110**. Feito lendo o repositório inteiro (113 migrações, 42 telas, 785 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -137,7 +137,7 @@ O menu mora em `lib/nav.ts`. Os selos (números e "AO VIVO") saem da função `s
 
 - **Clãs:** os do anime, com países próprios, raridade (comum, incomum, raro, lendário, divino) e kekkei genkai, mais os criados pelos jogadores.
 - **Pureza** (0 a 100): quem chega de fora começa em 35 ou 50. Casar dentro do clã soma 20 por geração. Faixas: 60 nobre, 80 pura, 95 primordial. A pureza aumenta o máximo de cada atributo ao nascer (100, 110, 125, 150), o poder do sangue e os golpes de linhagem.
-- **Mutação:** pais de clãs diferentes têm 10% de chance de gerar um **clã novo**, com 18 essências, uma receita por par e 4 variantes. Quem funda dá nome, logo e imagem. Clã criado só cresce por nascimento ou acordo; nunca aparece em sorteio de outra vila.
+- **Mutação:** pais de clãs diferentes têm 10% de chance de gerar um **clã novo**, com 18 essências. **Mesma mistura, mesmo clã (kv_0110):** a primeira mutação entre dois clãs sorteia uma de 4 combinações de essências; depois disso, toda mutação entre os mesmos dois, em qualquer vila, dá alguém desse clã, com a mesma kekkei genkai. Quem funda dá nome, logo e imagem. Clã criado só cresce por nascimento ou acordo; nunca aparece em sorteio de outra vila.
 - **Genes (IV):** 7 valores de 0 a 31 (HP e os 6 atributos), somando +1 no atributo a cada 3 pontos. Filhos herdam 3 genes do melhor dos pais, até 6 nas linhagens puras; parentes próximos perdem genes. O clã e a pureza somam nos genes sem se acumular por geração.
 - **Treino (EV):** pontos ganhos em academia, treino e missões. Clã raro e linhagem pura rendem mais (até +20% cada).
 

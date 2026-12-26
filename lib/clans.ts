@@ -29,11 +29,13 @@ export function childPurity(a: P, b: P, clan: number | null) {
 export const MUTATION = 0.1;
 
 const WEIGHT = [0.4, 0.25, 0.25, 0.1];
-// as 4 mutações possíveis entre dois clãs
-export function mixes(x: number, y: number, codex: Codex, clans: Clan[]) {
+// o clã que a mistura de dois clãs já criou: toda mutação entre eles dá esse mesmo (kv_0110). Nos pares repetidos de antes da regra, vale o meu e depois o mais antigo
+export const mixOf = (x: number, y: number, clans: Clan[]) => clans.filter((c) => c.custom && c.parent_a === Math.min(x, y) && c.parent_b === Math.max(x, y)).sort((p, q) => Number(!!q.mine) - Number(!!p.mine) || p.id - q.id)[0] ?? null;
+// mistura ainda não descoberta: a primeira mutação sorteia uma destas 4 e ela vale para sempre
+export function mixes(x: number, y: number, codex: Codex) {
   const a = codex.clans.find((c) => c.id === Math.min(x, y)), b = codex.clans.find((c) => c.id === Math.max(x, y));
   if (!a || !b || a.id === b.id) return [];
-  return WEIGHT.map((w, i) => { const k = i + 1; return { k, w, ea: k === 2 || k === 4 ? a.e2 : a.e1, eb: k === 3 || k === 4 ? b.e2 : b.e1, known: clans.find((c) => c.custom && c.parent_a === a.id && c.parent_b === b.id && c.variant === k) ?? null }; });
+  return WEIGHT.map((w, i) => { const k = i + 1; return { k, w, ea: k === 2 || k === 4 ? a.e2 : a.e1, eb: k === 3 || k === 4 ? b.e2 : b.e1 }; });
 }
 
 // Kanji do selo de cada clã quando não há um símbolo desenhado

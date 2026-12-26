@@ -7,7 +7,7 @@ import { GeneTag, GenesFilhos } from "@/components/Genes";
 import { genesFilhos } from "@/lib/genes";
 import { useSearch } from "@/components/Finder";
 import { useRpc } from "@/components/useRpc";
-import { STAGES, MUTATION, childPurity, stageOf } from "@/lib/clans";
+import { STAGES, MUTATION, childPurity, mixOf, stageOf } from "@/lib/clans";
 import { ATTRS, ATTR_SHORT, age, until, type Clan, type Resident } from "@/lib/kv";
 
 function single(r: Resident, all: Resident[]) {
@@ -32,7 +32,7 @@ function preview(a: Resident, b: Resident, clans: Clan[], kin: Record<string, nu
   const ka = kin[a.id], kb = kin[b.id], related = !!ka && !!kb && ka.some((x) => kb.includes(x)), inb = related ? Math.max(a.inbreeding, b.inbreeding) + 1 : Math.max(0, Math.max(a.inbreeding, b.inbreeding) - 1);
   const same = !!ca && ca.id === cb?.id, pure = same ? childPurity(a, b, ca!.id) : 0, cross = !!ca && !!cb && !same;
   const score = ATTRS.reduce((s, k) => s + child[k], 0) + tone * 15 + (kk ? 20 : 0) - (inb >= 2 ? inb * 10 : 0) + (pure >= 60 ? pure / 2 : 0);
-  return { effect, tone, kk, child, inb, score, same, pure, cross, related, genes: genesFilhos(a, b, clans, inb)?.pct ?? 0 };
+  return { effect, tone, kk, child, inb, score, same, pure, cross, mix: cross ? mixOf(ca!.id, cb!.id, clans) : null, related, genes: genesFilhos(a, b, clans, inb)?.pct ?? 0 };
 }
 
 export default function Casamentos() {
@@ -78,7 +78,7 @@ export default function Casamentos() {
               {p.kk && <div className="text-amber-200/80">✦ {p.kk}</div>}
               <GenesFilhos a={a} b={b} consang={p.inb} />
               {p.same && <div style={{ color: STAGES[stageOf(p.pure)].color }}>Filhos com {p.pure}% de pureza ({STAGES[stageOf(p.pure)].label.toLowerCase()}), nascem com até {STAGES[stageOf(p.pure)].cap} por atributo</div>}
-              {p.cross && <div className="text-fuchsia-300">{MUTATION * 100}% de chance de mutação por filho (clã novo)</div>}
+              {p.cross && <div className="text-fuchsia-300">{MUTATION * 100}% de chance de mutação por filho ({p.mix ? `clã ${p.mix.name}` : "clã novo"})</div>}
               {p.related && p.inb < 2 && <div className="text-orange-300">São parentes distantes</div>}
               {p.inb >= 2 && <div className="text-orange-300">Consanguinidade nível {p.inb}: risco de filhos doentes</div>}
               <div className="mt-1 flex gap-1.5 text-[10px] text-stone-400">{ATTRS.map((k) => <span key={k}>{ATTR_SHORT[k]} <b className="text-stone-200">~{p.child[k]}</b></span>)}</div>

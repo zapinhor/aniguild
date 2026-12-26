@@ -8,14 +8,14 @@ import { Icon } from "./Icon";
 import { PoderTag } from "./Poderes";
 import { useRpc } from "./useRpc";
 import { Avatar, ClanTag, Modal, TierTag, Traits } from "./ui";
-import { MUTATION, STAGES, childPurity, mixes, stageOf, type Codex } from "@/lib/clans";
+import { MUTATION, STAGES, childPurity, mixOf, mixes, stageOf, type Codex } from "@/lib/clans";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, COUNTRIES, JOB_LABEL, TRAIT, facultyIds, fmt, roleLabel, type Clan, type Country, type Resident } from "@/lib/kv";
 
 type Noivo = Resident & { father: string | null; mother: string | null; free: boolean; village: { id: string; name: string; country: Country } };
 type Ficha = { id: number; incoming: boolean; dowry: number; kin: boolean; to: string; bonus: number; a?: Noivo; b?: Noivo };   // a = de quem propôs; b = quem se muda
 type Saida = { p: number; t: string; clan?: Clan | null; kk?: string; cor: string; novo?: boolean };
 
-function filhos(a: Noivo, b: Noivo, ca: Clan | null, cb: Clan | null): Saida[] {
+function filhos(a: Noivo, b: Noivo, ca: Clan | null, cb: Clan | null, ja: Clan | null): Saida[] {
   if (ca && cb && ca.id === cb.id) {
     const pur = childPurity(a, b, ca.id);
     if (ca.kekkei) { const p = pur >= 80 ? 1 : 0.9; return [{ p, t: `Clã ${ca.name}`, clan: ca, kk: ca.kekkei, cor: ca.color }, { p: 1 - p, t: `Clã ${ca.name}, sem a habilidade`, clan: ca, cor: "#78716c" }]; }
@@ -25,7 +25,7 @@ function filhos(a: Noivo, b: Noivo, ca: Clan | null, cb: Clan | null): Saida[] {
     // o sangue mais mutado domina; 10% mutação, 30% as duas habilidades, 60% só o lado de um dos pais
     const da = ca.depth ?? 0, db = cb.depth ?? 0, pa = da > db ? 0.75 : da < db ? 0.25 : 0.5, ka = a.kekkei, kb = b.kekkei;
     const lado = (p: number, c: Clan, k: string | null): Saida => ({ p, t: `Clã ${c.name}${k ? "" : ", sem habilidade"}`, clan: c, kk: k ?? undefined, cor: c.color });
-    const mut: Saida = { p: MUTATION, t: "Mutação: clã novo", kk: "kekkei genkai da mistura dos dois", cor: "#e879f9", novo: true };
+    const mut: Saida = ja ? { p: MUTATION, t: `Mutação: clã ${ja.name}`, clan: ja, kk: ja.kekkei ?? undefined, cor: "#e879f9", novo: true } : { p: MUTATION, t: "Mutação: clã novo", kk: "kekkei genkai da mistura dos dois", cor: "#e879f9", novo: true };
     if (ka && kb && ka !== kb) return [{ p: 0.3, t: `Clã ${ca.name} ou ${cb.name}, com as duas`, kk: `${ka} + ${kb}`, cor: "#38bdf8" }, lado(0.6 * pa, ca, ka), lado(0.6 * (1 - pa), cb, kb), mut];
     if (ka || kb) return [ka ? lado(0.3 + 0.6 * pa, ca, ka) : lado(0.3 + 0.6 * (1 - pa), cb, kb), ka ? lado(0.6 * (1 - pa), cb, kb) : lado(0.6 * pa, ca, ka), mut];
     return [lado(0.6 * pa + 0.3 * (1 - pa), ca, null), lado(0.6 * (1 - pa) + 0.3 * pa, cb, null), mut];
@@ -62,10 +62,10 @@ export function PropostaFicha({ id, onClose, answer }: { id: number; onClose: ()
   if (!f || !a || !b) return <Modal open wide onClose={onClose} title="Proposta de casamento"><p className="text-sm text-stone-500">{f ? "Um dos noivos não está mais entre nós." : "Carregando…"}</p></Modal>;
 
   const ca = clan(a.clan_id), cb = clan(b.clan_id), same = !!ca && ca.id === cb?.id, cross = !!ca && !!cb && !same, minha = f.incoming ? b : a, pur = same ? childPurity(a, b, ca!.id) : 0, st = STAGES[stageOf(pur)];
-  const legend = [...a.traits, ...b.traits].includes("sangue_lendario"), out = filhos(a, b, ca, cb).filter((x) => x.p > 0.001).sort((x, y) => y.p - x.p);
+  const legend = [...a.traits, ...b.traits].includes("sangue_lendario"), ja = cross ? mixOf(ca!.id, cb!.id, s.clans) : null, out = filhos(a, b, ca, cb, ja).filter((x) => x.p > 0.001).sort((x, y) => y.p - x.p);
   const inb = f.kin ? Math.max(a.inbreeding, b.inbreeding) + 1 : 0, teto = Math.max(st.cap, legend ? 120 : 100);
   const faixa = (k: (typeof ATTRS)[number]) => [0.9, 1.15].map((m) => Math.min(teto, Math.round((((a[k] + b[k]) / 2) * m + f.bonus) * (legend ? 1.2 : 1))));
-  const known = cross && codex ? mixes(ca!.id, cb!.id, codex, s.clans) : [], ess = (e: string) => codex?.essences.find((x) => x.id === e)?.name ?? e;
+  const novas = cross && codex && !ja ? mixes(ca!.id, cb!.id, codex) : [], ess = (e: string) => codex?.essences.find((x) => x.id === e)?.name ?? e;
   const traits = [...new Set([...a.traits, ...b.traits])].filter((t) => ["prodigio", "abencoado", "fragil"].includes(t));
   const cargo = f.incoming && (s.village.director_id === b.id ? "dirige a sua Academia" : facultyIds(s.village).includes(b.id) ? "dá aula na sua Academia" : (s.teams ?? []).some((t) => t.leader_id === b.id || t.member_ids.includes(b.id)) ? "está em uma das suas equipes" : b.job ? `trabalha como ${(JOB_LABEL[b.job] ?? b.job).toLowerCase()}` : null);
   const Li = ({ i, c, children }: { i: string; c: string; children: React.ReactNode }) => <li className="flex gap-2"><span className={`mt-0.5 shrink-0 ${c}`}><Icon name={i} size={14} /></span><span>{children}</span></li>;
@@ -87,7 +87,8 @@ export function PropostaFicha({ id, onClose, answer }: { id: number; onClose: ()
         <section className="rounded-xl border border-stone-800 bg-stone-900/50 p-3"><h3 className="text-sm font-bold">Como podem ser os filhos</h3><p className="mb-2 text-[11px] text-stone-500">Chances de cada filho, sorteadas no nascimento.</p>
           <div className="space-y-2">{out.map((x) => <div key={x.t + (x.kk ?? "")} data-saida><div className="flex items-center gap-2 text-sm">{x.clan ? <Crest clan={x.clan} size={22} /> : <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-xs" style={{ background: x.cor + "33", color: x.cor }}>✦</span>}
             <span className="min-w-0 flex-1">{x.t}{x.kk && <span className="text-amber-200"> · ✦ {x.kk}</span>}</span><b className="tabular-nums">{Math.round(x.p * 100)}%</b></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full" style={{ width: `${x.p * 100}%`, background: x.cor }} /></div></div>)}</div>
-          {known.length > 0 && <div className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/20 p-2"><div className="mb-1 text-xs font-bold text-fuchsia-200">Se houver mutação, uma destas:</div><div className="grid gap-1 text-xs sm:grid-cols-2">{known.map((m) => <div key={m.k} className="flex gap-1.5"><b className="w-9 shrink-0 tabular-nums text-fuchsia-300">{Math.round(m.w * 100)}%</b><span>{ess(m.ea)} + {ess(m.eb)}: {m.known ? <b className="text-fuchsia-100">{m.known.kekkei} (clã {m.known.name})</b> : <span className="text-stone-400">ainda não descoberta</span>}</span></div>)}</div></div>}
+          {ja && <p className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/20 p-2 text-xs text-fuchsia-100">Esta mistura já criou o clã {ja.name}: se houver mutação, a criança nasce dele.</p>}
+          {novas.length > 0 && <div className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/20 p-2"><div className="mb-1 text-xs font-bold text-fuchsia-200">Esta mistura ainda não foi descoberta. A primeira mutação cria um clã novo com uma destas essências:</div><div className="grid gap-1 text-xs sm:grid-cols-2">{novas.map((m) => <div key={m.k} className="flex gap-1.5"><b className="w-9 shrink-0 tabular-nums text-fuchsia-300">{Math.round(m.w * 100)}%</b><span>{ess(m.ea)} + {ess(m.eb)}</span></div>)}</div></div>}
           {same && <p className="mt-2 text-xs" style={{ color: st.color }}>Mesmo clã: filhos com {pur}% de pureza (linhagem {st.label.toLowerCase()}), nascem com até {st.cap} em cada atributo.</p>}
           <div className="mt-3 text-xs text-stone-400">Atributos ao nascer, do menor ao maior:</div>
           <div className="mt-1 grid grid-cols-3 gap-1 sm:grid-cols-6">{ATTRS.map((k) => { const [x, y] = faixa(k); return <div key={k} className="rounded-md bg-stone-950 py-1 text-center"><div className="text-[9px] text-stone-500">{ATTR_SHORT[k]}</div><div className="text-xs font-semibold tabular-nums" style={{ color: ATTR_COLOR[k] }}>{x} a {y}</div></div>; })}</div>
