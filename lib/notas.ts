@@ -1,6 +1,13 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3.2", em: "2026-12-26T21:00:00Z", titulo: "Raid ao vivo", resumo: "Todas as vilas batem no mesmo chefe, ao mesmo tempo.", partes: [
+    { t: "Raids", icon: "lendario", l: [
+      "O raid agora dura até 2 horas, e todas as vilas lutam juntas, ao vivo. A sala de espera abre 1 hora antes.",
+      "Seu time bate sozinho. Quando você toca em um jutsu, o ninja solta um golpe a mais, e cada jutsu tem seu tempo de recarga.",
+      "Cada ninja leva até 4 jutsus, e você escolhe quais. O elemento que o chefe teme bate mais forte.",
+      "O ranking mostra a % de dano de cada vila. Toque em uma vila para ver o dano de cada ninja.",
+      "Não vai estar no jogo na hora? Na aba Raids, deixe seu time entrar sozinho."] }] },
   { v: "1.3.1", em: "2026-12-26T15:53:00Z", titulo: "Mesma mistura, mesmo clã", resumo: "Repetir uma mutação que já existe dá o clã que já existe.", partes: [
     { t: "Clãs por mutação", icon: "conselho", l: [
       "A primeira mutação entre dois clãs cria um clã novo. Depois disso, a mesma mistura dá sempre esse clã, com a mesma kekkei genkai, em qualquer vila.",

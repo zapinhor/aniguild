@@ -60,12 +60,20 @@ export const NIVEL_TERRA = ["", "Terra próxima", "Terra perigosa", "Terra lend�
 // ---- raids
 export type Boss = { name: string; title: string; m: number; weak: string; scrolls: string[]; items: string[]; d: string };
 export type Stance = { name: string; d: string; dmg: number; risk: number };
+/** Um jutsu levado ao raid: p é a força em golpes automáticos de um minuto, cd a recarga em segundos, w se é o que o chefe teme. */
+export type Golpe = { n: string; rk: number; tp: "j" | "f"; cd: number; p: number; w: boolean; own?: boolean };
+export type RaidNinja = { id: number; hp: number; dmg: number; st: "luta" | "caiu" | "saiu" | "voltou"; fate?: string | null; pow: number; mv: Golpe[]; cds: Record<string, number>; e: number };
+export type RaidLado = { id: string; name: string; crest?: VCrest | null; color?: string | null; dmg: number; n: number; t: number; rc: [number, string, string, number, boolean][] };   // rc: últimos golpes clicados
+export type RaidLive = { id: number; st: 0 | 1 | 2 | 3; now: number; hp0: number | null; hp: number | null; foe: { at: number; v: string | null; m: number } | null; sides: RaidLado[]; mine: RaidNinja[]; boss: string; starts_at: string; ends_at: string; closed_at: string | null; stance: string | null; prizes: Premio[] | null };
 export type Raid = {
-  defs: Record<string, Boss>; stances: Record<string, Stance>; odds: { de: number; n: number; w: number[] }[];
-  now: { id: number; boss: string; hp: number; hp0: number; ends_at: string; dmg: number; groups: { id: number; names: string; n: number; stance: string; pow: number; bonus: number; starts_at: string; ends_at: string; dmg: number | null; report: { off?: boolean; fury?: boolean; attackers?: Fate[] } | null }[];
-    rank: { id: string; name: string; crest?: VCrest | null; color?: string | null; dmg: number; pct: number }[] } | null;
-  next: { boss: string; starts_at: string } | null; past: { id: number; boss: string; won: boolean; at: string; left: number; best: string | null; mine: { pct: number | null; dmg: number; prizes: Premio[] | null } | null }[];
+  defs: Record<string, Boss>; stances: Record<string, Stance>; odds: { de: number; n: number; w: number[] }[]; auto: string | null; live: RaidLive | null; next: { boss: string; starts_at: string } | null;
+  past: { id: number; boss: string; won: boolean; at: string; left: number; hp0: number; mins: number; prizes: Premio[] | null; sides: Pick<RaidLado, "id" | "name" | "crest" | "color" | "dmg">[] }[];
 };
+// golpes com que cada chefe revida, só para mostrar na tela
+export const GOLPES_CHEFE: Record<string, string[]> = {
+  hanzo: ["Veneno de Ibuse", "Bakuen Jin"], hidan: ["Jujutsu: Shiji Hyōketsu", "Foice Tripla"], deidara: ["C3", "C4: Karura"], sasori: ["Akahigi: Hyakki no Sōen", "Satetsu Shigure"], kakuzu: ["Raiton: Gian", "Fūton: Atsugai", "Katon: Zukokku"], kisame: ["Suiton: Daikōdan", "Suirō Sameodori"],
+  orochimaru: ["Yamata no Jutsu", "Espada de Kusanagi"], boro: ["Névoa Negra", "Núcleo Instável"], shin: ["Lâminas Teleguiadas", "Kamui"], pain: ["Shinra Tensei", "Banshō Ten'in", "Chibaku Tensei"], code: ["Garras-Verme", "Marcas de Garra"], urashiki: ["Anzol de Chakra", "Pilares de Chakra"],
+  kinshiki: ["Machado de Chakra", "Lâminas Vermelhas"], momoshiki: ["Ninjutsu Devolvido", "Golem de Lava"], jigen: ["Sukunahikona", "Estacas Negras"], madara: ["Tengai Shinsei", "Susanoo Perfeito", "Limbo: Hengoku"], isshiki: ["Sukunahikona", "Daikokuten"] };
 
 // ---- Grande Guerra
 export type GwTurn = { phase: number; crit: number; share: number[]; broke: boolean[]; dmg: number; left: number; dead: number; hurt: number; names: { n: string; v: string }[]; at: string; mine?: { f: number; s: string; m: boolean; p: number; d?: number; x?: number; h?: number } | null };

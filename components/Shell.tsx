@@ -23,6 +23,7 @@ import { isMuted, onMuteChange, setMuted, sfx } from "@/lib/sfx";
 import { equipesEmRisco, hora, lista } from "@/lib/exame";
 import { AREAS, NA_BARRA, areaDe, seloDaArea, selos, type Area } from "@/lib/nav";
 import { AreaTabs, Etiqueta } from "./AreaTabs";
+import { RaidPopup } from "./RaidPopup";
 import { Fora } from "./Fora";
 import { FotoGrande } from "./FotoGrande";
 import { Evolucao } from "./Evolucao";
@@ -116,6 +117,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {state.exam.live ? "Exame Chunin ao vivo agora. Toque para assistir!" : `O Exame Chunin começa em ${until(state.exam.starts_at, now)}. ${state.exam.team_ids.length ? `${state.exam.team_ids.length} equipe(s) sua(s) inscrita(s).` : "Inscreva suas equipes!"}`}
           </Link>
         )}
+        {state.raide && !active("/raid/") && new Date(state.raide.at).getTime() - 3600000 <= now && new Date(state.raide.end).getTime() > now && (
+          <Link href="/raid/" data-aviso-raid className="mt-2 flex items-center gap-2 rounded-lg border border-red-700 bg-red-950/60 px-3 py-1.5 text-sm text-red-100">
+            <span className={state.raide.on ? "kv-pulse text-red-400" : "text-red-300"}><Icon name="guerra" size={16} /></span>
+            <span>{state.raide.on || new Date(state.raide.at).getTime() <= now ? state.raide.in ? `Raid ao vivo contra ${state.raide.boss}. Toque para soltar os jutsus do seu time!` : `Raid ao vivo contra ${state.raide.boss}. Sua vila ainda não entrou!` : state.raide.in ? `Raid contra ${state.raide.boss} em ${until(state.raide.at, now)}. Seu time já está na sala de espera.` : `Raid contra ${state.raide.boss} em ${until(state.raide.at, now)}. A sala de espera está aberta: monte seu time!`}</span>
+          </Link>
+        )}
         {novaVila(state, now) && new Date(state.shield!).getTime() - now < 86400000 && path !== "/" && (
           <Link href="/#protecao" data-aviso-protecao className="mt-2 flex items-center gap-2 rounded-lg border border-sky-700 bg-sky-950/60 px-3 py-1.5 text-sm text-sky-100">
             <Icon name="shield" size={16} />A proteção da sua vila acaba em {until(state.shield!, now)}. Veja se a defesa está pronta.
@@ -140,6 +147,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <KageClanStart />
       <ChatDock />
       <Fora />
+      <RaidPopup />
       <Evolucao />
 
       {more && (

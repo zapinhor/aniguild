@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 26/12/2026, com o banco na migração **0110**. Feito lendo o repositório inteiro (113 migrações, 42 telas, 785 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 26/12/2026, com o banco na migração **0111**. Feito lendo o repositório inteiro (114 migrações, 42 telas, 798 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -279,7 +279,7 @@ Conta do dono do jogo: recursos infinitos, todos os personagens como cópias, tr
 
 ## 22. Banco de dados
 
-- 87 tabelas `kv_*`, com leitura restrita (RLS) e escrita só pelas funções. Balanceamento em `kv_config` e nas funções `kv_jobs`, `kv_build_defs`, `kv_mission_defs`, `kv_item_defs`, `kv_region_defs`, `kv_relic_defs`, `kv_kage_defs`, `kv_goal_defs` e `kv_threat_def`.
+- 107 tabelas `kv_*`, com leitura restrita (RLS) e escrita só pelas funções. Balanceamento em `kv_config` e nas funções `kv_jobs`, `kv_build_defs`, `kv_mission_defs`, `kv_item_defs`, `kv_region_defs`, `kv_relic_defs`, `kv_kage_defs`, `kv_goal_defs` e `kv_threat_def`.
 
 | Assunto | Tabelas |
 |---|---|
@@ -528,11 +528,17 @@ Publicado em 24/12/2026.
 - 36 peças com receita. A Ferraria decide quantas bigornas (1, 2 no nível 4, 3 no nível 7), quais peças e a velocidade. Lendárias e míticas são únicas no mundo.
 - Reforço de +1 a +5 com fragmentos; fusão de um acessório ou tesouro na arma; 5 fragmentos viram 1 do nível de cima.
 
-### Raids (0108)
-- Um chefe por vez para o mundo inteiro: 48 h para derrubar, 24 h de descanso. 17 chefes em `kv_boss_defs`. Só jounin ou acima; até 3 grupos de até 5, 3 h por luta.
+### Raids ao vivo (0108, refeito na 0111)
+- Um chefe por vez para o mundo inteiro, às 22h de São Paulo nas noites sem Exame Chunin. A luta dura até 2 horas e todas as vilas batem juntas. 17 chefes em `kv_boss_defs`.
+- Sala de espera 1 hora antes (`kv_raid_join`). Até 15 ninjas por vila, só jounin ou acima, e cada um entra no máximo 2 vezes. Dá para mandar mais ou recuar alguém durante a luta.
+- `kv_raid_tick` roda a cada minuto: todos batem sozinhos e o chefe revida, mirando mais em quem bate mais. Abaixo de 30% da vida ele entra em fúria.
+- Cada ninja leva até 4 jutsus (`kv_loadouts`, `kv_raid_kit`, `kv_raid_set`). O clique é um golpe a mais: E a S recarregam em 20, 30, 45, 75, 120 e 180 s. O elemento que o chefe teme bate 50% mais forte.
+- A tela junta os cliques e manda em lotes de 2 s (`kv_raid_cast`, até 60 por vez). O servidor faz a conta e confere a recarga. Sem cliques, uma leitura leve (`kv_raid_now`) a cada 15 s, só com a aba visível.
+- Posturas: cauteloso (ninguém morre), firme, tudo ou nada. Quem cai fica 4 h ferido; recuar pede 30 min de descanso e o fim da luta, 1 h.
+- `kv_villages.raid_auto` liga a entrada automática com os 15 mais fortes livres. Vem desligada, e só o jogador liga.
+- A vida nasce da força dos jounins do mundo × `k`. O `k` do próximo se ajusta ao resultado do anterior.
 - Prêmio pela % do dano da vila, de comum a mítico: fragmentos, recursos e pergaminhos proibidos. Nunca o personagem.
-- A vida do chefe nasce da força dos jounins do mundo e se ajusta ao resultado do anterior.
-- `kv_raid_fit` (quem tem o elemento que fere o chefe) é conta pesada: a tela pede uma vez, ao abrir.
+- Telas: `app/raid/page.tsx`, `components/RaidArena.tsx` (luta), `RaidRank.tsx` (% por vila e dano por ninja) e `RaidPopup.tsx` (convite para o primeiro raid).
 
 ### Grande Guerra e Árvore Divina (0109)
 - Da última sexta-feira da temporada, 18h de São Paulo, até segunda, 18h. Aviso 7 dias antes. `kv_gw_call(data)` antecipa, só pelo banco.

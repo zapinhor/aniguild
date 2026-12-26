@@ -25,7 +25,7 @@ export const AVISOS: Record<string, Aviso> = {
   leilao: { nome: "Leilões e apostas", icon: "martelo", quando: "Lance coberto, arremate e resultado de aposta", som: sfx.avLeilao },
   pais: { nome: "Ameaça do país", icon: "sword", quando: "Uma ameaça apareceu, seus ninjas voltaram ou ela foi vencida", som: sfx.avBesta },
   terra: { nome: "Terras raras", icon: "globo", quando: "Ataque ao posto, carga que chegou e terra tomada", som: sfx.avGuerra },
-  raid: { nome: "Raids", icon: "sword", quando: "Um chefe apareceu, seu grupo voltou e os prêmios saíram", som: sfx.avBesta },
+  raid: { nome: "Raids", icon: "sword", quando: "A sala de espera abriu, o chefe apareceu e os prêmios saíram", som: sfx.avBesta },
   grandeguerra: { nome: "Grande Guerra", icon: "guerra", quando: "Convocação, turnos e o fim da guerra", som: sfx.avLendario },
   forja: { nome: "Forja", icon: "martelo", quando: "Uma peça ficou pronta", som: sfx.avObra },
   besta: { nome: "Bestas e jinchuuriki", icon: "besta", quando: "Eventos das bestas e sinais do jinchuuriki", som: sfx.avBesta },

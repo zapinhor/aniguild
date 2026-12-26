@@ -206,3 +206,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-manto-sobe { animation: kv-manto-sobe 1.3s cubic-bezier(.2,.8,.3,1) both; }
 @keyframes kv-manto-sobe { 0% { clip-path: inset(100% 0 0 0); transform: translateY(12px); } 100% { clip-path: inset(0 0 0 0); transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kv-manto, .kv-manto-sobe { animation: none !important; } }
+/* raid ao vivo: números de dano subindo sobre o chefe */
+@keyframes kv-dano { 0% { transform: translate(-50%, 6px) scale(.6); opacity: 0 } 14% { transform: translate(-50%, 0) scale(1.15); opacity: 1 } 75% { opacity: 1 } 100% { transform: translate(-50%, -54px) scale(1); opacity: 0 } }
+.kv-dano { animation: kv-dano 1.7s ease-out both; position: absolute; pointer-events: none; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .kv-dano { animation-duration: 1.7s; animation-name: kv-dano-calmo; } @keyframes kv-dano-calmo { 0%,80% { opacity: 1; transform: translate(-50%, 0) } 100% { opacity: 0; transform: translate(-50%, 0) } } }

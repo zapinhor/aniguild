@@ -112,7 +112,8 @@ export type GameState = {
   teams: Team[]; exam: { phase: number; ends_at: string; starts_at: string; live?: boolean; team_ids: number[] } | null;
   now: string; mods?: import("./production").Mods | null; village: Village; buildings: Record<string, { level: number; building_until: string | null; queue?: number; each?: number | null }>;
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; jonin_ext?: { starts_at: string; live: boolean; mine: number[] } | null; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
-  expeditions: Expedition[]; incoming: Incoming[]; raid?: number; terra?: number; gw?: { status: number; at: string | null; turn: number; order: boolean } | null;   // order: falta a ordem deste turno
+  expeditions: Expedition[]; incoming: Incoming[]; raid?: number; raide?: { id: number; c: string; boss: string; at: string; end: string; on: boolean; in: boolean; first: boolean; auto: boolean } | null;   // o raid marcado ou aberto
+  terra?: number; gw?: { status: number; at: string | null; turn: number; order: boolean } | null;   // order: falta a ordem deste turno
   offers?: number; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[]; besta?: { tails: number; name: string; color: string; host_until: string | null; host: number | null } | null;
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
