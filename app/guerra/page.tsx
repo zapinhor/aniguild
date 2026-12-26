@@ -125,7 +125,7 @@ export default function Guerra() {
       {tab === "relatorios" && (
         <div className="space-y-2">
           {w.reports.length + inv.reports.length === 0 && <p className="text-sm text-stone-500">Nenhuma batalha ainda.</p>}
-          {inv.reports.map((r) => <RelatoInvasao key={`i${r.id}`} r={r} plans={inv.plans} />)}
+          {inv.reports.filter((r) => r.report).map((r) => <RelatoInvasao key={`i${r.id}`} r={r} plans={inv.plans} />)}
           {w.reports.map((r) => {
             const good = r.mine ? r.report.win : !r.report.win;
             return (

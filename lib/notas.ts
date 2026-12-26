@@ -1,6 +1,28 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3", em: "2026-12-26T18:00:00Z", titulo: "Invasões, terras raras e a Grande Guerra", resumo: "As vilas ganham motivos para lutar, e um inimigo que só cai com todas juntas.", partes: [
+    { t: "Invasões com objetivo", icon: "guerra", l: [
+      "A guerra entre vilas mudou: agora o grupo sai para buscar algo certo. Pode ser alguém de um clã, um lendário, o jinchuuriki, uma relíquia ou um ninja seu que está preso.",
+      "Em silêncio vão de 1 a 4 ninjas, e contam velocidade, carisma e inteligência. Demora mais, é mais seguro e tem mais chance. Chegar lutando é rápido, perigoso e alerta a outra vila.",
+      "Antes de sair você vê a chance de cada passo. Nunca é garantido: quem falha pode se ferir, morrer ou ficar preso.",
+      "Para se defender, escale ninjas inteligentes e rápidos e dobre a guarda na aba Defesa e vigilância."] },
+    { t: "Terras raras", icon: "mapa", l: [
+      "São 18 lugares do anime sem dono, cada um com um recurso novo. Vença quem mora lá e monte um posto com trabalhadores, guardas e médicos.",
+      "O que é extraído fica no posto até você mandar a carga para casa, com ou sem escolta. Bandidos podem atacar na estrada.",
+      "Quem morava lá tenta voltar, e outras vilas também podem tomar a terra.",
+      "Os recursos novos servem para a forja e também para a vila: curam feridos, aumentam a produção, ajudam a academia e os exames, alegram o povo. O botão fica em Recursos."] },
+    { t: "Forja", icon: "martelo", l: [
+      "Escolha a arma, entregue os materiais e diga para quem ela vai. São mais de 30 peças, da kunai de aço à Espada de Totsuka.",
+      "Dá para reforçar uma arma até +5 e fundir nela uma relíquia guardada. As lendárias e míticas são únicas no mundo."] },
+    { t: "Raids", icon: "lendario", l: [
+      "Um chefe por vez desafia o mundo inteiro, da Akatsuki aos vilões de Boruto. São 48 horas para derrubar, e só jounin ou acima pode lutar.",
+      "Quanto mais dano a sua vila causar, melhores os prêmios, de comum a mítico: fragmentos, recursos e pergaminhos proibidos. O chefe nunca vira morador.",
+      "Um pergaminho proibido ensina o jutsu a poucos ninjas, que você escolhe. Dá para negociar, e outra vila pode tentar roubar."] },
+    { t: "A Grande Guerra", icon: "alert", l: [
+      "No último fim de semana de cada temporada, a Akatsuki volta com força total e todas as vilas lutam juntas por 3 dias. O aviso chega 7 dias antes.",
+      "São 12 turnos de 6 horas. Em cada um você escolhe a frente e o jeito de lutar. Ninjas podem morrer, e quem cai fica no memorial.",
+      "Guerras entre vilas alimentam a Árvore Divina. Se ela chegar cheia, o último inimigo deixa de ser Obito e passa a ser Madara dos Seis Caminhos."] }] },
   { v: "1.2", em: "2026-12-24T22:15:00Z", titulo: "O poder do seu clã", resumo: "Quem criou um clã agora monta o poder dele: olho, corpo, jutsu, arma, manto ou transformação.", partes: [
     { t: "Monte o poder", icon: "lendario", l: [
       "Quem fundou um clã por mutação escolhe entre 6 tipos: dōjutsu, poder físico, poder de jutsu, arma do clã, manto gigante e transformação. Vale também para os clãs que já existem.",

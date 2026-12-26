@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 24/12/2026, com o banco na migração **0103**. Feito lendo o repositório inteiro (106 migrações, 38 telas, 692 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 26/12/2026, com o banco na migração **0109**. Feito lendo o repositório inteiro (112 migrações, 42 telas, 785 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -44,6 +44,7 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 36. [Selo Byakugou](#36-selo-byakugou-migração-0102)
 37. [Oito Portões](#37-oito-portões-migração-0102)
 38. [Poder dos clãs criados](#38-poder-dos-clãs-criados-migração-0103)
+39. [Pacote da guerra](#39-pacote-da-guerra-migrações-0104-a-0109)
 
 ---
 
@@ -91,7 +92,7 @@ KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mun
 
 | Área | Telas |
 |---|---|
-| Vila | Vila · Recursos · Relíquias |
+| Vila | Vila · Recursos · Relíquias · Forja |
 | Moradores | Moradores · Casamentos · Clãs e linhagens · Hospital |
 | Construções | Construções |
 | Missões | Missões · Expedições (Torre 3) · Ao vivo |
@@ -100,7 +101,7 @@ KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mun
 | Meu Kage | Meu Kage · Perfil e avisos |
 | Mapa | Mapa · Meu país · Reserva natural (Torre 2) |
 | Comércio (Torre 2) | Mercado · Negócios · Leilões |
-| Guerra | Guerra (Torre 4) · Diplomacia (Torre 3) · Bestas com cauda · Jinchuuriki |
+| Guerra | Guerra e invasões (Torre 4) · Terras raras (Torre 3) · Raids · Grande Guerra · Diplomacia (Torre 3) · Bestas com cauda · Jinchuuriki |
 | Lendários | Lendários (Torre 5) |
 | Notícias, Ranking, Convites e códigos | uma tela cada (convites e códigos são duas) |
 
@@ -248,7 +249,7 @@ Níveis acima do antigo máximo valem só uma parte (`kv_soft`). Pergaminhos ter
 
 ## 17. Guerra e diplomacia
 
-- **Ataques** (Torre 4, vilas com diferença máxima de 1 nível): saque leva 20% dos recursos; sequestro leva 1 morador, com resgate por até 7 dias. **Conquista** de regiões exige Torre 6 e aliança.
+- **Ataques** (Torre 4, vilas com diferença máxima de 1 nível): saque leva 20% dos recursos. O sequestro virou **invasão com alvo**, em silêncio ou lutando (seção 39). **Conquista** de regiões exige Torre 6 e aliança.
 - **Defesa** = ninjas escalados (completados sozinhos até 6), patrulha, policiais, muralha, besta, relíquias e 25% da defesa dos aliados.
 - Depois de sofrer um ataque a vila fica 12 horas protegida.
 - **Diplomacia:** amizade, pacto de não agressão, alianças de até 8 vilas (Torre 5; criar custa 1.000 ryō; têm cofre, chat e embargos), inimigos e **chat** direto entre Kages, com bloqueio.
@@ -262,7 +263,7 @@ Níveis acima do antigo máximo valem só uma parte (`kv_soft`). Pergaminhos ter
 
 ## 19. Relíquias
 
-Itens de expedição em 3 níveis (rara, épica, lendária). Armas, amuletos e pergaminhos de jutsu vão para um ninja; relíquias de vila ficam expostas (1 a 4 lugares, conforme a Torre). As lendárias são únicas no mundo. Três raras viram uma épica. Achar uma épica ou lendária avisa todas as vilas, que podem fazer oferta.
+Desde o pacote da guerra (seção 39) há também peças comuns e míticas, feitas na forja ou ganhas em raids. As de expedição têm 3 níveis (rara, épica, lendária). Armas, amuletos e pergaminhos de jutsu vão para um ninja; relíquias de vila ficam expostas (1 a 4 lugares, conforme a Torre). As lendárias são únicas no mundo. Três raras viram uma épica. Achar uma épica ou lendária avisa todas as vilas, que podem fazer oferta.
 
 ## 20. Avisos, notícias e rankings
 
@@ -499,3 +500,48 @@ Publicado em 24/12/2026.
 - **Telas:** `components/DoteEditor.tsx` (editor e aba Poder do clã), `components/Dote.tsx` (olho, marca, manto, painel da ficha, janela), `lib/mantos.ts` (silhuetas usadas no SVG e no canvas das lutas). `lib/jutsu.ts` guarda em `PROPRIAS` a cor, a arma e o manto de cada técnica.
 - **Funções dos jogadores:** `kv_poder_set`, `kv_dote_ritual` e `kv_clan_poderes`. As outras `kv_dote_*` são internas.
 - **Equilíbrio medido** (vitórias contra uma cópia igual sem poder, na forma plena): sem traços 56%, imediato com 6 pontos 63%, batalha com 9 pontos 67% sem malefícios e 78% com 4, pela perda até 85%.
+
+## 39. Pacote da guerra (migrações 0104 a 0109)
+
+**Pedido:** dar motivos para as vilas lutarem entre si e criar um inimigo que só cai com todas juntas. Personagens de Boruto entram só como vilões e nunca viram moradores. Tudo zera na virada da temporada.
+
+### Recursos raros e uso na vila (0104)
+- 18 recursos das terras raras (`kind terra`) e 5 fragmentos (`kind fragmento`). Dá para guardar, negociar, doar e pôr no mercado.
+- Cada recurso serve para a forja, e 14 deles também podem ser usados na vila (tela Recursos): curar feridos, produção, impostos, academia, exames, felicidade, vigilância, defesa, missões. `kv_brew_defs`, `kv_brew_use`, `kv_brew_view`, tabela `kv_brews`. O efeito entra nas mesmas contas dos tesouros expostos (`kv_relic_sum`).
+- Relíquias ganharam os níveis comum (0) e mítica (4), receita (`rec`, `fh` horas, `fl` nível da Ferraria), reforço (`plus`), relíquia fundida (`gem`) e número de usos (`uses`) nos pergaminhos.
+
+### Invasões (0105)
+- Abre na Torre 4, contra vilas de Torre ±1. Uma por vez (duas na Torre 6). O alvo é alguém de um clã, um lendário, o jinchuuriki, uma relíquia ou um prisioneiro seu.
+- **Em silêncio:** 1 a 4 ninjas, chunin ou acima, a partir de 16 anos. Quatro passos: muro (velocidade), guardas (carisma), achar o alvo (inteligência) e fuga (velocidade). Uma falha é perdoada, a segunda toca o alarme. Teto de 85%.
+- **Lutando:** 4 a 12 ninjas, viagem direta, a outra vila recebe alerta na saída. Vale a força contra metade da defesa. Teto de 50%.
+- Vigilância (`kv_watch`): inteligência e velocidade de quem defende, muralha, polícia e Torre. `kv_inv_alert` dobra a guarda por 6 h, com 6 h de descanso depois.
+- Quem é levado fica 7 dias à espera de resgate, como no sequestro antigo. O sequestro sorteado acabou.
+
+### Terras raras (0106)
+- 18 lugares do anime em `kv_land_defs`, em 3 níveis (Torre 3, 4 e 5). A vila mantém 1, 2 ou 3 terras nas Torres 3, 5 e 6.
+- Ataque com 3 a 12 ninjas. A guarnição se recompõe 5% por hora. Terra recém-tomada fica 24 h protegida de outros jogadores.
+- Posto de 3 níveis: civis extraem, ninjas guardam, médicos (inteligência e chakra com média 75) evitam mortes. Quem mora lá ataca de 10 em 10 a 16 horas, com aviso antes. Duas derrotas seguidas, ou ficar sem guarda, e a terra se perde.
+- A carga volta pela estrada com guardas do posto na escolta; enquanto viajam, não defendem. Dá para deixar automático.
+- `kv_residents.land` diz onde a pessoa está; `kv_lands` e `kv_land_moves` guardam o resto.
+
+### Forja (0107)
+- 36 peças com receita. A Ferraria decide quantas bigornas (1, 2 no nível 4, 3 no nível 7), quais peças e a velocidade. Lendárias e míticas são únicas no mundo.
+- Reforço de +1 a +5 com fragmentos; fusão de um acessório ou tesouro na arma; 5 fragmentos viram 1 do nível de cima.
+
+### Raids (0108)
+- Um chefe por vez para o mundo inteiro: 48 h para derrubar, 24 h de descanso. 17 chefes em `kv_boss_defs`. Só jounin ou acima; até 3 grupos de até 5, 3 h por luta.
+- Prêmio pela % do dano da vila, de comum a mítico: fragmentos, recursos e pergaminhos proibidos. Nunca o personagem.
+- A vida do chefe nasce da força dos jounins do mundo e se ajusta ao resultado do anterior.
+- `kv_raid_fit` (quem tem o elemento que fere o chefe) é conta pesada: a tela pede uma vez, ao abrir.
+
+### Grande Guerra e Árvore Divina (0109)
+- Da última sexta-feira da temporada, 18h de São Paulo, até segunda, 18h. Aviso 7 dias antes. `kv_gw_call(data)` antecipa, só pelo banco.
+- Todas as vilas ativas entram sozinhas, com todos os ninjas livres. O Kage pode recusar antes do começo.
+- 12 turnos de 6 h, 3 fases: Zetsus e Kages reanimados; a Akatsuki; Obito dos Seis Caminhos, ou Madara se a árvore estiver cheia (100).
+- Três frentes por turno, uma crítica (+25%). Frente com menos de 18% das forças cede. Sem ordem, a vila cobre a frente mais vazia. Só no automático, o mundo perde.
+- Medalha pelo esforço (dano comparado ao tamanho da vila): ouro 1,15, prata 0,95. Vitória dá bênção de 3 dias; derrota, 3 dias de Tsukuyomi. A árvore volta a 0 na vitória e a 30 na derrota.
+- Mortes em guerras, invasões e terras tomadas alimentam a árvore (`kv_tree`). Raids e novas invasões param perto da guerra.
+
+### Telas e fotos
+- `/guerra/` (invadir, defesa e vigilância, saque, região, relatórios), `/terras/`, `/forja/`, `/raid/` e `/grande-guerra/`. Tipos e rótulos em `lib/guerra.ts`.
+- Fotos do anime em `public/arte/armas`, `public/arte/terras` e `public/arte/chefes`, com versão menor `-p.webp`.
