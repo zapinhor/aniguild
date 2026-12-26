@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.3.4", em: "2026-12-26T18:00:00Z", titulo: "Reserva natural de cara nova", resumo: "Cenas do anime em cada país e tudo mais fácil de ler.", partes: [
+  { v: "1.3.4", em: "2026-12-26T17:01:00Z", titulo: "Reserva natural de cara nova", resumo: "Cenas do anime em cada país e tudo mais fácil de ler.", partes: [
     { t: "Reserva natural", icon: "reserva", l: [
       "Cada país tem a sua paisagem do anime, na estação, nos lotes para alugar e na sua reserva.",
       "A estação mostra quanto já juntou, quanto rende por hora e em quanto tempo enche.",
