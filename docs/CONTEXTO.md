@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 26/12/2026, com o banco na migração **0112**. Feito lendo o repositório inteiro (115 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 27/12/2026, com o banco na migração **0113**. Feito lendo o repositório inteiro (116 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -161,7 +161,7 @@ Patentes: estudante (−1), genin (0), chunin (1), jounin (2), jounin de elite (
 | Chunin geral | a cada 2 dias, 22h de Brasília | equipes de 3 genins | até 15 (e no máximo metade) |
 | Chunin interno | 1 por dia, quando o Kage quiser | 2 a 24 genins da vila | 5 |
 | Prova Jounin interna | a cada 2 dias | 2 a 24 chunins da vila | 5 |
-| Prova Jounin externa | a cada 3 dias, 20h de Brasília | até 5 chunins por vila | 10 |
+| Prova Jounin externa | a cada 3 dias, 20h de Brasília | até 5 chunins por vila | 10 primeiros, sempre (sem o limite de metade, desde a 0113) |
 
 - O geral tem prova escrita, Floresta da Morte, preliminares e final, ao vivo, por cerca de 1h24. Só entram vilas de jogadores; com menos de 2 equipes prontas ele passa para a próxima data.
 - Quem se gradua nos **externos** ganha genes e treino na hora: base 3 no Chunin e 4 no Jounin, com +2 para o 1º e +1 para o 2º e o 3º.

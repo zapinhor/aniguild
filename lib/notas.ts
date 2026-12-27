@@ -1,6 +1,10 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3.5", em: "2026-12-27T23:20:00Z", titulo: "Prova Jounin externa com 10 aprovados", resumo: "Os 10 primeiros passam sempre, mesmo quando entra pouca gente.", partes: [
+    { t: "Prova Jounin externa", icon: "sword", l: [
+      "Saiu o limite de metade dos participantes: agora os 10 primeiros sempre viram jounin.",
+      "A prova de 27/12 foi corrigida: do 7º ao 10º lugar também viraram jounin, com os mesmos ganhos dos outros aprovados."] }] },
   { v: "1.3.4", em: "2026-12-26T17:01:00Z", titulo: "Reserva natural de cara nova", resumo: "Cenas do anime em cada país e tudo mais fácil de ler.", partes: [
     { t: "Reserva natural", icon: "reserva", l: [
       "Cada país tem a sua paisagem do anime, na estação, nos lotes para alugar e na sua reserva.",
