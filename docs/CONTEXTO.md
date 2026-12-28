@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 28/12/2026, com o banco na migração **0116**. Feito lendo o repositório inteiro (119 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 28/12/2026, com o banco na migração **0117**. Feito lendo o repositório inteiro (120 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
