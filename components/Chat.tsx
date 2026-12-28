@@ -9,6 +9,7 @@ import { sfx } from "@/lib/sfx";
 import { COUNTRIES, COUNTRY_NAME, ago, type Country } from "@/lib/kv";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
+import { fotoUrl } from "@/lib/passe";
 
 type Msg = { id: number; mine: boolean; body: string; at: string; read: boolean };
 type Who = { id: string; name: string; country: string; kage: string; active: boolean; avatar: string | null };
@@ -18,7 +19,7 @@ type News = { unread: number; last: number; fresh: { id: number; from: string; n
 
 const Foto = ({ w, size = 38 }: { w: Who; size?: number }) => (
   <span className="grid shrink-0 place-items-center overflow-hidden rounded-lg border-2 bg-stone-900 font-black text-stone-300" style={{ width: size, height: size, borderColor: COUNTRIES[w.country as Country]?.color ?? "#57534e" }}>
-    {w.avatar ? <img src={w.avatar} alt="" className="h-full w-full object-cover object-top" /> : w.name.replace(/^Vila (Oculta )?(d[aeo]s? )?/i, "").slice(0, 1).toUpperCase()}</span>);
+    {w.avatar ? <img src={fotoUrl(w.avatar)!} alt="" className="h-full w-full object-cover object-top" /> : w.name.replace(/^Vila (Oculta )?(d[aeo]s? )?/i, "").slice(0, 1).toUpperCase()}</span>);
 
 export function ChatButton() {
   const { unread, open } = useChat();

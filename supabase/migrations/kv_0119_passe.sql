@@ -132,6 +132,7 @@ begin
   perform kv_log_add(v.id, 'jin', format('A metade %s de Kurama foi selada em %s.', case p_half when 'yin' then 'Yin' else 'Yang' end, r.name));
   return jsonb_build_object('id', r.id, 'raposa', (select raposa from kv_residents where id = r.id));
 end $$;
+create or replace function kv_kurama_fits() returns jsonb language sql stable security definer set search_path to 'public' as $$ select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'why', kv_jin_why(r))), '[]') from kv_residents r where r.village_id = (select id from kv_villages where owner = auth.uid() and status = 'ativa') and r.status = 'morador' and r.role = 'ninja' and r.rank >= 0 $$;
 /* Quem morre, foge ou muda de vila perde o selo e a skin; a metade volta para a mão do dono. */
 create or replace function kv_pass_leave() returns trigger language plpgsql security definer set search_path to 'public' as $$
 begin
@@ -281,9 +282,9 @@ drop trigger if exists kv_monument_u on kv_residents; drop trigger if exists kv_
 create trigger kv_monument_u after update of is_kage on kv_residents for each row when (new.is_kage and not old.is_kage and new.village_id is not null and new.status = 'morador') execute function kv_monument_add();
 create trigger kv_monument_i after insert on kv_residents for each row when (new.is_kage and new.village_id is not null and new.status = 'morador') execute function kv_monument_add();
 insert into kv_monument(village_id, resident_id, name, sex, look, image) select r.village_id, r.id, r.name, r.sex, r.look, r.image from kv_residents r join kv_villages v on v.id = r.village_id where r.is_kage and r.status = 'morador' and v.status = 'ativa' and not exists (select 1 from kv_monument m where m.village_id = r.village_id);
-/* Até 5 rostos: quem fundou e os 4 mais recentes. Quem ainda é o Kage aparece com a aparência de agora. */
+/* Até 4 rostos, um por nicho do morro: quem fundou e os 3 mais recentes. Quem ainda é o Kage aparece com a aparência de agora. */
 create or replace function kv_monte(p_v uuid) returns jsonb language sql stable set search_path to 'public' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('n', q.name, 's', q.sex, 'l', case when r.is_kage and r.village_id = p_v then r.look else q.look end, 'i', q.image) order by q.id), '[]') from (select *, row_number() over (order by id) a, row_number() over (order by id desc) z from kv_monument where village_id = p_v) q left join kv_residents r on r.id = q.resident_id where q.a = 1 or q.z <= 4 $$;
+  select coalesce(jsonb_agg(jsonb_build_object('id', q.resident_id, 'n', q.name, 's', q.sex, 'l', case when r.is_kage and r.village_id = p_v then r.look else q.look end, 'i', q.image) order by q.id), '[]') from (select *, row_number() over (order by id) a, row_number() over (order by id desc) z from kv_monument where village_id = p_v) q left join kv_residents r on r.id = q.resident_id where q.a = 1 or q.z <= 3 $$;
 
 -- ---------- leituras ----------
 create or replace function kv_pass_brief(v kv_villages) returns jsonb language plpgsql stable set search_path to 'public' as $$
@@ -382,6 +383,13 @@ begin
     if f not like $a$%'avatar', kv_avatar(x.owner),%$a$ then raise exception 'kv_visit mudou'; end if;
     execute replace(f, $a$'avatar', kv_avatar(x.owner),$a$, $b$'avatar', kv_avatar(x.owner), 'monte', (select kv_monte(x.id) from kv_cos where owner = x.owner and data ? 'mo'),$b$);
   end if;
+  -- o ryō do passe aparece com nome próprio no extrato
+  f := pg_get_functiondef('kv_cash_cat(text)'::regprocedure);
+  if f not like '%''passe''%' then
+    if f not like '%    else ''outros'' end%' then raise exception 'kv_cash_cat mudou'; end if;
+    execute replace(f, '    else ''outros'' end', '    when fn like ''kv\_pass%'' then ''passe''
+    else ''outros'' end');
+  end if;
   -- skins entram no mesmo índice das fotos: "s:código" é uma imagem do próprio site
   f := pg_get_functiondef('kv_photo_index(text)'::regprocedure);
   if f not like '%kv_skin_on%' then
@@ -408,6 +416,6 @@ begin
 end $m$;
 create or replace function kv_look_own(k text, x text) returns boolean language sql stable set search_path to 'public' as $$ select kv_own(case when k = 'padrao' and x like 'p-%' then 'olho:' || substr(x, 3) else 'peca:' || k || '-' || x end) $$;
 
-revoke all on function kv_pass_season(), kv_pass_level(int), kv_pass_add(uuid, int), kv_pass_unlock(uuid, text), kv_pass_week_defs(), kv_pass_week_day(), kv_pass_count(uuid, text, date), kv_pass_week_credit(kv_villages), kv_pass_week_all(), kv_kurama_calc(), kv_kurama_seal(text, bigint), kv_pass_leave(), kv_pass_give(uuid, uuid, int, jsonb), kv_pass_claim(text, int), kv_pass_end(int), kv_own(text), kv_wear(text, text, int), kv_anim_set(text, text, int), kv_anims(text[]), kv_skin_unlock(text), kv_skin_set(bigint, text), kv_avatar_skin(text), kv_avatar(uuid), kv_monument_add(), kv_monte(uuid), kv_pass_brief(kv_villages), kv_passe(), kv_look_own(text, text) from public, anon, authenticated;
-grant execute on function kv_kurama_seal(text, bigint), kv_pass_claim(text, int), kv_wear(text, text, int), kv_anim_set(text, text, int), kv_anims(text[]), kv_skin_unlock(text), kv_skin_set(bigint, text), kv_avatar_skin(text), kv_passe() to authenticated;
+revoke all on function kv_pass_season(), kv_pass_level(int), kv_pass_add(uuid, int), kv_pass_unlock(uuid, text), kv_pass_week_defs(), kv_pass_week_day(), kv_pass_count(uuid, text, date), kv_pass_week_credit(kv_villages), kv_pass_week_all(), kv_kurama_calc(), kv_kurama_seal(text, bigint), kv_kurama_fits(), kv_pass_leave(), kv_pass_give(uuid, uuid, int, jsonb), kv_pass_claim(text, int), kv_pass_end(int), kv_own(text), kv_wear(text, text, int), kv_anim_set(text, text, int), kv_anims(text[]), kv_skin_unlock(text), kv_skin_set(bigint, text), kv_avatar_skin(text), kv_avatar(uuid), kv_monument_add(), kv_monte(uuid), kv_pass_brief(kv_villages), kv_passe(), kv_look_own(text, text) from public, anon, authenticated;
+grant execute on function kv_kurama_seal(text, bigint), kv_kurama_fits(), kv_pass_claim(text, int), kv_wear(text, text, int), kv_anim_set(text, text, int), kv_anims(text[]), kv_skin_unlock(text), kv_skin_set(bigint, text), kv_avatar_skin(text), kv_passe() to authenticated;
 do $$ begin perform cron.schedule('kv_passe_semana', '55 2 * * 1', 'select public.kv_pass_week_all()'); exception when others then raise warning 'relógio do passe: %', sqlerrm; end $$;

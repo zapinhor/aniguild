@@ -13,7 +13,7 @@ const CAT: Record<string, [string, string]> = {
   venda: ["Vendas", "mercado"], compra: ["Compras", "bag"], rota: ["Rotas de comércio", "mapa"], leilao: ["Leilões", "mercado"], aposta: ["Apostas", "ranking"], construcao: ["Construções", "martelo"],
   kage: ["Meu Kage", "crown"], reserva: ["Reserva natural", "reserva"], hospital: ["Leitos de hospital", "hospital"], negocio: ["Negócios entre vilas", "diplomacia"], casamento: ["Casamentos", "heart"], cla: ["Rituais de clã", "sabio"], guerra: ["Ataques e emboscadas", "guerra"], terra: ["Terras raras", "globo"], forja: ["Forja", "martelo"],
   ameaca: ["Ameaça do país", "guerra"], lendario: ["Lendários", "lendario"], presente: ["Presentes", "heart"], alianca: ["Aliança", "diplomacia"], festival: ["Festival", "fest"], conselho: ["Pedidos do povo", "conselho"],
-  obrapais: ["Obra do país", "obrapais"], meta: ["Metas do dia", "lendario"], codigo: ["Códigos e convites", "scroll"], fundacao: ["Fundação da vila", "shield"], outros: ["Outros", "ryo"],
+  obrapais: ["Obra do país", "obrapais"], meta: ["Metas do dia", "lendario"], codigo: ["Códigos e convites", "scroll"], fundacao: ["Fundação da vila", "shield"], passe: ["Passe de batalha", "lendario"], outros: ["Outros", "ryo"],
 };
 const cat = (c: string) => CAT[c] ?? CAT.outros;
 const val = (n: number) => (Math.abs(n) < 100 ? Math.abs(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : fmt(Math.abs(n)));

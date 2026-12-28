@@ -7,8 +7,8 @@ import { useGame } from "./Game";
 import { Icon } from "./Icon";
 import { Avatar, ClanTag, Item, Tabs, TierTag } from "./ui";
 import { Titulo, VillageCrest, flagColor } from "./VillageCrest";
-import { fundoCss } from "@/lib/premios";
 import { BUILD_LABEL, COUNTRY_NAME, JOB_LABEL, KAGE_TITLES, REGION_KIND, TIERS, happyColor, rankName, type Flag, type GameState, type KageLook } from "@/lib/kv";
+import { FotoPerfil, fundoDe } from "./Cosmeticos";
 
 export type MapRegion = {
   id: number; x: number; y: number; country: string; kind: string; name: string; owner_alliance: number | null; alliance_tag: string | null;
@@ -18,7 +18,7 @@ export type Visit = {
   id: string; name: string; country: string; kage: string; status: string; prestige: number; approval: number; titles: string[]; torre: number;
   alliance: { id: number; name: string; tag: string } | null; traitor: boolean; created_at: string; buildings: Record<string, number>; population: number;
   residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; look?: KageLook | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
-  avatar?: string | null; happiness: number | null; missions_ok: number; teams: number; reserva?: boolean; flag?: Flag;
+  avatar?: string | null; monte?: import("@/lib/passe").Rosto5[] | null; happiness: number | null; missions_ok: number; teams: number; reserva?: boolean; flag?: Flag;
 };
 
 type Res = Visit["residents"][number];
@@ -47,10 +47,10 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
   const Stat = ({ l, x, c }: { l: string; x: React.ReactNode; c?: string }) => <div className="rounded-lg bg-stone-900 p-2 text-center"><div className="text-lg font-black tabular-nums" style={{ color: c }}>{x}</div><div className="text-[10px] text-stone-500">{l}</div></div>;
   return (
     <div className="space-y-3">
-      <div className={`flex items-center gap-3 text-sm text-stone-300 ${v.flag?.cos?.f ? "rounded-xl border border-stone-700 p-2.5" : ""}`} style={fundoCss(v.flag?.cos?.f)}>
+      <div className={`flex items-center gap-3 text-sm text-stone-300 ${v.flag?.cos?.f || v.flag?.cos?.fu ? "rounded-xl border border-stone-700 p-2.5" : ""}`} style={fundoDe(v.flag?.cos)}>
         {v.flag && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 bg-stone-950" style={{ borderColor: flagColor(v.flag) }}><VillageCrest flag={v.flag} size={44} name={v.name} /></span>}
-        {(v.avatar || kage) && <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-orange-600 bg-stone-900">{v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <div className="grid h-full w-full place-items-center"><Avatar r={kage!} clan={clan(kage!.clan_id)} size={44} country={v.country} /></div>}</div>}
-        <div className="min-w-0"><Titulo p={v.flag?.cos?.t} className="mb-0.5" /><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
+        {(v.avatar || kage) && <FotoPerfil src={v.avatar} cos={v.flag?.cos} size={56} className="mx-1" vazio={kage && <span className="grid h-full w-full place-items-center"><Avatar r={kage} clan={clan(kage.clan_id)} size={44} country={v.country} /></span>} />}
+        <div className="min-w-0"><Titulo p={v.flag?.cos?.t ?? v.flag?.cos?.ti} className="mb-0.5" /><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
           <div className="text-xs text-stone-400">{COUNTRY_NAME[v.country]} · {KAGE_TITLES[v.torre] ?? "Vila"} (Torre {v.torre}) · prestígio {v.prestige}{v.alliance ? ` · [${v.alliance.tag}] ${v.alliance.name}` : ""}</div>
           {v.traitor && <div className="text-xs text-red-400">Traidora: quebrou um pacto</div>}
           {v.titles?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{v.titles.map((t) => <span key={t} className="rounded bg-amber-950 px-1.5 text-[10px] text-amber-300">{t}</span>)}</div>}</div>

@@ -11,8 +11,8 @@ import { useRpc } from "@/components/useRpc";
 import { Avatar, ClanTag } from "@/components/ui";
 import { Titulo, VillageCrest, flagColor } from "@/components/VillageCrest";
 import { PremiosDoRanking } from "@/components/Premios";
-import { fundoCss } from "@/lib/premios";
 import { COUNTRY_NAME, KAGE_TITLES, ago, fmt, rankName, until, type Clan, type Flag, type Resident } from "@/lib/kv";
+import { fundoDe } from "@/components/Cosmeticos";
 
 type Card = Pick<Resident, "id" | "name" | "sex"> & { image?: string; look?: Resident["look"]; clan_id?: number; tier: number; kekkei?: string; rank: number; age: number; is_kage?: boolean };
 type V = { id: string; name: string; user: string; country: string; flag: Flag; torre: number; tag: string | null; titles: string[]; kage: Card | null; prestige: number; approval: number; pop: number; ryo: number; strong: number; best: { name: string; pw: number }[] | null; clans: number; muts?: { id?: number; name: string | null; kk: string; color: string }[]; chunin: number; jonin: number;
@@ -98,13 +98,13 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
   const valor = (n: number) => r.un[0] === "%" ? `${fmt(n)}%` : fmt(n);
   return (<>
     <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3 sm:gap-3">{topo.map((x, i) => { const cor = flagColor(x.v.flag); return (
-      <article key={x.v.id} data-podio={x.pos} className={`relative overflow-hidden rounded-2xl border-2 bg-stone-900 p-3 text-center ${i === 0 ? "col-span-2 sm:order-2 sm:col-span-1 sm:pb-7 sm:pt-5" : i === 1 ? "sm:order-1" : "sm:order-3"} ${topo.length === 1 ? "sm:col-start-2" : ""}`} style={{ borderColor: cor, ...fundoCss(x.v.flag.cos?.f, `linear-gradient(180deg, ${cor}55, ${cor}12 62%, transparent)`) }}>
+      <article key={x.v.id} data-podio={x.pos} className={`relative overflow-hidden rounded-2xl border-2 bg-stone-900 p-3 text-center ${i === 0 ? "col-span-2 sm:order-2 sm:col-span-1 sm:pb-7 sm:pt-5" : i === 1 ? "sm:order-1" : "sm:order-3"} ${topo.length === 1 ? "sm:col-start-2" : ""}`} style={{ borderColor: cor, ...fundoDe(x.v.flag.cos, `linear-gradient(180deg, ${cor}55, ${cor}12 62%, transparent)`) }}>
         <b className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full text-base font-black text-stone-950" style={{ background: MEDALHA[x.pos - 1] }}>{x.pos}</b>
         {x.v.id === me && <span className="absolute right-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">sua vila</span>}
         <div className="relative mx-auto mb-2 w-fit">{x.v.kage ? <span className="block rounded-full border-4" style={{ borderColor: cor }}><Rosto c={{ ...x.v.kage, is_kage: true }} size={i === 0 ? 92 : 68} country={x.v.country} clans={clans} /></span> : <VillageCrest flag={x.v.flag} size={i === 0 ? 92 : 68} />}
           {x.v.kage && <span className="absolute -bottom-2 -left-4 drop-shadow-[0_2px_3px_#000]"><VillageCrest flag={x.v.flag} size={i === 0 ? 46 : 36} /></span>}</div>
         <b className={`block truncate leading-tight ${i === 0 ? "text-lg" : "text-sm"}`}>{x.v.name}</b>
-        <Titulo p={x.v.flag.cos?.t} className="my-0.5" />
+        <Titulo p={x.v.flag.cos?.t ?? x.v.flag.cos?.ti} className="my-0.5" />
         <span className="block truncate text-xs text-stone-300">{x.v.kage?.name ?? "Sem Kage"}</span>
         <b className={`mt-1 block font-black tabular-nums text-amber-200 ${i === 0 ? "text-3xl" : "text-xl"}`}>{valor(x.n)}</b>
         {r.un[0] !== "%" && <span className="block text-xs text-stone-400">{x.n === 1 ? r.un[0] : r.un[1]}</span>}
@@ -112,11 +112,11 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
         {muts?.(x.v)}
       </article>); })}</div>
     <div className="space-y-1.5">{resto.map((x) => { const cor = flagColor(x.v.flag); return (
-      <div key={x.v.id} data-linha={x.pos} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-l-4 p-2.5 text-sm sm:gap-3 ${x.v.id === me ? "outline outline-1 outline-red-600" : ""}`} style={{ borderColor: `${cor}55`, borderLeftColor: cor, ...fundoCss(x.v.flag.cos?.f, `linear-gradient(90deg, ${cor}38, ${cor}0a 55%, transparent)`) }}>
+      <div key={x.v.id} data-linha={x.pos} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-l-4 p-2.5 text-sm sm:gap-3 ${x.v.id === me ? "outline outline-1 outline-red-600" : ""}`} style={{ borderColor: `${cor}55`, borderLeftColor: cor, ...fundoDe(x.v.flag.cos, `linear-gradient(90deg, ${cor}38, ${cor}0a 55%, transparent)`) }}>
         <span className="w-6 shrink-0 text-center text-base font-black text-stone-400">{x.n > 0 ? x.pos : "–"}</span>
         <span className="relative shrink-0">{x.v.kage ? <Rosto c={{ ...x.v.kage, is_kage: true }} size={44} country={x.v.country} clans={clans} /> : <VillageCrest flag={x.v.flag} size={44} />}{x.v.kage && <span className="absolute -bottom-1 -left-2 drop-shadow-[0_1px_2px_#000]"><VillageCrest flag={x.v.flag} size={24} /></span>}</span>
         <span className="min-w-0 flex-1"><b className="block truncate">{x.v.name}{x.v.tag && <span className="ml-1 text-xs font-normal text-sky-300">[{x.v.tag}]</span>}{x.v.id === me && <span className="ml-1.5 text-xs font-normal text-red-300">sua vila</span>}</b>
-          <Titulo p={x.v.flag.cos?.t} className="my-0.5" />
+          <Titulo p={x.v.flag.cos?.t ?? x.v.flag.cos?.ti} className="my-0.5" />
           <span className="block truncate text-xs text-stone-400">{x.v.kage?.name ?? "Sem Kage"} · {COUNTRY_NAME[x.v.country]}{KAGE_TITLES[x.v.torre] ? ` · ${KAGE_TITLES[x.v.torre]}` : ""}</span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-800"><span className="block h-full rounded-full" style={{ width: `${max ? Math.max(x.n > 0 ? 2 : 0, (100 * x.n) / max) : 0}%`, background: cor }} /></span>
           {r.sub?.(x.v, f) && <span className="mt-0.5 block text-xs text-stone-500">{r.sub(x.v, f)}</span>}{muts?.(x.v)}</span>

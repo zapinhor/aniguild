@@ -9,6 +9,7 @@ import { sfx } from "@/lib/sfx";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { Bar } from "./ui";
+import { Aura, FX_COR, Tira, useGif } from "./Cosmeticos";
 
 /* ---------- o desenho ---------- */
 // cada peça aponta para cima, do centro para a borda; o desenho gira as cópias em volta
@@ -44,9 +45,10 @@ export function Padrao({ e, t = "olho", size = 20, gira, apagado, className = ""
 const useImagem = logoStore("kv_clan_poderes");
 /** O desenho do poder do clã: a imagem enviada ou o desenho montado. */
 export function PoderArte({ clan, size = 20, gira, apagado }: { clan: Clan; size?: number; gira?: boolean; apagado?: boolean }) {
-  const p = clan.poder, img = useImagem(clan.id, p?.ea);
+  const p = clan.poder, img = useImagem(clan.id, p?.ea), gif = useGif(clan.fx?.kg), k = clan.fx?.k;
   if (!p) return null;
-  return img ? <img data-padrao="imagem" src={img} alt="" width={size} height={size} className={`shrink-0 rounded-full object-cover ${apagado ? "opacity-50 grayscale" : ""}`} style={{ width: size, height: size, boxShadow: size > 30 ? `0 0 0 2px #0c0a09, 0 0 ${size / 5}px ${p.cor}88` : undefined }} /> : <Padrao e={p.e} t={p.t} size={size} gira={gira} apagado={apagado} />;
+  const arte = gif ? <Tira g={gif} className={`shrink-0 rounded-full ${apagado ? "opacity-50 grayscale" : ""}`} style={{ width: size, height: size }} /> : img ? <img data-padrao="imagem" src={img} alt="" width={size} height={size} className={`shrink-0 rounded-full object-cover ${apagado ? "opacity-50 grayscale" : ""}`} style={{ width: size, height: size, boxShadow: size > 30 ? `0 0 0 2px #0c0a09, 0 0 ${size / 5}px ${p.cor}88` : undefined }} /> : <Padrao e={p.e} t={p.t} size={size} gira={gira} apagado={apagado} />;
+  return k && !apagado ? <span data-kekkei-efeito={k} className="relative isolate inline-block shrink-0" style={{ width: size, height: size, filter: size < 30 ? `drop-shadow(0 0 2px ${FX_COR[k]})` : undefined }}>{size >= 30 && <span className="absolute inset-0 -z-10"><Aura k={k} folga={0.3} /></span>}{arte}</span> : arte;
 }
 
 /** O manto ou a transformação: silhueta de energia, com a pessoa na frente quando houver. */

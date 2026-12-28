@@ -25,7 +25,7 @@ export type Resident = {
   char_id: number | null; image: string | null; look?: KageLook | null; clan_roll?: number[] | null; is_legend: boolean; defender: boolean;
   tier: number; student_since: string | null; prep: number | null; teach: number; rep: number; teacher_q: number; mentor_q: number; trained: number; form?: number; base?: { p: number; a: number[]; t: number; at: string } | null; arrived_at: string; anbu?: boolean; school?: number; sage?: number; sage_place?: string | null; sage_form?: number | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; dote?: import("./dote").Dote | null; work?: Record<string, number>; medic?: boolean; spec?: string | null; purity?: number | null; kekkei2?: string | null; clan2_id?: number | null;
   gear?: { it: string[]; pw: number; guarda: number; expe: number; mv: string[] } | null; forbidden?: string | null;
-  land?: import("./guerra").NaTerra | null; jin?: import("./jin").Jin | null; fav_by?: string | null; loan_from?: string | null;
+  land?: import("./guerra").NaTerra | null; jin?: import("./jin").Jin | null; fav_by?: string | null; raposa?: number | null; loan_from?: string | null;
 };
 // logo e cor da vila: a = fundo, b = borda, c = desenho, d = detalhe
 export type VCrest = { s: string; f: string; p?: string; t?: string; z?: number; a: string; b: string; c: string; d: string };
@@ -34,7 +34,7 @@ export type RelicDef = { name: string; kind: "arma" | "amuleto" | "jutsu" | "vil
 export type Relic = { id: number; code: string; resident_id?: number; placed: boolean; lot?: number; uses?: number; plus?: number; gem?: string; finder?: string; place?: string; at: string };
 export type Crest = { s: string; f: string; a: string; b: string };
 export type Clan = { country?: string | null; id: number; name: string; specialty: Attr; kekkei: string | null; kekkei_desc: string | null; kekkei_attr: Attr | null; rival_id: number | null; color: string;
-  grade?: number; rarity?: number; genes?: number[]; custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string; poder?: import("./dote").Poder | null; olhar?: boolean };
+  grade?: number; rarity?: number; genes?: number[]; custom?: boolean; named?: boolean; mine?: boolean; depth?: number; parent_a?: number; parent_b?: number; variant?: number; crest?: Crest; art_at?: string; poder?: import("./dote").Poder | null; olhar?: boolean; fx?: { c?: string; k?: string; cg?: string; kg?: string } | null };
 export type Village = {
   patrol?: boolean; auto_def?: boolean; auto_grad?: boolean; shield_off?: boolean;
   spill_mat?: number; crest?: VCrest | null; color?: string | null; art_at?: string | null;
@@ -44,7 +44,7 @@ export type Village = {
   record: { births?: number }; created_at: string;
   master?: boolean; items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; chunin_exam?: { starts_at: string; ends_at: string } | null; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
-  cos?: import("./premios").Cos | null; keep?: number | null;
+  cos?: import("./premios").Cos | null; monte?: import("./passe").Rosto5[] | null; keep?: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
@@ -114,7 +114,7 @@ export type GameState = {
   residents: Resident[]; dead: number; missions: Mission[]; vault?: number | null; wages?: number; shield?: string; jonin_slots?: number; jonin_ext?: { starts_at: string; live: boolean; mine: number[] } | null; cooldowns?: Record<string, string>; log: LogEntry[]; clans: Clan[]; config: Record<string, number>;
   expeditions: Expedition[]; incoming: Incoming[]; raid?: number; raide?: { id: number; c: string; boss: string; at: string; end: string; on: boolean; in: boolean; first: boolean; auto: boolean } | null;   // o raid marcado ou aberto
   terra?: number; gw?: { status: number; at: string | null; turn: number; order: boolean } | null;   // order: falta a ordem deste turno
-  offers?: number; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[]; besta?: { tails: number; name: string; color: string; host_until: string | null; host: number | null } | null;
+  offers?: number; passe?: import("./passe").PasseMini | null; apoio?: import("./apoio").ApoioMini | null; reserva?: number; leitos?: number; work?: { until: string | null; todo: boolean }; outgoing: Outgoing[]; council: Council[]; relics?: Relic[]; besta?: { tails: number; name: string; color: string; host_until: string | null; host: number | null } | null;
   defs: { jobs: Record<string, JobDef>; buildings: Record<string, BuildDef>; missions: Record<string, MissionDef>; items: Record<string, ItemDef>; regions: Record<string, RegionDef>; relics?: Record<string, RelicDef> };
 };
 /** Ainda na proteção de vila nova (que acaba no prazo ou quando a própria vila ataca). */

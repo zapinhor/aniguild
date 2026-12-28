@@ -3,6 +3,7 @@
 import { logoStore } from "@/lib/logos";
 import { CLAN_KANJI } from "@/lib/clans";
 import type { Clan, Crest as C } from "@/lib/kv";
+import { Aura, FX_COR, Tira, useGif } from "./Cosmeticos";
 
 /* ---------- símbolos dos clãs do anime ---------- */
 export const petal = (n: number, d: string, fill: string, off = 0) => Array.from({ length: n }, (_, i) => <path key={i} d={d} fill={fill} transform={`rotate(${off + (360 / n) * i} 50 50)`} />);
@@ -62,7 +63,13 @@ export function Built({ c }: { c: C }) {
 
 /* ---------- logos enviados pelos jogadores ---------- */
 const useLogo = logoStore("kv_clan_logos");
+/** Logo do clã, com o gif e o efeito que quem criou o clã escolheu no guarda-roupa. */
 export function Crest({ clan, size = 28, className = "" }: { clan: Clan; size?: number; className?: string }) {
+  const gif = useGif(clan.fx?.cg), k = clan.fx?.c; if (!gif && !k) return <Logo clan={clan} size={size} className={className} />;
+  const forte = !!k && size >= 36, s = forte ? Math.round(size * 0.84) : size, brilho = k && !forte ? { filter: `drop-shadow(0 0 2px ${FX_COR[k]})` } : {};
+  return <span data-cla-efeito={k ?? "gif"} className={`relative isolate inline-grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size, ...brilho }}>{forte && <span className="absolute inset-0 -z-10"><Aura k={k} folga={0.26} /></span>}{gif ? <Tira g={gif} style={{ width: s, height: s }} /> : <Logo clan={clan} size={s} />}</span>;
+}
+function Logo({ clan, size = 28, className = "" }: { clan: Clan; size?: number; className?: string }) {
   const url = useLogo(clan.id, clan.art_at);
   if (url) return <img src={url} alt={`Logo do clã ${clan.name}`} width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
   const off = clan.crest || clan.custom ? undefined : OFFICIAL[clan.name];

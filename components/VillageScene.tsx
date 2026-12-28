@@ -5,12 +5,15 @@ import { memo, useMemo, useState } from "react";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { HospitalPanel } from "./Hospital";
+import { NinjaFace } from "./NinjaFace";
 import { Avatar, Coracao, Modal, Rosto } from "./ui";
 import { favPrimeiro, favoritos } from "@/lib/fotos";
 import { workLevel } from "@/lib/work";
 import { liveMood, thoughtNow } from "@/lib/mood";
 import { CASA, NICHO, PREDIO, VILA } from "@/lib/vila";
 import { BUILD_DESC, BUILD_LABEL, JOB_LABEL, KAGE_TITLES, age, facultyIds, fmt, rankName, roomOf, until, type GameState, type Resident } from "@/lib/kv";
+import { CenaVila, PEDRA, Raposa, useEsculpido } from "./Cosmeticos";
+import type { Rosto5 } from "@/lib/passe";
 
 const W = 1000, H = 610;
 export const LAND: Record<string, { g: [string, string]; hill: string; far: string; tree: string; accent: string }> = {
@@ -41,11 +44,22 @@ const cresce = (k: string, lv: number) => { const t = (Math.min(Math.max(lv, 1),
 
 const Scaffold = ({ w = 40, h = 34 }: { w?: number; h?: number }) => <g className="kv-work"><path d={`M${-w / 2} 0 V${-h} M0 0 V${-h - 4} M${w / 2} 0 V${-h} M${-w / 2 - 3} ${-h * 0.35} H${w / 2 + 3} M${-w / 2 - 3} ${-h * 0.75} H${w / 2 + 3} M${-w / 2} ${-h * 0.35} L0 ${-h * 0.75} L${w / 2} ${-h * 0.35}`} stroke="#3b2415" strokeWidth="5" fill="none" /><path d={`M${-w / 2} 0 V${-h} M0 0 V${-h - 4} M${w / 2} 0 V${-h} M${-w / 2 - 3} ${-h * 0.35} H${w / 2 + 3} M${-w / 2 - 3} ${-h * 0.75} H${w / 2 + 3} M${-w / 2} ${-h * 0.35} L0 ${-h * 0.75} L${w / 2} ${-h * 0.35}`} stroke="#d6a75c" strokeWidth="2.6" fill="none" /><g className="kv-hammer" style={{ transformOrigin: "0 -6px" }}><path d="M0 -6 L13 -19" stroke="#78350f" strokeWidth="2.6" /><rect x="9" y="-26" width="11" height="7" fill="#a8a29e" stroke="#3b2415" transform="rotate(45 14 -22)" /></g></g>;
 
+const NA_PEDRA = [1, 2, 0, 3];   // quem fundou fica no nicho grande da esquerda
+export function Esculpido({ d, x, f, mat, i }: { d: string; x: number; f: Rosto5; mat: string; i: number }) {
+  const u = useEsculpido(f.l, mat), [a, m, c] = PEDRA[mat] ?? PEDRA.pedra, id = `vs-rosto-${mat}-${i}`, base = i === 1 || i === 2 ? 238 : 260, z = i === 1 || i === 2 ? 150 : 122;
+  return <g data-esculpido={mat} data-clica><title>{f.n}</title><defs><clipPath id={id}><path d={d} /></clipPath><linearGradient id={`${id}-f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={m} /></linearGradient>
+    <filter id={`${id}-p`} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values=".33 .5 .17 0 0 .33 .5 .17 0 0 .33 .5 .17 0 0 0 0 0 1 0" /><feComponentTransfer>{([1, 3, 5] as const).map((p, k) => { const v = [a, m, c].map((h) => (parseInt(h.slice(p, p + 2), 16) / 255).toFixed(3)).join(" "); return k === 0 ? <feFuncR key={k} type="table" tableValues={v} /> : k === 1 ? <feFuncG key={k} type="table" tableValues={v} /> : <feFuncB key={k} type="table" tableValues={v} />; })}</feComponentTransfer></filter></defs>
+    <path d={d} fill={`url(#${id}-f)`} />
+    <g clipPath={`url(#${id})`}>{f.l ? u && <image href={u} x={x - z * 0.49} y={base - z * 0.985} width={z} height={z} /> : f.i ? <image href={f.i} x={x - 44} y={base - 130} width="88" height="132" preserveAspectRatio="xMidYMin slice" filter={`url(#${id}-p)`} /> : <svg x={x - z * 0.4} y={base - z * 0.8} width={z * 0.8} height={z * 0.8} filter={`url(#${id}-p)`}><NinjaFace p={{ id: f.id, sex: f.s, age: 35 }} /></svg>}</g>
+    <path d={d} fill="none" stroke="#2a1a18" strokeWidth="2.200" /><path d={d} fill="none" stroke={c} strokeOpacity=".45" strokeWidth=".9" transform="translate(.9 1.200)" /></g>;
+}
+
 type Sel = { kind: "b"; k: string } | { kind: "r"; id: number };
 const Scene = memo(function Scene({ s, hour, xmas, pick }: { s: GameState; hour: number; xmas: boolean; pick: (x: Sel) => void }) {
   const c = s.village.country, night = hour >= 19 || hour < 5, snow = xmas && c !== "vento";
   const lv = (k: string) => s.buildings[k]?.level ?? 0, making = (k: string) => !!s.buildings[k]?.building_until;
   const houses = Math.min(lv("casa"), LOTS.length), wall = lv("muralha"), lit = Math.min(4, Math.max(0, lv("torre") - 1));
+  const rostos: Rosto5[] = []; if (s.village.cos?.mo) (s.village.monte ?? []).slice(0, 4).forEach((f, i) => { rostos[NA_PEDRA[i]] = f; });
   const base = snow ? "base-neve" : ["vento", "agua", "terra", "raio"].includes(c) ? `base-${c}` : "base";
   const art = (n: string) => `${VILA}${snow && n !== "fazenda" && n !== "campo_treino" ? "neve/" : ""}${n}.webp`;
   const press = (k: string) => ({ "data-build": k, className: "kv-bld", onClick: () => pick({ kind: "b", k }) });
@@ -75,7 +89,10 @@ const Scene = memo(function Scene({ s, hour, xmas, pick }: { s: GameState; hour:
       </defs>
       <image href={`${VILA}${base}.webp`} width={W} height={H} preserveAspectRatio="none" />
       {/* monte das lanternas: uma acende a cada patente da vila */}
-      {NICHO.map(([d, x, y], i) => i < lit ? i === 3 && <g key={i}><path d={d} fill="#f2a65a" opacity=".38" /><circle cx={x} cy={y} r="8.5" fill="#ffe9a8" /><path d={`M${x} ${y - 7} q6 7 0 14 q-6 -7 0 -14Z`} fill="#f0642d" /><circle cx={x} cy={y} r="34" fill="url(#vs-luz)" /></g> : i < 3 && <g key={i}><path d={d} fill="#3a2f4c" opacity=".62" /><circle cx={x} cy={y} r="9" fill="#4a4052" /></g>)}
+      {NICHO.map(([d, x, y], i) => rostos[i] ? null : i < lit ? i === 3 && <g key={i}><path d={d} fill="#f2a65a" opacity=".38" /><circle cx={x} cy={y} r="8.5" fill="#ffe9a8" /><path d={`M${x} ${y - 7} q6 7 0 14 q-6 -7 0 -14Z`} fill="#f0642d" /><circle cx={x} cy={y} r="34" fill="url(#vs-luz)" /></g> : i < 3 && <g key={i}><path d={d} fill="#3a2f4c" opacity=".62" /><circle cx={x} cy={y} r="9" fill="#4a4052" /></g>)}
+      {s.village.cos?.ce === "raposa" && <g transform="translate(500 122)" pointerEvents="none"><Raposa /></g>}
+      {/* monumento: os Kages da vila esculpidos nos nichos, quem fundou primeiro */}
+      {NICHO.map(([d, x], i) => rostos[i] && <Esculpido key={`k${i}`} d={d} x={x} f={rostos[i]} mat={s.village.cos!.mo!} i={i} />)}
       {items.map((x) => x.el)}
       {/* nível de cada prédio, sempre à vista */}
       <g pointerEvents="none">{selos.map(([x, y, n], i) => <g key={i} transform={`translate(${x} ${y})`}><circle r="7.5" fill="#1c1210" stroke="#e8b04a" strokeWidth="1.6" /><text y="3.4" fontSize="9.5" fontWeight="800" textAnchor="middle" fill="#fde9c0">{n}</text></g>)}</g>
@@ -132,7 +149,7 @@ export function VillageScene() {
       <div className="relative">
         <div className="overflow-x-auto [scrollbar-width:thin]" ref={(el) => { if (el && !el.dataset.ok) { el.dataset.ok = "1"; el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; } }}>
           <div className="relative min-w-[680px]">
-            <Scene s={s} hour={hour} xmas={xmas} pick={setSel} />
+            <Scene s={s} hour={hour} xmas={xmas} pick={setSel} /><CenaVila k={s.village.cos?.ce === "raposa" ? null : s.village.cos?.ce} />
             {people.map((p, i) => { const [x1, y1, x2, y2] = WALK[i]; return (
               <button key={p.id} aria-label={p.name} onClick={() => setSel({ kind: "r", id: p.id })} className="kv-walk absolute h-6 w-6 md:h-8 md:w-8" style={{ "--x1": `${x1}%`, "--y1": `${y1}%`, "--x2": `${x2}%`, "--y2": `${y2}%`, animationDuration: `${15 + (p.id % 9)}s`, animationDelay: `${-(p.id % 13)}s` } as React.CSSProperties}>
                 <span className={`kv-hop block h-full w-full overflow-hidden rounded-full border-2 bg-stone-200 shadow-md ${favs.has(p.id) ? "border-rose-400" : p.is_kage ? "border-amber-400" : p.role === "ninja" ? "border-orange-700" : "border-stone-600"}`}><Rosto r={{ ...p, age: age(p) }} clan={s.clans.find((c) => c.id === p.clan_id)} /></span>{favs.has(p.id) && <Coracao size={15} className="absolute -left-1.5 -top-1.5" />}

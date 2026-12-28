@@ -16,6 +16,7 @@ import { Icon } from "./Icon";
 import { Attrs, Avatar, ClanTag, Modal, TierTag, Traits } from "./ui";
 import { COUNTRY_NAME, KAGE_TITLES, type Clan, type Flag, type Resident } from "@/lib/kv";
 import { De, Marcado, VillageCrest, flagColor, npcFlag, useFlag } from "./VillageCrest";
+import { fotoUrl } from "@/lib/passe";
 
 export type ExamNinja = { id: number; resident_id: number | null; village_id: string | null; team_key: number; team: string; name: string; vname: string; sex: "M" | "F"; image: string | null; clan_id: number | null; tier: number;
   atk: number; def: number; chakra: number; intel: number; speed: number; charisma: number; power: number | null; kekkei: string | null; traits: string[] | null; age: number | null;
@@ -66,7 +67,7 @@ export function ExamNinjaCard({ x, n, clan, onClose, onDuel }: { x: Exam; n: Exa
         {!!n.moves?.length && <JutsuList list={n.moves.map((m) => ({ n: m }))} />}
         <div className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/60 p-2.5 text-sm">
           {p ? <>
-            {p.avatar ? <img src={p.avatar} alt="" className="h-11 w-11 shrink-0 rounded-lg border-2 border-orange-600 object-cover object-top" /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-orange-600 text-stone-500"><Icon name="perfil" size={20} /></span>}
+            {p.avatar ? <img src={fotoUrl(p.avatar)!} alt="" className="h-11 w-11 shrink-0 rounded-lg border-2 border-orange-600 object-cover object-top" /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-orange-600 text-stone-500"><Icon name="perfil" size={20} /></span>}
             <div className="min-w-0"><div>Jogador: <b className="text-orange-200">{p.player}</b></div><div className="truncate text-xs text-stone-400"><De n={n} size={14} className="align-bottom font-bold" /> · {COUNTRY_NAME[p.country]} · {KAGE_TITLES[p.torre] ?? "Vila"}{p.kage ? ` · Kage ${p.kage}` : ""}</div></div>
           </> : <><span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 bg-stone-950" style={{ borderColor: flagColor(npcFlag(n.vname)) }}><VillageCrest flag={npcFlag(n.vname)} size={34} /></span>
             <div><b>{n.vname}</b><div className="text-xs text-stone-400">Vila NPC: esse genin não pertence a nenhum jogador.</div></div></>}

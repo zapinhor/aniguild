@@ -210,3 +210,57 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @keyframes kv-dano { 0% { transform: translate(-50%, 6px) scale(.6); opacity: 0 } 14% { transform: translate(-50%, 0) scale(1.15); opacity: 1 } 75% { opacity: 1 } 100% { transform: translate(-50%, -54px) scale(1); opacity: 0 } }
 .kv-dano { animation: kv-dano 1.7s ease-out both; position: absolute; pointer-events: none; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .kv-dano { animation-duration: 1.7s; animation-name: kv-dano-calmo; } @keyframes kv-dano-calmo { 0%,80% { opacity: 1; transform: translate(-50%, 0) } 100% { opacity: 0; transform: translate(-50%, 0) } } }
+
+/* cosméticos do passe de batalha: só posição, giro e transparência */
+.kv-cx, .kv-cx * { transform-origin: 0 0; } .kv-cx { transform-origin: 50% 50%; overflow: visible; }
+.kv-cx-gira { animation: kv-spin 20s linear infinite; }
+@keyframes kv-cx-pulsa { 0%,100% { opacity: .75; transform: scale(.96) } 50% { opacity: 1; transform: scale(1.03) } }
+.kv-cx-pulsa { animation: kv-cx-pulsa 3.4s ease-in-out infinite; }
+@keyframes kv-cx-treme { 0%,100% { transform: scale(1) rotate(0) } 30% { transform: scale(1.05) rotate(3deg) } 65% { transform: scale(.96) rotate(-3deg) } }
+.kv-cx-treme { animation: kv-cx-treme 1.7s ease-in-out infinite; } .kv-cx-treme2 { animation: kv-cx-treme 1.3s ease-in-out infinite reverse; }
+@keyframes kv-cx-pisca { 0%,8%,16%,60%,100% { opacity: 0 } 4%,12%,20%,34% { opacity: 1 } }
+.kv-cx-pisca { animation: kv-cx-pisca 1.5s linear infinite; }
+@keyframes kv-cx-pisca2 { 0%,100% { opacity: .15 } 50% { opacity: 1 } }
+.kv-cx-pisca2 { animation: kv-cx-pisca2 2.6s ease-in-out infinite; }
+@keyframes kv-cx-onda { 0% { transform: scale(.58); opacity: 0 } 20% { opacity: 1 } 100% { transform: scale(1.04); opacity: 0 } }
+.kv-cx-onda { animation: kv-cx-onda 3.3s ease-out infinite; }
+@keyframes kv-cx-cauda { 0%,100% { transform: rotate(-3.5deg) } 50% { transform: rotate(3.5deg) } }
+.kv-cx-cauda { animation: kv-cx-cauda 3.2s ease-in-out infinite; }
+@keyframes kv-cx-boia { 0%,100% { transform: translateX(-2px) } 50% { transform: translateX(2.5px) } }
+.kv-cx-boia { animation: kv-cx-boia 5s ease-in-out infinite; }
+@keyframes kv-cx-anda { to { stroke-dashoffset: -60 } }
+.kv-cx-anda { animation: kv-cx-anda 14s linear infinite; }
+@keyframes kv-cx-respira { from { transform: scale(1.02) } to { transform: scale(1.14) translateY(-2%) } }
+.kv-cx-respira { animation: kv-cx-respira 5s ease-in-out infinite alternate; }
+@keyframes kv-cx-clarao { 0%,8%,14%,100% { filter: none } 4%,11% { filter: brightness(1.7) } }
+.kv-cx-clarao { animation: kv-cx-clarao 2.6s linear infinite; }
+@keyframes kv-cx-kamui { 0%,72%,100% { transform: none } 84%,88% { transform: rotate(200deg) scale(.12) } }
+.kv-cx-kamui { animation: kv-cx-kamui 8s cubic-bezier(.6,0,.4,1) infinite; }
+@keyframes kv-cx-vortice { 0%,66% { transform: rotate(0) scale(.2); opacity: 0 } 84% { transform: rotate(420deg) scale(1.3); opacity: 1 } 100% { transform: rotate(760deg) scale(.2); opacity: 0 } }
+.kv-cx-vortice { animation: kv-cx-vortice 8s ease-in-out infinite; }
+@keyframes kv-cx-chuva { from { transform: translate(0,-30%) rotate(12deg) } to { transform: translate(-1.2em,520%) rotate(12deg) } }
+.kv-cx-chuva { position: absolute; top: -20%; width: 1px; height: 26%; background: linear-gradient(transparent, #dbeafecc); animation: kv-cx-chuva .9s linear infinite; }
+@keyframes kv-cx-brasa { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translate(.5em,-28em) scale(.4); opacity: 0 } }
+.kv-cx-brasa { position: absolute; bottom: 0; width: 3px; height: 3px; border-radius: 9px; background: #fde047; box-shadow: 0 0 5px 1px #ea580c; animation: kv-cx-brasa 3s linear infinite; font-size: 5px; }
+@keyframes kv-cx-passa { 0%,55% { transform: translateX(-160%) skewX(-18deg) } 100% { transform: translateX(320%) skewX(-18deg) } }
+.kv-cx-passa { position: absolute; inset: -10% auto -10% 0; width: 45%; background: linear-gradient(90deg, transparent, #fffbebcc, transparent); animation: kv-cx-passa 3.6s ease-in-out infinite; }
+@keyframes kv-cx-tira { to { transform: translateX(-100%) } }
+.kv-cx-tira { animation: kv-cx-tira 1s steps(8) infinite; }
+.kv-cx-cena { container-type: size; } .kv-cx-cena > i { position: absolute; display: block; }
+@keyframes kv-cx-rola { to { transform: rotate(360deg) } }
+.kv-cx-rola { animation: kv-cx-rola 6s linear infinite; }
+@keyframes kv-cx-vento { from { transform: translate(-110cqw, 0) } to { transform: translate(110cqw, 26cqh) } }
+.kv-cx-vento { animation: kv-cx-vento 12s linear infinite; }
+@keyframes kv-cx-cai { from { transform: translate(6cqw, -8cqh) } to { transform: translate(-12cqw, 108cqh) } }
+.kv-cx-cai { top: 0; animation: kv-cx-cai 12s linear infinite; }
+@keyframes kv-cx-sobe { 0% { transform: translate(0, 0); opacity: 0 } 12%,85% { opacity: 1 } 100% { transform: translate(5cqw, -88cqh); opacity: 0 } }
+.kv-cx-sobe { top: 78%; opacity: 0; animation: kv-cx-sobe 20s linear infinite; }
+@keyframes kv-cx-vaga { 0%,100% { transform: none; opacity: 0 } 30%,60% { opacity: 1 } 50% { transform: translate(18px,-22px) } }
+.kv-cx-vaga { width: 5px; height: 5px; border-radius: 9px; background: #ecfccb; box-shadow: 0 0 9px 3px #bef264; animation: kv-cx-vaga 5s ease-in-out infinite; }
+@keyframes kv-cx-nevoa { from { transform: translateX(-24%) } to { transform: translateX(8%) } }
+.kv-cx-nevoa { left: 0; width: 125%; background: radial-gradient(ellipse 30% 50% at 22% 50%, #f1f5f999, transparent), radial-gradient(ellipse 34% 46% at 58% 55%, #f1f5f98c, transparent), radial-gradient(ellipse 26% 50% at 86% 45%, #f1f5f999, transparent); animation: kv-cx-nevoa 40s ease-in-out infinite alternate; }
+@keyframes kv-cx-aurora { 0%,100% { transform: translateX(-8%) skewX(-10deg); opacity: .6 } 50% { transform: translateX(6%) skewX(8deg); opacity: 1 } }
+.kv-cx-aurora { left: -10%; width: 120%; height: 30%; filter: blur(10px); mix-blend-mode: screen; animation: kv-cx-aurora 18s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  [class*="kv-cx-"] { animation: none !important; } .kv-cx-pisca, .kv-cx-sobe, .kv-cx-vaga { opacity: .8; } .kv-cx-vortice, .kv-cx-passa { opacity: 0; } .kv-cx-cai { top: 30%; } .kv-cx-chuva { top: 40%; }
+}

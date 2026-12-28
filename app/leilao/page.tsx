@@ -15,6 +15,7 @@ import { KIND, TIER, fxText, relicDef } from "@/lib/relics";
 import { VillageCrest, flagColor } from "@/components/VillageCrest";
 import { COUNTRIES, ago, fmt, rankName, until, type Flag, type Resident } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
+import { fotoUrl } from "@/lib/passe";
 
 type Card = Resident & { mate: string | null };
 type Lot = { id: number; kind: "item" | "convocacao" | "besta" | "reliquia" | "personagem"; who?: Card | null; item: string | null; qty: number; tails: number | null; title: string; min: number; bid: number | null; bids: number; ends_at: string; seller: string | null; own: boolean | null; leader: string | null; winning: boolean | null; joined: boolean; by?: string | null; from?: string | null; last: { v: string; w?: string; a: number; at: string }[] };
@@ -29,7 +30,7 @@ const DIA = new Intl.DateTimeFormat(LOC, { weekday: "short", hour: "2-digit", mi
 function Rosto({ f, size }: { f: Face; size: number }) {
   const cor = flagColor(f.flag);
   return <span className="relative shrink-0 rounded-full" style={{ boxShadow: `0 0 0 2px ${cor}`, width: size, height: size }}>
-    {f.avatar ? <img src={f.avatar} alt="" className="h-full w-full rounded-full object-cover object-top" /> : f.k ? <Avatar r={{ ...f.k, is_kage: true, role: "ninja", rank: 2 }} size={size} country={f.country} /> : <VillageCrest flag={f.flag} size={size} />}
+    {f.avatar ? <img src={fotoUrl(f.avatar)!} alt="" className="h-full w-full rounded-full object-cover object-top" /> : f.k ? <Avatar r={{ ...f.k, is_kage: true, role: "ninja", rank: 2 }} size={size} country={f.country} /> : <VillageCrest flag={f.flag} size={size} />}
     {(f.avatar || f.k) && size > 24 && <span className="absolute -bottom-1 -left-1.5"><VillageCrest flag={f.flag} size={Math.round(size * 0.46)} /></span>}</span>;
 }
 function Quem({ f, name, children, me }: { f?: Face; name: string; children?: React.ReactNode; me?: boolean }) {

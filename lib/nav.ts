@@ -3,7 +3,7 @@ import type { GameState } from "./kv";
 import { equipesEmRisco } from "./exame";
 import { NOTAS, temNota } from "./notas";
 
-export type Tela = { href: string; label: string; torre?: number; master?: boolean };
+export type Tela = { href: string; label: string; torre?: number; master?: boolean; passe?: boolean };   // passe: só aparece com a temporada do passe aberta
 export type Area = { label: string; icon: string; telas: Tela[] };
 export const AREAS: Area[] = [
   { label: "Vila", icon: "vila", telas: [{ href: "/", label: "Vila" }, { href: "/recursos/", label: "Recursos" }, { href: "/reliquias/", label: "Relíquias" }, { href: "/forja/", label: "Forja" }] },
@@ -12,7 +12,7 @@ export const AREAS: Area[] = [
   { label: "Missões", icon: "missoes", telas: [{ href: "/missoes/", label: "Missões" }, { href: "/expedicoes/", label: "Expedições", torre: 3 }, { href: "/ao-vivo/", label: "Ao vivo" }] },
   { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno" }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }, { href: "/poderes/", label: "Selo e portões" }] },
   { label: "Convocar", icon: "convocar", telas: [{ href: "/convocar/", label: "Convocar" }] },
-  { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
+  { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/passe/", label: "Passe de batalha", passe: true }, { href: "/perfil/", label: "Perfil e avisos" }] },
   { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },
   { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
   { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra e invasões", torre: 4 }, { href: "/terras/", label: "Terras raras", torre: 3 }, { href: "/raid/", label: "Raids" }, { href: "/grande-guerra/", label: "Grande Guerra" }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }, { href: "/jinchuuriki/", label: "Jinchuuriki" }] },
@@ -42,6 +42,7 @@ export function selos(s: GameState, semCla: boolean): Record<string, Selo> {
   else if (v.jonin_exam && new Date(v.jonin_exam.ends_at).getTime() > agora) o["/jounin/"] = { text: "AO VIVO", tone: "red", title: "A Prova Jounin da vila está acontecendo", pulse: true };
   if (v.chunin_exam && new Date(v.chunin_exam.ends_at).getTime() > agora) o["/exame-interno/"] = { text: "AO VIVO", tone: "red", title: "O exame interno está acontecendo", pulse: true };
   if (semCla) o["/kage/"] = { text: "clã", tone: "amber", title: "Sorteie o clã do seu Kage", pulse: true };
+  if (s.passe?.n) o["/passe/"] = { n: s.passe.n, tone: "green", title: "Recompensas do passe para pegar" };
   if (s.offers) o["/negocios/"] = { n: s.offers, tone: "amber", title: "Ofertas e resgates esperando você" };
   if (s.leitos) o["/hospital/"] = { n: s.leitos, tone: "amber", title: "Vilas pedindo leitos no seu hospital" };
   if (s.reserva) o["/reserva/"] = { n: s.reserva, tone: "amber", title: "Propostas de aluguel e escolta esperando você" };

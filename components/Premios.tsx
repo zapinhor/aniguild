@@ -28,9 +28,9 @@ export function MeusPremios() {
   const { state, act } = useGame(), { data } = useRpc<InfoTemporada>("kv_temporada"), [busy, setBusy] = useState(false), v = state!.village, t = temporada(state!), cos: Cos = v.cos ?? {};
   const P = data?.premios ?? [], agora = data?.agora ?? [];
   if (!data || (!P.length && !t.fim)) return null;
-  const usar = async (k: keyof Cos, p: Premio | null) => { setBusy(true); await act("kv_set_cos", { p_kind: k, p_season: p?.[0] ?? null, p_cat: p?.[1] ?? null }, p ? `${k === "t" ? `Título "${tituloDe(p)}"` : k === "m" ? "Moldura" : "Fundo"} em uso.` : "Removido."); setBusy(false); };
+  const usar = async (k: "t" | "m" | "f", p: Premio | null) => { setBusy(true); await act("kv_set_cos", { p_kind: k, p_season: p?.[0] ?? null, p_cat: p?.[1] ?? null }, p ? `${k === "t" ? `Título "${tituloDe(p)}"` : k === "m" ? "Moldura" : "Fundo"} em uso.` : "Removido."); setBusy(false); };
   const igual = (a?: Premio, b?: Premio | null) => (!a && !b) || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
-  const Op = ({ k, p, children }: { k: keyof Cos; p: Premio | null; children: React.ReactNode }) => { const on = igual(cos[k], p); return <button type="button" data-cos={`${k}:${p?.[1] ?? "nenhum"}`} disabled={busy} aria-pressed={on} title={p ? `${p[2]}º em ${CATS[p[1]]?.nome}, Temporada ${p[0]}` : "Sem"} onClick={() => !on && usar(k, p)} className={`grid min-h-11 place-items-center rounded-xl border p-1.5 text-xs ${on ? "border-orange-400 bg-orange-950/60" : "border-stone-800 bg-stone-950 hover:border-stone-500"}`}>{children}</button>; };
+  const Op = ({ k, p, children }: { k: "t" | "m" | "f"; p: Premio | null; children: React.ReactNode }) => { const on = igual(cos[k], p); return <button type="button" data-cos={`${k}:${p?.[1] ?? "nenhum"}`} disabled={busy} aria-pressed={on} title={p ? `${p[2]}º em ${CATS[p[1]]?.nome}, Temporada ${p[0]}` : "Sem"} onClick={() => !on && usar(k, p)} className={`grid min-h-11 place-items-center rounded-xl border p-1.5 text-xs ${on ? "border-orange-400 bg-orange-950/60" : "border-stone-800 bg-stone-950 hover:border-stone-500"}`}>{children}</button>; };
   const l = P.map((x) => [x.s, x.cat, x.place] as Premio).filter((p) => CATS[p[1]]);
   return (
     <section id="premios" data-meus-premios className="panel mb-4 scroll-mt-28 space-y-4">

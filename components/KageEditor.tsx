@@ -7,15 +7,23 @@ import { Modal } from "./ui";
 import { LAND } from "./VillageScene";
 import { CORES, PECAS, SUGERE, lookInicial, lookNovo, type KageCor, type KageLook, type KagePeca } from "@/lib/kage";
 import { mudouFoto, useTemFoto } from "@/lib/fotos";
+import { nomeCos, olhoUrl, type Passe } from "@/lib/passe";
+import { useRpc } from "./useRpc";
 import type { Resident } from "@/lib/kv";
 
 type Aba = "rosto" | "olhos" | "cabelo" | "roupa" | "cabeca" | "extras";
 const ABAS: [Aba, string][] = [["cabelo", "Cabelo"], ["rosto", "Rosto"], ["olhos", "Olhos"], ["roupa", "Roupa"], ["cabeca", "Chapéu"], ["extras", "Acessórios"]];
 const um = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], quase = (n: number) => Math.random() < n;
-const DUAS = new Set(["roupa-monge", "roupa-manto", "roupa-armadura", "roupa-colete", "roupa-capa", "roupa-haori", "roupa-general", "roupa-pelo", "roupa-cachecol", "roupa-gola", "acess-raposa"]);
+const DUAS = new Set(["roupa-monge", "roupa-manto", "roupa-armadura", "roupa-colete", "roupa-capa", "roupa-haori", "roupa-general", "roupa-pelo", "roupa-cachecol", "roupa-gola", "acess-raposa", "roupa-jiraiya", "roupa-tsunade", "roupa-orochimaru", "roupa-anbu", "roupa-setimo", "roupa-raikage", "roupa-guerra", "roupa-sabio", "roupa-kurama", "acess-anbu", "acess-tobi"]);
 
-export function KageEditor({ r, country, onClose }: { r: Resident; country: string; onClose: () => void }) {
-  const { act } = useGame(), temFoto = useTemFoto(r.id);
+const NADA: string[] = [];
+export function KageEditor(p: { r: Resident; country: string; onClose: () => void }) {
+  const { state } = useGame();
+  return state?.passe ? <ComPasse {...p} /> : <Editor {...p} meus={NADA} />;
+}
+function ComPasse(p: { r: Resident; country: string; onClose: () => void }) { const { data } = useRpc<Passe>("kv_passe"); return <Editor {...p} meus={data?.tem ?? NADA} />; }
+function Editor({ r, country, onClose, meus }: { r: Resident; country: string; onClose: () => void; meus: string[] }) {
+  const { act, state } = useGame(), temFoto = useTemFoto(r.id);
   const [l, setL] = useState<KageLook>(() => (r.look ? lookNovo(r.look) : lookInicial(r.sex, country)));
   const [aba, setAba] = useState<Aba>("cabelo"), [busy, setBusy] = useState(false), [solto, setSolto] = useState({ cabelo2: l.cabelo2 !== l.cabelo, iris2: l.iris2 !== l.iris });
   const save = async (v: KageLook | null) => { setBusy(true); const ok = await act("kv_kage_look", { p_look: v }, v ? "Aparência do Kage salva." : "O Kage voltou à aparência original."); setBusy(false); if (ok !== null || !v) onClose(); };
@@ -34,9 +42,14 @@ export function KageEditor({ r, country, onClose }: { r: Resident; country: stri
     <label className="relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border-2 border-stone-600 bg-stone-900 pl-1 pr-3 text-xs font-bold hover:border-orange-400" title="Escolher qualquer cor"><span className="h-6 w-6 rounded-full border border-black/40" style={{ background: l[k] }} />Escolher cor
       <input type="color" data-cor={k} aria-label={`${t}: escolher qualquer cor`} value={l[k]} onChange={(e) => pinta(k, e.target.value.toLowerCase())} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" /></label>
     {CORES[k].map((c) => <button key={c} type="button" aria-label={`${t} ${c}`} aria-pressed={l[k] === c} onClick={() => pinta(k, c)} className={`h-7 w-7 rounded-full border-2 ${l[k] === c ? "border-orange-400 ring-2 ring-orange-500/50" : "border-stone-700 hover:border-stone-500"}`} style={{ background: c }} />)}</div></div>;
-  const Pecas = ({ k, t }: { k: KagePeca; t: string }) => <div><div className="mb-1.5 text-xs font-bold text-stone-400">{t}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">{Object.entries(PECAS[k]).map(([v, n]) =>
+  const Pecas = ({ k, t }: { k: KagePeca; t: string }) => <div><div className="mb-1.5 text-xs font-bold text-stone-400">{t}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">{[...meus.filter((c) => c.startsWith(`peca:${k}-`)).map((c) => [c.slice(6 + k.length), nomeCos(c)]), ...Object.entries(PECAS[k])].map(([v, n]) =>
     <button key={v} type="button" data-peca={`${k}-${v}`} aria-pressed={l[k] === v} onClick={() => troca(k, v)} className={`min-w-0 overflow-hidden rounded-lg border-2 text-[10px] leading-tight ${l[k] === v ? "border-orange-400 bg-orange-950/40 text-orange-100" : "border-stone-800 text-stone-400 hover:border-stone-600"}`}>
       <span className="block aspect-square w-full overflow-hidden"><span className="block h-full w-full" style={ZOOM[k]}><KageFace look={{ ...l, ...(k === "frente" || k === "tras" ? { chapeu: "sem", ...(k === "tras" ? { frente: l.frente } : {}) } : {}), ...(l[k] === v ? {} : SUGERE[`${k}-${v}`]), [k]: v }} /></span></span><span className="block truncate px-1 py-1">{n}</span></button>)}</div></div>;
+  const olhos = meus.filter((c) => c.startsWith("olho:")).map((c) => c.slice(5)), dois = l.padrao2 !== undefined, apoia = !!state?.apoio?.on;
+  const Olhos = (k: "padrao" | "padrao2") => <div data-olhos={k}><div className="mb-1.5 text-xs font-bold text-stone-400">{k === "padrao2" ? "Olho direito" : dois ? "Olho esquerdo" : "Seus olhos do guarda-roupa"}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2">{olhos.map((x) => { const on = l[k] === `p-${x}`; return (
+    <button key={x} type="button" data-olho={x} aria-pressed={on} title={nomeCos(`olho:${x}`)} onClick={() => setL((o) => ({ ...o, [k]: on && k === "padrao" ? "normal" : `p-${x}` }))} className={`min-w-0 rounded-lg border-2 p-1 text-[10px] leading-tight ${on ? "border-orange-400 bg-orange-950/40 text-orange-100" : "border-stone-800 text-stone-400 hover:border-stone-600"}`}><img src={olhoUrl(x)} alt="" className="mx-auto h-10 w-10" /><span className="mt-1 block truncate">{nomeCos(`olho:${x}`)}</span></button>); })}</div>
+    {k === "padrao" && olhos.length > 1 && <label className="mt-2 flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" data-dois-olhos disabled={!apoia} checked={dois} onChange={(e) => setL((o) => { const { padrao2: _, ...n } = o; return e.target.checked ? { ...n, padrao2: `p-${olhos.find((x) => `p-${x}` !== o.padrao) ?? olhos[0]}` } : n; })} />Um olho especial de cada lado{!apoia && <span className="text-stone-500">(para apoiadores)</span>}</label>}
+    {k === "padrao" && dois && <div className="mt-3">{Olhos("padrao2")}</div>}</div>;
   const solta = (k: "cabelo2" | "iris2", base: "cabelo" | "iris", t: string) => <label className="flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" checked={solto[k]} onChange={(e) => { setSolto({ ...solto, [k]: e.target.checked }); if (!e.target.checked) setL({ ...l, [k]: l[base] }); }} />{t}</label>;
   const B = (k: KagePeca) => l[k] !== "sem" && l[k] !== "nenhum" && l[k] !== "nenhuma";
   return (
@@ -51,7 +64,7 @@ export function KageEditor({ r, country, onClose }: { r: Resident; country: stri
           <div className="flex flex-wrap gap-1.5">{ABAS.map(([k, t]) => <button key={k} type="button" className={`chip ${aba === k ? "chip-on" : ""}`} onClick={() => setAba(k)}>{t}</button>)}</div>
           {aba === "cabelo" && <>{Cor({ k: "cabelo", t: "Cor do cabelo" })}{l.tras !== "nenhum" && solta("cabelo2", "cabelo", "Outra cor na parte de trás")}{solto.cabelo2 && l.tras !== "nenhum" && Cor({ k: "cabelo2", t: "Cor de trás" })}{Pecas({ k: "frente", t: "Frente" })}{Pecas({ k: "tras", t: "Trás" })}</>}
           {aba === "rosto" && <>{Cor({ k: "pele", t: "Cor da pele" })}{Pecas({ k: "boca", t: "Boca" })}{Pecas({ k: "rosto", t: "Marcas" })}{B("rosto") && Cor({ k: "rosto1", t: "Cor da marca" })}{Pecas({ k: "barba", t: "Barba" })}{B("barba") && Cor({ k: "barba1", t: "Cor da barba" })}</>}
-          {aba === "olhos" && <>{Cor({ k: "iris", t: solto.iris2 ? "Cor do olho esquerdo" : "Cor dos olhos" })}{solta("iris2", "iris", "Um olho de cada cor")}{solto.iris2 && Cor({ k: "iris2", t: "Cor do olho direito" })}{Pecas({ k: "olhos", t: "Formato" })}{["firme", "calmo", "vivo"].includes(l.olhos) ? Pecas({ k: "padrao", t: "Olhos especiais" }) : <p className="text-xs text-stone-500">Os olhos especiais aparecem nos formatos Firme, Calmo e Vivo.</p>}{Pecas({ k: "sobr", t: "Sobrancelhas" })}{B("sobr") && Cor({ k: "sobr1", t: "Cor das sobrancelhas" })}</>}
+          {aba === "olhos" && <>{Cor({ k: "iris", t: solto.iris2 ? "Cor do olho esquerdo" : "Cor dos olhos" })}{solta("iris2", "iris", "Um olho de cada cor")}{solto.iris2 && Cor({ k: "iris2", t: "Cor do olho direito" })}{Pecas({ k: "olhos", t: "Formato" })}{["firme", "calmo", "vivo"].includes(l.olhos) ? <>{olhos.length > 0 && Olhos("padrao")}{Pecas({ k: "padrao", t: "Olhos especiais" })}</> : <p className="text-xs text-stone-500">Os olhos especiais aparecem nos formatos Firme, Calmo e Vivo.</p>}{Pecas({ k: "sobr", t: "Sobrancelhas" })}{B("sobr") && Cor({ k: "sobr1", t: "Cor das sobrancelhas" })}</>}
           {aba === "roupa" && <>{Cor({ k: "roupa1", t: "Cor principal" })}{DUAS.has(`roupa-${l.roupa}`) && Cor({ k: "roupa2", t: "Cor dos detalhes" })}{Pecas({ k: "roupa", t: "Roupa" })}{Cor({ k: "fundo", t: "Cor do fundo" })}</>}
           {aba === "cabeca" && <>{B("chapeu") && <>{Cor({ k: "chapeu1", t: "Cor principal" })}{Cor({ k: "chapeu2", t: "Cor dos detalhes" })}</>}{Pecas({ k: "chapeu", t: "Na cabeça" })}</>}
           {aba === "extras" && <>{Pecas({ k: "acess", t: "Acessório" })}{B("acess") && Cor({ k: "acess1", t: "Cor do acessório" })}{DUAS.has(`acess-${l.acess}`) && Cor({ k: "acess2", t: "Cor dos detalhes" })}{l.acess === "raposa" && ["kage", "palha", "capuz"].includes(l.chapeu) && <p className="text-xs text-amber-200">A máscara de raposa não aparece com este chapéu.</p>}{Pecas({ k: "brinco", t: "Brinco" })}{B("brinco") && Cor({ k: "brinco1", t: "Cor do brinco" })}</>}

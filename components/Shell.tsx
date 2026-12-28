@@ -30,6 +30,7 @@ import { Evolucao } from "./Evolucao";
 import { TrocaIdioma } from "./Idioma";
 import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
+import { FotoPerfil } from "./Cosmeticos";
 
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -84,12 +85,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 bg-stone-950/90 px-3 py-2 backdrop-blur md:px-6">
         <div className="kv-headband absolute inset-x-0 bottom-0" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <Link href="/perfil/" title="Perfil" className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border-2 border-orange-600 bg-stone-900 hover:border-orange-400">
-            {v.avatar ? <img src={v.avatar} alt="" className="h-full w-full object-cover object-top" /> : <span className="grid h-full w-full place-items-center text-stone-500"><Icon name="perfil" size={18} /></span>}
+          <Link href="/perfil/" title="Perfil" className="relative h-9 w-9 shrink-0 hover:brightness-125">
+            <FotoPerfil src={v.avatar} cos={v.cos} size={36} vazio={<span className="grid h-full w-full place-items-center text-stone-500"><Icon name="perfil" size={18} /></span>} />
           </Link>
           <div className="min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
             <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><span className="truncate">{v.name}</span></Link>
-            <div className="truncate text-[11px] text-stone-500"><Link href="/#temporada" data-temporada-topo className="font-semibold text-orange-300 md:hidden">Temporada {temporada(state).n} · </Link>{v.cos?.t && <Titulo p={v.cos.t} className="mr-1.5 align-middle max-md:hidden" />}<span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
+            <div className="truncate text-[11px] text-stone-500"><Link href="/#temporada" data-temporada-topo className="font-semibold text-orange-300 md:hidden">Temporada {temporada(state).n} · </Link>{(v.cos?.t ?? v.cos?.ti) && <Titulo p={v.cos!.t ?? v.cos!.ti} className="mr-1.5 align-middle max-2xl:hidden" />}<span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
           <div className="ml-auto flex items-center gap-1.5 md:order-last md:ml-0"><VolumeBotao /><Sino /><ChatButton /></div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:ml-auto">

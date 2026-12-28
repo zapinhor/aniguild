@@ -5,6 +5,7 @@ import { KANJI, Kj, SHAPES, petal } from "./Crest";
 import { logoStore } from "@/lib/logos";
 import { CATS, ENFEITE, metalDe, tituloDe, type Premio } from "@/lib/premios";
 import type { Flag, VCrest } from "@/lib/kv";
+import { Aura, FX_COR, MOLDURA_COR, MolduraPasse, Tira, TituloPasse, useGif } from "./Cosmeticos";
 
 /* ---------- peças ---------- */
 const MOLDE: Record<string, React.ReactNode> = {
@@ -109,12 +110,12 @@ const useLogo = logoStore("kv_village_logos");
 export const useVillageLogo = (f: Flag) => useLogo(f.id, f.art_at);
 
 export function VillageCrest({ flag, size = 24, name, className = "" }: { flag: Flag; size?: number; name?: string; className?: string }) {
-  const url = useVillageLogo(flag), m = flag.cos?.m, inteira = !!m && size >= 28, s = inteira ? Math.round(size * 0.7) : size;
+  const url = useVillageLogo(flag), gif = useGif(flag.cos?.gv), m = flag.cos?.m, ml = m ? undefined : flag.cos?.ml, fx = flag.cos?.fx, forte = !!fx && size >= 36, inteira = (!!(m || ml) && size >= 28) || forte, s = !inteira ? size : m || ml ? Math.round(size * 0.7) : Math.round(size * 0.84);
   // pequena demais para a moldura inteira: só um contorno no metal da posição
-  const fio = m && !inteira ? { filter: `drop-shadow(0 0 1px ${metalDe(m)[1]}) drop-shadow(0 0 1px ${metalDe(m)[1]})` } : {}, cls = inteira ? "" : className;
-  const logo = url ? <img src={url} alt={name ? `Logo de ${name}` : ""} width={s} height={s} className={`shrink-0 object-contain ${cls}`} style={{ width: s, height: s, ...fio }} />
+  const c = m ? metalDe(m)[1] : ml ? MOLDURA_COR[ml] : fx ? FX_COR[fx] : null, fio = c && !inteira ? { filter: `drop-shadow(0 0 1px ${c}) drop-shadow(0 0 1px ${c})` } : {}, cls = inteira ? "" : className;
+  const logo = gif ? <Tira g={gif} className={`shrink-0 ${cls}`} style={{ width: s, height: s, ...fio }} /> : url ? <img src={url} alt={name ? `Logo de ${name}` : ""} width={s} height={s} className={`shrink-0 object-contain ${cls}`} style={{ width: s, height: s, ...fio }} />
     : <svg viewBox="0 0 100 100" width={s} height={s} role="img" aria-label={name ? `Logo de ${name}` : undefined} aria-hidden={!name} className={`shrink-0 ${cls}`} style={fio}><VBuilt c={flag.crest ?? autoCrest(flag)} /></svg>;
-  return inteira ? <span data-moldura={m.join("-")} className={`relative inline-grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>{logo}<Moldura p={m} /></span> : logo;
+  return inteira ? <span data-moldura={m?.join("-") ?? ml ?? fx} className={`relative isolate inline-grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>{forte && <span className="absolute inset-0 -z-10"><Aura k={fx} folga={0.26} /></span>}{logo}{m ? <Moldura p={m} /> : ml ? <MolduraPasse k={ml} /> : null}</span> : logo;
 }
 /** Moldura de prêmio, por cima da logo: o metal diz a posição e o enfeite diz o ranking. */
 export function Moldura({ p }: { p: Premio }) {
@@ -129,7 +130,8 @@ export function Moldura({ p }: { p: Premio }) {
   </svg>;
 }
 /** O título que a vila está usando, na cor do metal da posição. */
-export function Titulo({ p, className = "", inteiro }: { p?: Premio | null; className?: string; inteiro?: boolean }) {
+export function Titulo({ p, className = "", inteiro }: { p?: Premio | string | null; className?: string; inteiro?: boolean }) {
+  if (typeof p === "string") return <TituloPasse k={p} className={className} />;
   const t = tituloDe(p); if (!p || !t) return null; const [a, b, c] = metalDe(p);
   return <span data-titulo title={`${p[2]}º em ${CATS[p[1]].nome} na Temporada ${p[0]}`} className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold leading-tight ${className}`} style={{ color: a, borderColor: b, background: `linear-gradient(90deg, ${c}99, #0c0a09cc)` }}>
     <svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden className="shrink-0"><path d={ENFEITE[p[1]]} fill={CATS[p[1]].cor} fillRule="evenodd" /></svg><span className={inteiro ? "whitespace-normal" : "truncate"}>{t}</span></span>;
@@ -137,7 +139,7 @@ export function Titulo({ p, className = "", inteiro }: { p?: Premio | null; clas
 // a mesma marca dentro de outro desenho (mapa)
 export function CrestMark({ flag, x, y, r }: { flag: Flag; x: number; y: number; r: number }) {
   const url = useVillageLogo(flag);
-  return <g style={{ pointerEvents: "none" }}><circle cx={x} cy={y} r={r * 1.08} fill="#fff7e0" stroke={flagColor(flag)} strokeWidth={r * 0.2} />{flag.cos?.m && <circle cx={x} cy={y} r={r * 1.24} fill="none" stroke={metalDe(flag.cos.m)[1]} strokeWidth={r * 0.13} />}
+  return <g style={{ pointerEvents: "none" }}><circle cx={x} cy={y} r={r * 1.08} fill="#fff7e0" stroke={flagColor(flag)} strokeWidth={r * 0.2} />{(flag.cos?.m || flag.cos?.ml) && <circle cx={x} cy={y} r={r * 1.24} fill="none" stroke={flag.cos.m ? metalDe(flag.cos.m)[1] : MOLDURA_COR[flag.cos.ml!]} strokeWidth={r * 0.13} />}
     {url ? <image href={url} x={x - r * 0.8} y={y - r * 0.8} width={r * 1.6} height={r * 1.6} /> : <svg x={x - r * 0.86} y={y - r * 0.86} width={r * 1.72} height={r * 1.72} viewBox="0 0 100 100"><VBuilt c={flag.crest ?? autoCrest(flag)} /></svg>}</g>;
 }
 // nome da vila com o logo e a cor dela

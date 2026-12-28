@@ -35,6 +35,7 @@ export default function MeuKage() {
   const [lv, setLv] = useState(1);
   const [rep, setRep] = useState<Report | null>(null);
   const [visual, setVisual] = useState(false), [foto, setFoto] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).has("editar")) setVisual(true); }, []);
   const r = s.residents.find((x) => x.id === k?.id);
   const end = k?.act?.end;
   useEffect(() => { if (!end) return; const t = setTimeout(reload, Math.max(1000, new Date(end).getTime() - Date.now() + 1500)); return () => clearTimeout(t); }, [end, reload]);

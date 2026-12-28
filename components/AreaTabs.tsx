@@ -14,7 +14,7 @@ export function AreaTabs() {
   const { state } = useGame(), path = usePathname(), box = useRef<HTMLElement>(null), s = state!;
   const area = areaDe(path), torre = s.buildings.torre?.level ?? 1, m = selos(s, semCla(s));
   useEffect(() => { const b = box.current, a = b?.querySelector<HTMLElement>("[aria-current]"); if (b && a) b.scrollLeft = a.offsetLeft - b.clientWidth / 2 + a.clientWidth / 2; }, [path]);
-  const telas = area?.telas.filter((t) => !t.master || s.village.master) ?? [];
+  const telas = area?.telas.filter((t) => (!t.master || s.village.master) && (!t.passe || s.passe)) ?? [];
   if (telas.length < 2) return null;
   return (
     <nav ref={box} aria-label={`Telas de ${area!.label}`} data-abas className="relative mb-4 flex gap-1 overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/50 p-1">

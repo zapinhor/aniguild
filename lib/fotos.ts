@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { rpc } from "./supabase";
 import { logoStore } from "./logos";
+import { skinUrl } from "./passe";
 import type { Clan, GameState, KageLook, Resident } from "./kv";
 
 const useImagem = logoStore("kv_resident_photos", 20), useGrande = logoStore("kv_resident_photos_big", 4), subs = new Set<() => void>(), ouvir = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -23,13 +24,17 @@ export function mudouFoto(id: number, ver: string | null, fase: number, img: str
 export const FASES = [["Criança", "até 11 anos", 0], ["Adolescente", "12 a 15 anos", 12], ["Adulto", "16 anos em diante", 16]] as const;
 export const faseDe = (idade: number) => (idade < 12 ? 0 : idade < 16 ? 1 : 2);
 const useVersao = (id?: number | null) => useSyncExternalStore(ouvir, () => (id == null ? undefined : indice[id]), () => undefined);
-export const useTemFoto = (id?: number | null) => !!useVersao(id);
-export function useFoto(id?: number | null) { const at = useVersao(id); return useImagem(id ?? 0, at ?? null); }
+// "s:código" é uma skin do passe: a imagem é do próprio site, sem nada para pedir ao servidor
+const skinDe = (at?: string) => (at?.startsWith("s:") ? skinUrl(at.slice(2)) : null), pede = (at?: string) => (at && !at.startsWith("s:") ? at : null);
+export const useTemFoto = (id?: number | null) => !!pede(useVersao(id));
+export function useFoto(id?: number | null) { const at = useVersao(id), f = useImagem(id ?? 0, pede(at)); return skinDe(at) ?? f; }
 /** A versão maior, para a foto aberta. Só é pedida quando alguém abre. */
-export function useFotoGrande(id?: number | null) { const at = useVersao(id); return useGrande(id ?? 0, at ?? null); }
+export function useFotoGrande(id?: number | null) { const at = useVersao(id), f = useGrande(id ?? 0, pede(at)); return skinDe(at) ?? f; }
+/** Depois de vestir ou tirar uma skin: lê o índice de novo. */
+export function mudouSkin() { versao = ""; void lerFotos(); }
 export const temFoto = (id: number) => !!indice[id];
 /** Para o desenho das lutas, que roda a cada quadro: só olha o que já chegou, sem pedir nada. */
-export function fotoJa(id: number) { const at = indice[id], url = at ? useImagem.ja(id, at) : null; return url ? { url, chave: `${id}.${at}` } : null; }
+export function fotoJa(id: number) { const at = indice[id], url = at ? skinDe(at) ?? useImagem.ja(id, at) : null; return url ? { url, chave: `${id}.${at}` } : null; }
 
 // foto aberta em tamanho grande: qualquer retrato pode abrir, e uma janela só (components/FotoGrande) mostra
 export type Rostinho = Pick<Resident, "name" | "sex" | "is_kage"> & { id?: number; image?: string | null; look?: KageLook | null; is_legend?: boolean; age?: number; kekkei?: string | null; olho?: import("./olho").Olho | null; selo?: import("./poderes").SeloP | null; portao?: import("./poderes").PortaoP | null; dote?: import("./dote").Dote | null; role?: string; rank?: number; tier?: number };

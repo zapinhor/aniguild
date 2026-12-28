@@ -1,7 +1,7 @@
 // Opções da aparência do Kage. As mesmas listas são conferidas no banco (kv_kage_look, migração 0042).
 export type KageCor = "fundo" | "pele" | "cabelo" | "cabelo2" | "sobr1" | "iris" | "iris2" | "roupa1" | "roupa2" | "chapeu1" | "chapeu2" | "rosto1" | "barba1" | "acess1" | "acess2" | "brinco1";
 export type KagePeca = "frente" | "tras" | "sobr" | "olhos" | "padrao" | "boca" | "roupa" | "chapeu" | "rosto" | "barba" | "acess" | "brinco";
-export type KageLook = Record<KageCor | KagePeca, string>;
+export type KageLook = Record<KageCor | KagePeca, string> & { padrao2?: string };   // padrao2: outro olho especial do lado direito
 type Antigo = { pele: string; corte: string; cabelo: string; roupa: string; olhar: string; iris: string; boca: string; chapeu: string };
 
 export const PECAS: Record<KagePeca, Record<string, string>> = {
@@ -37,6 +37,12 @@ export const SUGERE: Record<string, Partial<Record<KageCor, string>>> = {
   "rosto-bigodes": { rosto1: "#4a2a20" }, "rosto-listras": { rosto1: "#c0262b" }, "rosto-presas": { rosto1: "#c0262b" }, "rosto-guerra": { rosto1: "#c0262b" }, "rosto-losango": { rosto1: "#6a3fa0" }, "rosto-selo": { rosto1: "#1c1024" }, "rosto-cicatriz": { rosto1: "#8c4a3a" }, "rosto-cicatriz-x": { rosto1: "#8c4a3a" }, "rosto-cicatriz-nariz": { rosto1: "#8c4a3a" }, "rosto-olheiras": { rosto1: "#2a1830" }, "rosto-sardas": { rosto1: "#a8643c" },
   "acess-mascara": { acess1: "#2c3f6c" }, "acess-oculos": { acess1: "#c98a22" }, "acess-escuros": { acess1: "#1c1c24" }, "acess-tapa-olho": { acess1: "#2a2030" }, "acess-bandagem": { acess1: "#ece4d0" }, "acess-curativo": { acess1: "#f0d8b0" }, "acess-raposa": { acess1: "#f4f0ea", acess2: "#c0262b" },
 };
+// peças do guarda-roupa do passe: só aparecem no editor de quem tem. As cores sugeridas são as do anime
+export const PASSE_CORES: Record<string, Partial<Record<KageCor, string>>> = {
+  "roupa-jiraiya": { roupa1: "#5f7a4a", roupa2: "#b3262b" }, "roupa-tsunade": { roupa1: "#4f7a4a", roupa2: "#b8b4a8" }, "roupa-orochimaru": { roupa1: "#e4ddca", roupa2: "#7a5aa0" }, "roupa-anbu": { roupa1: "#aab2c0", roupa2: "#23283a" }, "roupa-setimo": { roupa1: "#f4f0e6", roupa2: "#d9481c" }, "roupa-raikage": { roupa1: "#f1ede2", roupa2: "#d8b23c" },
+  "roupa-guerra": { roupa1: "#46566a", roupa2: "#2a3550" }, "roupa-sabio": { roupa1: "#f1ede2", roupa2: "#2a2236" }, "roupa-kurama": { roupa1: "#f2a51e", roupa2: "#1c1210" }, "chapeu-chifres": { chapeu1: "#d9c8b0", chapeu2: "#b3262b" }, "acess-anbu": { acess1: "#f4f0ea", acess2: "#c0262b" }, "acess-tobi": { acess1: "#e07a1e", acess2: "#3a1a0c" },
+};
+Object.assign(SUGERE, PASSE_CORES);
 const DO_PAIS: Record<string, [string, string]> = { fogo: ["#c02629", "#b2262a"], agua: ["#2a5f9b", "#305f8a"], vento: ["#4a7a35", "#4a6a3a"], terra: ["#c88a22", "#3a3348"], raio: ["#1f8a80", "#3a3348"] };
 export function lookInicial(sex: string, country: string): KageLook {
   const [c, r] = DO_PAIS[country] ?? DO_PAIS.fogo;

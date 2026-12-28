@@ -8,10 +8,10 @@ import { VillageCrestEditor } from "@/components/VillageCrestEditor";
 import { AvisosCelular } from "@/components/AvisosCelular";
 import { MeusPremios } from "@/components/Premios";
 import { Titulo } from "@/components/VillageCrest";
-import { fundoCss } from "@/lib/premios";
 import { SonsAvisos } from "@/components/SonsAvisos";
 import { ATTRS, ATTR_COLOR, ATTR_LABEL, COUNTRIES, KAGE_TITLES, rankName, fmt, type Country } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
+import { FotoPerfil, fundoDe } from "@/components/Cosmeticos";
 
 type Char = { id: number; name: string; image: string; legend: boolean; clan: string | null };
 type Stats = Record<string, number>;
@@ -64,14 +64,11 @@ export default function Perfil() {
       <h1 className="h1">Perfil do Kage</h1>
       <p className="sub">Sua história no mundo ninja: o que você já fez, sua reputação e o seu Kage.</p>
 
-      <div className="panel relative mb-4 overflow-hidden" style={fundoCss(state?.village.cos?.f)}>
+      <div className="panel relative mb-4 overflow-hidden" style={fundoDe(state?.village.cos)}>
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-600/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-4">
           <button onClick={() => setPick(true)} className="group relative shrink-0" title="Trocar foto">
-            <div className="h-28 w-28 overflow-hidden rounded-2xl border-4 border-orange-600 bg-stone-900 shadow-[0_0_24px_rgba(234,88,12,.35)]">
-              {p.avatar ? <img src={p.avatar.image} alt={p.avatar.name} className="h-full w-full object-cover object-top" />
-                : <div className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</div>}
-            </div>
+            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={state?.village.cos} size={112} className="mx-2" vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
             <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:bg-orange-500">trocar foto</span>
           </button>
           <div className="min-w-0 flex-1">
@@ -81,7 +78,7 @@ export default function Perfil() {
               <span className="ml-1 text-xs" style={{ color: COUNTRIES[p.village.country]?.color }}>● {COUNTRIES[p.village.country]?.name}</span>
               {p.village.alliance && <span className="ml-1 text-xs text-sky-300">[{p.village.alliance}]</span>}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Titulo p={state?.village.cos?.t} />
+              <Titulo p={state?.village.cos?.t ?? state?.village.cos?.ti} />
               {(p.village.titles ?? []).map((t) => <span key={t} className="rounded-full border border-amber-700 bg-amber-950/50 px-2 py-0.5 text-[11px] text-amber-200">{t}</span>)}
               <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">{days} dia(s) no comando</span>
               {p.rank_pos && <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">#{p.rank_pos} no ranking</span>}
