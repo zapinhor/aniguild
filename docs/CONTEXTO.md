@@ -562,7 +562,7 @@ Publicado em 24/12/2026.
 Feito para a Temporada 1. **Não está publicado:** a migração não foi aplicada no banco no ar e não há nota de atualização. Só funciona com `temporada >= 1`; a conta mestre não participa.
 
 - **Pontos:** 30 por meta do dia recebida, mais 30 por receber as três, e 60 por desafio da semana (7 por jogador, de segunda a domingo, contados sozinhos). Do nível 1 ao 100 são 100 pontos por nível; do 101 ao 125, 160. Total de 14.000.
-- **Trilhas:** a gratuita dá recompensa a cada 3 níveis (e no 125); a paga, em todos. Quem abre a paga no meio leva o que já passou. Ela abre com um código de resgate do tipo `passe` ou por função interna. **Não há pagamento dentro do jogo.**
+- **Trilhas:** a gratuita dá recompensa a cada 3 níveis (e no 125); a paga, em todos. Quem abre a paga no meio leva o que já passou. Ela abre com um código de resgate do tipo `passe` ou por função interna. Também pode ser comprado pelo Stripe, quando a venda abrir (seção 42).
 - **O que dá:** ryō, recursos, pergaminhos, relíquias até épica, fragmentos, escolhas de skin e cosméticos. Prestígio só na gratuita, para o ranking não ser comprado. Nada de relíquia lendária ou mítica.
 - **Cosméticos (`lib/passe.ts`, `components/Cosmeticos.tsx`):** 28 olhos, roupas e máscaras do Kage, auras, bordas, fundos, títulos, cena da vila, efeito das logos, monumento dos Kages (quem fundou e os 3 mais recentes), gif próprio em quatro lugares e 127 skins de personagens com outras fotos das APIs. Skin não muda a força.
 - **Kurama:** no nível 125, a metade Yin (gratuita) e a Yang (paga). Cada metade vale +75% de força, divididos por igual entre todas as contas que a têm. Selada em um ninja; trocar de pessoa exige 3 dias. Fica para a temporada seguinte.
@@ -571,7 +571,7 @@ Feito para a Temporada 1. **Não está publicado:** a migração não foi aplica
 
 ## 41. Apoie aqui (migração 0120, preparado, fora do ar)
 
-Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um código do tipo `apoio` (dias) ou pela função interna `kv_apoio_dar(conta, dias, via)`; 0 dias quer dizer sem prazo. **Não há pagamento dentro do jogo.**
+Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um código do tipo `apoio` (dias) ou pela função interna `kv_apoio_dar(conta, dias, via)`; 0 dias quer dizer sem prazo. Também pode ser comprado pelo Stripe, quando a venda abrir (seção 42).
 
 - **Tempo:** `kv_ritmo(vila)` devolve 0,8 para quem apoia e multiplica o tempo em 18 funções (missão, expedição, obra, forja, viagem, treino, ferimento, gravidez). O descanso cai pela metade. Exames, raids, invasões, leilões, Grande Guerra, chefe do país e o intervalo das missões não mudam. A tela usa `ritmo(s)` de `lib/apoio.ts` para mostrar o tempo certo.
 - **Convocação:** a cada 100, uma traz personagem do anime de nível raro ou melhor (`kv_villages.conv`).
@@ -583,3 +583,10 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Cartão de visitas:** capa, foto, até 3 títulos, ninja, ranking e até 8 informações. Aparece na visita à vila.
 - **Selo:** um caractere (U+E900) de uma fonte própria. `lib/selos.ts` o coloca depois do nome da vila em qualquer texto da tela; onde o nome tem lugar próprio, use `NomeVila` de `components/Selo.tsx`, senão o corte do texto esconde o selo. A lista de quem apoia vem de `kv_selos` e só é lida de novo quando a versão muda. Nomes de vila de uma palavra comum não ganham selo em texto corrido (`public/i18n/palavras.json`, gerado por `scripts/selo/palavras.py`).
 - **Ao publicar:** aplicar 0119 e 0120, nessa ordem, incluir a conta de quem aprova em `kv_staff` por SQL (fora do repositório) e só então escrever a nota de atualização.
+
+## 42. Pagamentos com o Stripe (migração 0121, preparado, fora do ar)
+**Não está publicado.** O apoio e a trilha paga do passe podem ser comprados por links de pagamento do Stripe, além do código. Passo a passo em `docs/STRIPE.md`.
+
+- **Caminho:** `components/Comprar.tsx` abre o link com `client_reference_id=<item>_<conta>`; o Stripe avisa `supabase/functions/kv-stripe`, que confere a assinatura e chama `kv_pago` ou `kv_estorno` (só o papel do servidor pode).
+- **Banco:** `kv_loja` (link, preço, venda aberta) e `kv_pagos` (sem dados pessoais). As duas sobrevivem ao recomeço da temporada. `kv_loja_tela` é a única função que o jogador chama.
+- **Sem venda aberta** (como está hoje), a tela mostra só "Usar um código".

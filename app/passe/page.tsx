@@ -2,6 +2,7 @@
 // Passe de batalha da temporada: recompensas, desafios, guarda-roupa e as metades de Kurama.
 import { NomeVila } from "@/components/Selo";
 import { Catalogo } from "@/components/Catalogo";
+import { Comprar, useLoja } from "@/components/Comprar";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FotoPerfil, fundoDe } from "@/components/Cosmeticos";
@@ -50,7 +51,7 @@ function usePegar(reload: () => void, onGanhou: (l: Rec[]) => void) {
   return { busy, pega: async (t?: "g" | "p", n?: number) => { setBusy(true); const r = (await act("kv_pass_claim", { p_track: t ?? null, p_level: n ?? null })) as { l: Rec[] } | null; setBusy(false); if (r) { sfx.reveal(true); onGanhou(r.l); reload(); } } };
 }
 function Topo({ d, reload, onGanhou }: { d: Passe; reload: () => void; onGanhou: (l: Rec[]) => void }) {
-  const now = useNow(), g = progresso(d.pontos, d.lv), n = paraPegar(d), { busy, pega } = usePegar(reload, onGanhou);
+  const loja = useLoja(), now = useNow(), g = progresso(d.pontos, d.lv), n = paraPegar(d), { busy, pega } = usePegar(reload, onGanhou);
   return <section data-passe-topo className="panel relative overflow-hidden border-orange-800 bg-gradient-to-br from-orange-950/70 via-stone-950 to-red-950/50">
     <div className="flex flex-wrap items-center gap-4">
       <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full border-4 border-amber-500 bg-stone-950 text-center shadow-[0_0_24px_rgba(245,158,11,.35)]"><span><b data-nivel className="block font-ninja text-3xl leading-none text-amber-200">{d.lv}</b><span className="text-[10px] text-stone-400">nível</span></span></div>
@@ -58,7 +59,7 @@ function Topo({ d, reload, onGanhou }: { d: Passe; reload: () => void; onGanhou:
         <Bar value={g.pct} color="#f59e0b" /><div className="mt-1 text-xs text-stone-300">{d.lv >= 125 ? "Você chegou ao nível máximo." : <>Faltam <b className="tabular-nums">{fmt(g.falta)}</b> pontos para o nível {d.lv + 1}</>}</div></div>
       <button data-pegar-tudo className="btn max-sm:w-full" disabled={!n || busy} onClick={() => pega()}>{n ? `Pegar tudo (${n})` : "Nada para pegar"}</button>
     </div>
-    {!d.pago && <p className="mt-3 rounded-lg border border-amber-800/60 bg-amber-950/30 p-2 text-xs text-amber-100">Você está na trilha gratuita, que dá recompensa a cada 3 níveis. A trilha paga dá em todos os níveis, e quem abre no meio da temporada leva também tudo o que já passou. Ela abre com um código, em <Link href="/codigos/" className="underline">Códigos</Link>.</p>}
+    {!d.pago && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-800/60 bg-amber-950/30 p-3 text-xs text-amber-100"><p className="min-w-0 flex-1 basis-64">Você está na trilha gratuita, que dá recompensa a cada 3 níveis. A trilha paga dá em todos os níveis, e quem abre no meio da temporada leva também tudo o que já passou.</p><Comprar item="passe" loja={loja} onMuda={reload} /></div>}
   </section>;
 }
 

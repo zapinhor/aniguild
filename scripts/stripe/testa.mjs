@@ -1,0 +1,23 @@
+// Testa a leitura dos avisos do Stripe sem rede: node scripts/stripe/testa.mjs
+import { createHmac } from "node:crypto";
+import { confere, pedido } from "../../supabase/functions/kv-stripe/stripe.js";
+let ruim = 0; const ok = (n, v) => { if (!v) ruim++; console.log(v ? "ok  " : "ERRO", n); };
+const seg = "segredo-de-teste", t = 1_800_000_000, agora = t * 1000, cru = '{"id":"evt_1"}', ass = (c, s = seg, q = t) => createHmac("sha256", s).update(`${q}.${c}`).digest("hex");
+ok("aviso certo", await confere(cru, `t=${t},v1=${ass(cru)}`, seg, agora));
+ok("duas assinaturas, uma certa", await confere(cru, `t=${t},v1=${"0".repeat(64)},v1=${ass(cru)}`, seg, agora));
+ok("texto trocado", !(await confere(cru + " ", `t=${t},v1=${ass(cru)}`, seg, agora)));
+ok("outro segredo", !(await confere(cru, `t=${t},v1=${ass(cru, "outro")}`, seg, agora)));
+ok("aviso velho", !(await confere(cru, `t=${t},v1=${ass(cru)}`, seg, agora + 301_000)));
+ok("sem cabeçalho, sem segredo, cabeçalho torto", !(await confere(cru, null, seg, agora)) && !(await confere(cru, `t=${t},v1=${ass(cru)}`, undefined, agora)) && !(await confere(cru, "abc", seg, agora)) && !(await confere(cru, `t=${t}`, seg, agora)));
+const s = { id: "cs_1", mode: "payment", client_reference_id: "apoio_x", amount_total: 1500, currency: "brl", payment_intent: "pi_1", payment_status: "paid" };
+const c = pedido({ type: "checkout.session.completed", livemode: true, data: { object: s } });
+ok("pagamento", c[0] === "kv_pago" && c[1].p.id === "cs_1" && c[1].p.centavos === 1500 && c[1].p.pago === true && c[1].p.real === true && c[1].p.intent === "pi_1");
+ok("Pix ainda não pago", pedido({ type: "checkout.session.completed", data: { object: { ...s, payment_status: "unpaid" } } })[1].p.pago === false);
+ok("pago depois", pedido({ type: "checkout.session.async_payment_succeeded", data: { object: s } })[1].p.pago === true);
+ok("moeda convertida vale a de origem", pedido({ type: "checkout.session.completed", data: { object: { ...s, amount_total: 300, currency: "usd", currency_conversion: { amount_total: 1500, source_currency: "brl" } } } })[1].p.centavos === 1500);
+ok("devolução total", pedido({ type: "charge.refunded", data: { object: { refunded: true, payment_intent: "pi_1" } } })?.[1].p_intent === "pi_1");
+ok("devolução parcial não fecha", pedido({ type: "charge.refunded", data: { object: { refunded: false, payment_intent: "pi_1" } } }) === null);
+ok("contestação", pedido({ type: "charge.dispute.created", data: { object: { payment_intent: { id: "pi_1" } } } })?.[1].p_intent === "pi_1");
+ok("assinatura mensal e outros avisos ficam de fora", pedido({ type: "checkout.session.completed", data: { object: { ...s, mode: "subscription" } } }) === null && pedido({ type: "invoice.paid", data: { object: {} } }) === null && pedido({}) === null);
+ok("não leva dado pessoal", !JSON.stringify(pedido({ type: "checkout.session.completed", data: { object: { ...s, customer_details: { email: "a@b.c", name: "N" } } } })).includes("a@b.c"));
+console.log(ruim ? `${ruim} com erro` : "tudo certo"); process.exit(ruim ? 1 : 0);
