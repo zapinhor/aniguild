@@ -7,10 +7,10 @@ import { useRpc } from "./useRpc";
 import { EN } from "@/lib/idioma";
 import { ago } from "@/lib/kv";
 
-type Item = "apoio" | "passe" | "pacote";
+type Item = "apoio" | "passe" | "pacote" | "apoio_pix" | "mes_pix" | "pacote_pix";   // _pix: pagamento único, vale 1 mês
 type Loja = { itens: Partial<Record<Item, { centavos: number; renova?: number; link: string; teste?: boolean }>>; assina?: { item: Item; centavos: number; status: "ativa" | "falhou" | "cancelada"; ate?: string; portal?: string }; pagos?: { item: Item; centavos: number; status: string; at: string }[]; revisar?: { id: string; item: Item; centavos: number; why: string; at: string; vila?: string }[] };
 const real = (c: number) => (c / 100).toLocaleString(EN ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }), dia = (t: string) => new Date(t).toLocaleDateString(EN ? "en-US" : "pt-BR", { day: "numeric", month: "long" });
-const NOME: Record<Item, string> = { apoio: "Apoio", passe: "Trilha paga do passe", pacote: "Pacote: apoio e trilha paga" }, SIT: Record<string, string> = { ok: "entregue", aguardando: "esperando o pagamento", revisar: "em análise", estornado: "devolvido" };
+const NOME: Record<Item, string> = { apoio: "Apoio", passe: "Trilha paga do passe", pacote: "Pacote: apoio e trilha paga", apoio_pix: "1 mês de apoio no Pix", mes_pix: "1 mês de apoio no Pix", pacote_pix: "Pacote no Pix: apoio e trilha paga" }, SIT: Record<string, string> = { ok: "entregue", aguardando: "esperando o pagamento", revisar: "em análise", estornado: "devolvido" };
 
 /** Uma leitura só para os botões, a assinatura e a lista de compras. onMuda: uma compra foi entregue. */
 export function useLoja(onMuda: () => void) {
@@ -23,30 +23,36 @@ export function useLoja(onMuda: () => void) {
   return { data, espera: espera > 0, abre: () => setEspera(Date.now()) };
 }
 type Ler = ReturnType<typeof useLoja>;
-function Pagar({ item, loja: { data, espera, abre }, txt, nota }: { item: Item; loja: Ler; txt: string; nota: string }) {
+function Pagar({ item, loja: { data, espera, abre }, txt, nota, fraco }: { item: Item; loja: Ler; txt: string; nota: string; fraco?: boolean }) {
   const x = data!.itens[item]!;
   return <div data-comprar={item} className="flex flex-col gap-1.5 max-sm:w-full sm:max-w-80 sm:items-end sm:text-right">
-    <a href={x.link} target="_blank" rel="noopener noreferrer" className="btn text-center max-sm:w-full" onClick={abre}>{txt}</a>
+    <a href={x.link} target="_blank" rel="noopener noreferrer" className={`${fraco ? "btn-ghost" : "btn"} text-center max-sm:w-full`} onClick={abre}>{txt}</a>
     <span className="text-xs text-stone-400">{espera ? "Esperando o Stripe confirmar o pagamento…" : nota}</span>
     {x.teste && <span className="rounded bg-sky-900 px-2 py-0.5 text-xs text-sky-100">Venda fechada: só a administração vê este botão</span>}
   </div>;
 }
-/** Botão de compra, ou o caminho do código quando não há venda aberta. */
+/** Botões de compra, ou o caminho do código quando não há venda aberta. O apoio tem o cartão, que renova sozinho, e o Pix, de mês em mês. */
 export function Comprar({ item, on, loja }: { item: "apoio" | "passe"; on?: boolean; loja: Ler }) {
-  const { data } = loja, x = data?.itens[item]; if (!data) return null;
-  if (!x) return on ? null : <Link href="/codigos/" className="btn max-sm:w-full">Usar um código</Link>;
-  return <div className="flex flex-col gap-1.5 max-sm:w-full sm:items-end">
-    {item === "passe" ? <Pagar item={item} loja={loja} txt={`Abrir a trilha paga por ${real(x.centavos)}`} nota="Pagamento único, vale até o fim desta temporada. Cartão ou Pix." /> : <Pagar item={item} loja={loja} txt={`Apoiar por ${real(x.centavos)} por mês`} nota={on ? "Cobrado todo mês no cartão, até você cancelar. Os dias que você já tem continuam valendo." : "Cobrado todo mês no cartão, até você cancelar."} />}
+  const i = loja.data?.itens; if (!i) return null;
+  const pix = i.mes_pix ? "mes_pix" : "apoio_pix", x = i[item], m = item === "apoio" ? i[pix] : undefined;
+  if (!x && !m) return on ? null : <Link href="/codigos/" className="btn max-sm:w-full">Usar um código</Link>;
+  const botaoPix = m && <Pagar key="pix" item={pix} loja={loja} fraco={!!x && pix === "apoio_pix"} txt={on ? `Mais 1 mês no Pix por ${real(m.centavos)}` : `1 mês no Pix por ${real(m.centavos)}`} nota={pix === "mes_pix" ? "Preço do pacote, para quem paga antes de o apoio acabar." : "Não renova sozinho. O jogo avisa quando estiver acabando."} />;
+  const botao = x && (item === "passe" ? <Pagar key="passe" item={item} loja={loja} txt={`Abrir a trilha paga por ${real(x.centavos)}`} nota="Pagamento único, vale até o fim desta temporada. Cartão ou Pix." /> : <Pagar key="cartao" item={item} loja={loja} fraco={pix === "mes_pix"} txt={`Apoiar por ${real(x.centavos)} por mês`} nota={on ? "Cobrado todo mês no cartão, até você cancelar. Os dias que você já tem continuam valendo." : "Cobrado todo mês no cartão, até você cancelar."} />);
+  return <div className="flex flex-col gap-3 max-sm:w-full sm:items-end">
+    {pix === "mes_pix" ? [botaoPix, botao] : [botao, botaoPix]}
     {!on && <Link href="/codigos/" className="text-xs text-stone-300 underline">Tenho um código</Link>}
   </div>;
 }
-/** Apoio e trilha paga juntos. Só aparece para quem ainda não tem nenhum dos dois. */
+/** Apoio e trilha paga juntos. Só aparece para quem ainda não tem a trilha paga nem uma assinatura ativa. */
 export function Pacote({ loja }: { loja: Ler }) {
-  const i = loja.data?.itens, x = i?.pacote; if (!x?.renova) return null;
+  const i = loja.data?.itens, c = i?.pacote, p = i?.pacote_pix, x = c ?? p, um = i?.apoio ?? i?.apoio_pix; if (!i || !x?.renova) return null;
   return <section data-pacote className="panel flex flex-wrap items-center gap-4 border-orange-700/70">
-    <div className="min-w-0 flex-1 basis-60 space-y-1"><h2 className="font-semibold">Apoio e trilha paga do passe juntos</h2><p className="text-sm text-stone-200">{`${real(x.centavos)} hoje. Do mês que vem em diante, ${real(x.renova)} por mês para continuar como apoiador, até você cancelar.`}</p>
-      {i?.apoio && i.passe && <p className="text-xs text-stone-400">{`Separados, são ${real(i.apoio.centavos + i.passe.centavos)} hoje e ${real(i.apoio.centavos)} por mês.`}</p>}</div>
-    <Pagar item="pacote" loja={loja} txt={`Levar os dois por ${real(x.centavos)}`} nota="Só no cartão. A trilha paga é a desta temporada." />
+    <div className="min-w-0 flex-1 basis-60 space-y-1"><h2 className="font-semibold">Apoio e trilha paga do passe juntos</h2><p className="text-sm text-stone-200">{`${real(x.centavos)} hoje. Do mês que vem em diante, ${real(x.renova)} por mês para continuar como apoiador. A trilha paga é a desta temporada.`}</p>
+      {um && i.passe && <p className="text-xs text-stone-400">{`Separados, são ${real(um.centavos + i.passe.centavos)} hoje e ${real(um.centavos)} por mês.`}</p>}</div>
+    <div className="flex flex-col gap-3 max-sm:w-full sm:items-end">
+      {c && <Pagar item="pacote" loja={loja} txt={`Levar os dois por ${real(c.centavos)}`} nota="No cartão. Renova todo mês, até você cancelar." />}
+      {p?.renova && <Pagar item="pacote_pix" loja={loja} fraco={!!c} txt={`Levar os dois no Pix por ${real(p.centavos)}`} nota={`Não renova sozinho. O próximo Pix sai por ${real(p.renova)} se você pagar antes de o apoio acabar.`} />}
+    </div>
   </section>;
 }
 /** Assinatura de quem está vendo: próxima cobrança, cartão recusado ou cancelada, e o caminho para cancelar. */

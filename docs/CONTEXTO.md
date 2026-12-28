@@ -585,9 +585,10 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Ao publicar:** aplicar 0119 e 0120, nessa ordem, incluir a conta de quem aprova em `kv_staff` por SQL (fora do repositório) e só então escrever a nota de atualização.
 
 ## 42. Pagamentos com o Stripe (migração 0121, preparado, fora do ar)
-**Não está publicado.** Links de pagamento do Stripe, além do código. Apoio: R$ 15,00 por mês. Passe: R$ 10,00 uma vez, vale a temporada. Pacote: R$ 19,90 e, do mês seguinte em diante, R$ 11,90 por mês só pelo apoio. Passo a passo em `docs/STRIPE.md`.
+**Não está publicado.** Links de pagamento do Stripe, além do código. Apoio: R$ 15,00 por mês. Passe: R$ 10,00 uma vez, vale a temporada. Pacote: R$ 19,90 e, do mês seguinte em diante, R$ 11,90 por mês só pelo apoio. No cartão renova sozinho; no Pix paga-se um mês por vez, pelos mesmos preços. Passo a passo em `docs/STRIPE.md`.
 
 - **Caminho:** `components/Comprar.tsx` abre o link com `client_reference_id=<item>_<conta>`; o Stripe avisa `supabase/functions/kv-stripe`, que confere a assinatura e chama `kv_pago` (compra), `kv_renova` (mês seguinte), `kv_assina_muda` (cartão recusado, cancelada, encerrada), `kv_fatura` (liga cobrança e fatura) ou `kv_estorno`. Só o papel do servidor pode chamar essas funções. O item vem do metadado `jogo` do link, não do navegador.
 - **Banco:** `kv_loja` (links, preços, venda aberta, portal), `kv_assinas`, `kv_pagos` e `kv_faturas`, sem dados pessoais. As quatro sobrevivem ao recomeço da temporada. `kv_loja_tela` é a única função que o jogador chama.
+- **Pix de mês em mês:** itens `apoio_pix`, `pacote_pix` e `mes_pix`, sem assinatura. `kv_pix_pacote` decide quem paga R$ 11,90. `kv_apoio_avisa` roda uma vez por dia e avisa quem está a até 3 dias do fim. Cada item abre ou fecha a venda sozinho em `kv_loja`.
 - **Cancelar:** pelo portal do Stripe, com o botão em `/apoie/`. Quem cancela segue apoiador até o fim do mês pago.
 - **Sem venda aberta** (como está hoje), a tela mostra só "Usar um código".

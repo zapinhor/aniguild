@@ -9,19 +9,23 @@ O jogador paga na página do Stripe e o Stripe avisa a função `kv-stripe`, que
 | `apoio` | R$ 15,00 | R$ 15,00 por mês | apoiador enquanto a assinatura estiver paga |
 | `passe` | R$ 10,00 | nada | trilha paga até o fim da temporada |
 | `pacote` | R$ 19,90 | R$ 11,90 por mês | os dois; os meses seguintes renovam só o apoio |
+| `apoio_pix` | R$ 15,00 | nada | 1 mês de apoio |
+| `pacote_pix` | R$ 19,90 | nada | 1 mês de apoio e a trilha paga |
+| `mes_pix` | R$ 11,90 | nada | mais 1 mês, para quem veio do pacote e não deixou o apoio acabar |
 
-Assinatura é só no cartão: o Stripe não oferece Pix recorrente para contas do Brasil. O passe avulso aceita Pix.
+`apoio` e `pacote` são assinaturas, só no cartão. O Stripe não oferece Pix recorrente para contas do Brasil, então no Pix a pessoa paga um mês por vez (itens com `_pix`) e o jogo avisa quando faltam até 3 dias. O passe avulso aceita os dois.
 
 ## No painel do Stripe
-O ambiente de teste já tem produtos, preços, os três links e a página de cancelamento. No real, repita:
+O ambiente de teste já tem produtos, preços, os seis links e a página de cancelamento. No real, repita:
 
 1. **Conta:** pessoa física com CPF ou empresa com CNPJ, conta corrente no mesmo documento. Descreva o negócio como ele é.
-2. **Formas de pagamento:** cartão e Pix.
-3. **Produtos e preços**, em reais: apoiador 15,00 por mês; apoiador pelo pacote 11,90 por mês; trilha paga 10,00 avulsa; trilha paga no pacote 8,00 avulsa.
-4. **Três links de pagamento**, sem quantidade ajustável e sem cupom. Cada um leva o metadado `jogo` com o nome do item:
+2. **Formas de pagamento:** cartão e Pix. Confira se o Pix aparece para a sua conta: a documentação do Stripe fala em liberação por convite. Sem ele, deixe os três itens com `_pix` com a venda fechada, e a tela mostra só o cartão.
+3. **Produtos e preços**, em reais: apoiador 15,00 por mês; apoiador pelo pacote 11,90 por mês; trilha paga 10,00 avulsa; trilha paga no pacote 8,00 avulsa; 1 mês de apoio 15,00 avulso; 1 mês pelo pacote 11,90 avulso.
+4. **Seis links de pagamento**, sem quantidade ajustável e sem cupom. Cada um leva o metadado `jogo` com o nome do item:
    - `apoio`: 15,00 por mês. Volta para `https://kagevillage.com/apoie/`.
    - `passe`: 10,00 avulso. Volta para `https://kagevillage.com/passe/`.
    - `pacote`: 11,90 por mês mais 8,00 avulso, que somam 19,90 na primeira cobrança. Volta para `https://kagevillage.com/apoie/`.
+   - `apoio_pix`: 15,00 avulso. `mes_pix`: 11,90 avulso. `pacote_pix`: 11,90 mais 8,00, avulsos. Os três aceitam **só Pix** e voltam para `https://kagevillage.com/apoie/`.
 5. **Portal do cliente** com link de entrada: cancelar no fim do período, trocar o cartão e ver faturas. Sem troca de plano.
 6. **Webhook** (Workbench, aba Webhooks, criar destino de eventos):
    - Origem: a sua conta. Formato: **Snapshot** (o "Thin" não funciona aqui).
@@ -35,15 +39,17 @@ Edge Functions, Secrets: guardar o segredo de assinatura do webhook (`whsec_...`
 1. Aplicar 0119, 0120 e 0121, nessa ordem. Os preços já vêm preenchidos.
 2. Publicar a função `kv-stripe` com a verificação de JWT **desligada** (quem confere é a assinatura do Stripe).
 3. Pôr os links por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê os botões:
-   `update kv_loja set link = '<link>' where item = 'apoio';` (e `'passe'`, `'pacote'`, `'portal'`)
+   `update kv_loja set link = '<link>' where item = 'apoio';` (e `'passe'`, `'pacote'`, `'apoio_pix'`, `'mes_pix'`, `'pacote_pix'`, `'portal'`)
 4. Testar com o cartão `4242 4242 4242 4242`, conferir a entrega, cancelar pelo portal e devolver o valor pelo painel.
-5. Apagar as compras de teste (`delete from kv_pagos where not real; delete from kv_assinas where not real;`), trocar pelos links reais, apagar o segredo de teste e abrir: `update kv_loja set venda = true where item <> 'portal';`
+5. Apagar as compras de teste (`delete from kv_pagos where not real; delete from kv_assinas where not real;`), trocar pelos links reais, apagar o segredo de teste e abrir: `update kv_loja set venda = true where item <> 'portal';` (sem Pix na conta: `where item in ('apoio', 'passe', 'pacote')`)
 
 O preço do link e o de `kv_loja` têm de ser iguais (`centavos` é a primeira cobrança, `renova` a dos meses seguintes): valor menor vai para revisão e nada é entregue. Para parar de vender: `update kv_loja set venda = false;` (as assinaturas que já existem continuam até cada um cancelar).
 
 ## Regras
 - Aviso repetido entrega uma vez só. Pix só entrega depois de pago.
-- Cada mês pago vale o mês mais 2 dias de folga na primeira compra, para o apoio não piscar enquanto o Stripe cobra a renovação.
+- No Pix, cada pagamento vale 1 mês, que soma aos dias que a pessoa já tem. O preço de R$ 11,90 só aparece enquanto o apoio está valendo, e um Pix pago até 1 dia depois ainda é aceito. Com assinatura ativa, os botões de Pix somem; quem cancelou pode seguir no Pix.
+- Uma vez por dia, `kv_apoio_avisa` avisa na vila quem não tem assinatura e está a até 3 dias do fim do apoio, uma vez por prazo.
+- Na assinatura, cada mês pago vale o mês mais 2 dias de folga na primeira compra, para o apoio não piscar enquanto o Stripe cobra a renovação.
 - Quem cancela segue apoiador até o fim do mês pago. Cartão recusado avisa na vila e em `/apoie/`; o Stripe tenta de novo sozinho.
 - Uma assinatura por conta. O pacote só aparece para quem não tem assinatura nem a trilha paga da temporada.
 - Devolução total ou contestação desfaz aquele pagamento: tira os dias dele e, no passe e no pacote, fecha a trilha paga. O que já foi resgatado no passe fica. Devolução parcial não muda nada. **Devolver não cancela a assinatura: cancele também no painel.**

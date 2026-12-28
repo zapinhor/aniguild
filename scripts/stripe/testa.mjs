@@ -21,6 +21,7 @@ ok("devolução parcial não fecha", T("charge.refunded", { refunded: false, pay
 ok("contestação", T("charge.dispute.created", { payment_intent: { id: "pi_1" } })?.[1].p.intent === "pi_1");
 const a = T("checkout.session.completed", { ...s, mode: "subscription", payment_intent: null, subscription: "sub_1", invoice: "in_1", amount_total: 1990, metadata: { jogo: "pacote" } })[1].p;
 ok("assinatura: item do link, número e fatura", a.item === "pacote" && a.assina === "sub_1" && a.fatura === "in_1" && a.intent === null);
+ok("Pix de um mês: item do link, sem assinatura", (() => { const x = T("checkout.session.async_payment_succeeded", { ...s, metadata: { jogo: "mes_pix" }, client_reference_id: "mes_pix_x" })[1].p; return x.item === "mes_pix" && x.assina === null && x.pago; })());
 const r = T("invoice.paid", { id: "in_2", billing_reason: "subscription_cycle", total: 1190, currency: "brl", parent: { type: "subscription_details", subscription_details: { subscription: "sub_1" } }, lines: linha });
 ok("renovação, formato atual", r[0] === "kv_renova" && r[1].p.assina === "sub_1" && r[1].p.centavos === 1190 && r[1].p.ini === new Date(agora).toISOString());
 ok("renovação, formato antigo", T("invoice.paid", { id: "in_2", billing_reason: "subscription_cycle", total: 1190, currency: "brl", subscription: "sub_1", payment_intent: "pi_2", lines: linha })[1].p.intent === "pi_2");

@@ -20,9 +20,9 @@ const GRUPOS: { id: string; nome: string; kinds: string[] | null }[] = [
   { id: "guerra", nome: "Guerra e perdas", kinds: ["guerra", "golpe", "ameaca", "besta", "jin", "morte", "desercao"] },
   { id: "ninjas", nome: "Ninjas", kinds: ["missao", "expedicao", "exame", "academia", "treino", "sabio", "reliquia", "pergaminho", "lendario", "kage", "olho", "selo", "portao", "dote"] },
 ];
-const IR: Record<string, string> = { apoio: "/apoie/?aba=imagens", mercado: "/mercado/", missao: "/missoes/", expedicao: "/expedicoes/", exame: "/exame/", povo: "/", guerra: "/guerra/", morte: "/moradores/", chegada: "/moradores/", familia: "/moradores/", casamento: "/casamentos/", obra: "/construcoes/", academia: "/academia/", hospital: "/hospital/", kage: "/kage/",
+const IR: Record<string, string> = { apoio: "/apoie/?aba=imagens", passe: "/passe/", mercado: "/mercado/", missao: "/missoes/", expedicao: "/expedicoes/", exame: "/exame/", povo: "/", guerra: "/guerra/", morte: "/moradores/", chegada: "/moradores/", familia: "/moradores/", casamento: "/casamentos/", obra: "/construcoes/", academia: "/academia/", hospital: "/hospital/", kage: "/kage/",
   diplomacia: "/diplomacia/", negocio: "/negocios/", reserva: "/reserva/", leilao: "/leilao/", pais: "/obra/", besta: "/bestas/", lendario: "/lendarios/", pergaminho: "/convocar/", reliquia: "/reliquias/", temporada: "/#temporada", olho: "/moradores/?grupo=olho", poder: "/poderes/", dote: "/clas/" };
-const REL = "/negocios/?aba=reliquias", destino = (l: LogEntry) => l.kind === "jin" ? "/jinchuuriki/" : l.kind === "reliquiamundo" ? `${REL}&n=${l.id}` : l.kind === "negocio" && /aba Relíquias/.test(l.text) ? `${REL}&n=${l.id}` : IR[avisoDe(l.kind)] ?? "/";
+const REL = "/negocios/?aba=reliquias", destino = (l: LogEntry) => l.kind === "jin" ? "/jinchuuriki/" : l.kind === "reliquiamundo" ? `${REL}&n=${l.id}` : l.kind === "negocio" && /aba Relíquias/.test(l.text) ? `${REL}&n=${l.id}` : l.kind === "apoio" && !/imagem/i.test(l.text) ? "/apoie/" : IR[avisoDe(l.kind)] ?? "/";
 const chave = (id: string) => `kv-sino:${id}`;
 const lerVisto = (id: string) => { try { const n = Number(localStorage.getItem(chave(id))); return n > 0 ? n : null; } catch { return null; } };
 const MIN = 8000, JANELA = 600_000, TETO = 30;   // no máximo uma leitura adiantada a cada 8 s e 30 a cada 10 minutos; depois disso vale o ritmo normal
