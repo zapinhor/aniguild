@@ -89,7 +89,7 @@ export default function Exame() {
           <span className="text-xs text-stone-400">{e.teams} equipe{e.teams === 1 ? "" : "s"} de {e.villages} vila{e.villages === 1 ? "" : "s"}{open ? ` · fecham em ${until(e.times[0], clock)}` : ""}</span></div>
         {open && <p className="text-xs text-stone-300">O exame não tem limite de equipes. O único limite é por vila: <b>até 4 equipes cada</b>, com qualquer nível de Torre do Kage.</p>}
         {open ? <>
-          <p className="text-xs text-stone-400">Os genins precisam estar na vila quando a prova escrita começar (sem missão em andamento), ou a equipe perde a vaga. Feridos entram com 70% da força. Quem se inscreve pode morrer, mesmo sendo personagem do anime.</p>
+          <p className="text-xs text-stone-400">Os genins precisam estar na vila quando a prova escrita começar (sem missão em andamento), ou a equipe perde a vaga. Feridos entram com 70% da força. Quem se inscreve pode morrer, mesmo sendo personagem do anime. Só ninjas da mesma vila não se matam: no pior caso, um deles sai ferido.</p>
           {s.teams.length === 0 ? <p className="text-sm text-stone-500">Você ainda não tem equipes. <Link href="/academia/" className="text-orange-300 underline">Monte uma na Academia</Link>.</p> : (
             <div className="grid gap-2 sm:grid-cols-2">{s.teams.map((t) => {
               const ms = t.member_ids.map(alive), ok = ms.every((r) => r && r.rank === 0), on = picked.includes(t.id), lead = alive(t.leader_id), fora = ok ? riscoDaEquipe(s, t, e.times[0]) : null;

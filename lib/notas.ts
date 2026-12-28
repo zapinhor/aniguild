@@ -1,6 +1,11 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3.7", em: "2026-12-28T02:11:00Z", titulo: "Sem mortes entre ninjas da mesma vila", resumo: "No Exame Chunin, companheiros de vila não se matam mais.", partes: [
+    { t: "Exame Chunin", icon: "scroll", l: [
+      "Quando dois ninjas da mesma vila se enfrentam, o perdedor pode sair ferido, mas não morre. Vale para a Floresta da Morte, as preliminares e a final.",
+      "Contra ninjas de outras vilas, nada mudou: o risco de morte continua.",
+      "A regra já valeu para a final do exame de 27/12."] }] },
   { v: "1.3.6", em: "2026-12-28T01:50:00Z", titulo: "Matrícula em lote na Academia", resumo: "Veja todas as crianças que já podem entrar e matricule várias de uma vez.", partes: [
     { t: "Academia", icon: "academia", l: [
       "A Academia mostra as crianças de 12 a 15 anos que já podem ser matriculadas, da mais forte para a mais fraca.",
