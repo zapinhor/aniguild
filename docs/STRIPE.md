@@ -1,38 +1,52 @@
 # Pagamentos com o Stripe (preparado, fora do ar)
 
-O jogador clica em "Apoiar" ou "Abrir a trilha paga", paga na página do Stripe e o Stripe avisa a função `kv-stripe`, que libera a compra no banco. O jogo nunca vê cartão nem CPF, e a chave secreta da conta do Stripe não é usada em lugar nenhum.
+O jogador paga na página do Stripe e o Stripe avisa a função `kv-stripe`, que libera a compra no banco. O jogo nunca vê cartão nem CPF, e a chave secreta da conta do Stripe não é usada em lugar nenhum.
 
 **Este repositório é público. Nenhuma chave (`sk_`, `rk_`, `whsec_`) entra aqui.** Elas ficam só no painel do Stripe e nos segredos do Supabase.
 
+| Item | Primeira cobrança | Depois | Entrega |
+|---|---|---|---|
+| `apoio` | R$ 15,00 | R$ 15,00 por mês | apoiador enquanto a assinatura estiver paga |
+| `passe` | R$ 10,00 | nada | trilha paga até o fim da temporada |
+| `pacote` | R$ 19,90 | R$ 11,90 por mês | os dois; os meses seguintes renovam só o apoio |
+
+Assinatura é só no cartão: o Stripe não oferece Pix recorrente para contas do Brasil. O passe avulso aceita Pix.
+
 ## No painel do Stripe
-Faça tudo primeiro no ambiente de teste e repita no real.
+O ambiente de teste já tem produtos, preços, os três links e a página de cancelamento. No real, repita:
 
 1. **Conta:** pessoa física com CPF ou empresa com CNPJ, conta corrente no mesmo documento. Descreva o negócio como ele é.
 2. **Formas de pagamento:** cartão e Pix.
-3. **Dois links de pagamento**, preço único em reais (não assinatura), sem quantidade ajustável e sem cupom:
-   - Apoio, 30 dias. Depois de pagar, voltar para `https://kagevillage.com/apoie/`.
-   - Trilha paga do passe. Depois de pagar, voltar para `https://kagevillage.com/passe/`.
-4. **Webhook** (Workbench, aba Webhooks, criar destino de eventos):
+3. **Produtos e preços**, em reais: apoiador 15,00 por mês; apoiador pelo pacote 11,90 por mês; trilha paga 10,00 avulsa; trilha paga no pacote 8,00 avulsa.
+4. **Três links de pagamento**, sem quantidade ajustável e sem cupom. Cada um leva o metadado `jogo` com o nome do item:
+   - `apoio`: 15,00 por mês. Volta para `https://kagevillage.com/apoie/`.
+   - `passe`: 10,00 avulso. Volta para `https://kagevillage.com/passe/`.
+   - `pacote`: 11,90 por mês mais 8,00 avulso, que somam 19,90 na primeira cobrança. Volta para `https://kagevillage.com/apoie/`.
+5. **Portal do cliente** com link de entrada: cancelar no fim do período, trocar o cartão e ver faturas. Sem troca de plano.
+6. **Webhook** (Workbench, aba Webhooks, criar destino de eventos):
    - Origem: a sua conta. Formato: **Snapshot** (o "Thin" não funciona aqui).
-   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created`.
    - Endereço: `https://wnfolecgtgafkjbhhelf.supabase.co/functions/v1/kv-stripe`
+   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice_payment.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
 
 ## No painel do Supabase
 Edge Functions, Secrets: guardar o segredo de assinatura do webhook (`whsec_...`) com o nome `STRIPE_WEBHOOK_SECRET_TESTE` (ambiente de teste) ou `STRIPE_WEBHOOK_SECRET` (real). Apague o de teste quando a venda abrir: com ele guardado, um pagamento de teste também libera a compra.
 
 ## Ao publicar
-1. Aplicar 0119, 0120 e 0121, nessa ordem.
+1. Aplicar 0119, 0120 e 0121, nessa ordem. Os preços já vêm preenchidos.
 2. Publicar a função `kv-stripe` com a verificação de JWT **desligada** (quem confere é a assinatura do Stripe).
-3. Pôr link e preço por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê o botão:
-   `update kv_loja set link = '<link do Stripe>', centavos = <preço em centavos> where item = 'apoio';` (e `'passe'`)
-4. Testar com o cartão de teste `4242 4242 4242 4242`, conferir a entrega e devolver o valor pelo painel para conferir o estorno.
-5. Trocar pelos links reais, apagar o segredo de teste e abrir: `update kv_loja set venda = true;`
+3. Pôr os links por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê os botões:
+   `update kv_loja set link = '<link>' where item = 'apoio';` (e `'passe'`, `'pacote'`, `'portal'`)
+4. Testar com o cartão `4242 4242 4242 4242`, conferir a entrega, cancelar pelo portal e devolver o valor pelo painel.
+5. Apagar as compras de teste (`delete from kv_pagos where not real; delete from kv_assinas where not real;`), trocar pelos links reais, apagar o segredo de teste e abrir: `update kv_loja set venda = true where item <> 'portal';`
 
-O preço do link e o de `kv_loja` têm de ser iguais: valor menor vai para revisão e nada é entregue. Para parar de vender: `update kv_loja set venda = false;`
+O preço do link e o de `kv_loja` têm de ser iguais (`centavos` é a primeira cobrança, `renova` a dos meses seguintes): valor menor vai para revisão e nada é entregue. Para parar de vender: `update kv_loja set venda = false;` (as assinaturas que já existem continuam até cada um cancelar).
 
 ## Regras
 - Aviso repetido entrega uma vez só. Pix só entrega depois de pago.
-- Devolução total ou contestação desfaz a compra: tira os dias daquele pagamento ou fecha a trilha paga. O que já foi resgatado no passe fica. Devolução parcial não muda nada.
-- O que não bate (sem conta, valor errado, passe repetido) fica em "Pagamentos para revisar", em `/apoie/`, só para a administração.
-- `kv_pagos` guarda o número do pagamento, a conta do jogo, o valor e a situação. Não guarda nome, e-mail, CPF nem cartão.
+- Cada mês pago vale o mês mais 2 dias de folga na primeira compra, para o apoio não piscar enquanto o Stripe cobra a renovação.
+- Quem cancela segue apoiador até o fim do mês pago. Cartão recusado avisa na vila e em `/apoie/`; o Stripe tenta de novo sozinho.
+- Uma assinatura por conta. O pacote só aparece para quem não tem assinatura nem a trilha paga da temporada.
+- Devolução total ou contestação desfaz aquele pagamento: tira os dias dele e, no passe e no pacote, fecha a trilha paga. O que já foi resgatado no passe fica. Devolução parcial não muda nada. **Devolver não cancela a assinatura: cancele também no painel.**
+- O que não bate (sem conta, valor errado, compra repetida) fica em "Pagamentos para revisar", em `/apoie/`, só para a administração. Se for assinatura, devolva e cancele.
+- O banco guarda os números do Stripe, a conta do jogo, o valor e a situação. Não guarda nome, e-mail, CPF nem cartão.
 - `node scripts/stripe/testa.mjs` confere a assinatura e a leitura dos avisos.

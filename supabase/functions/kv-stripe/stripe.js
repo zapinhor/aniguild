@@ -9,16 +9,26 @@ export async function confere(cru, cabecalho, segredo, agora = Date.now()) {
   const e = new TextEncoder(), k = await crypto.subtle.importKey("raw", e.encode(segredo), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), certo = hex(await crypto.subtle.sign("HMAC", k, e.encode(`${t}.${cru}`)));
   return v.some((x) => igual(x, certo));
 }
-const num = (x) => (typeof x === "string" ? x : x?.id ?? null);
-/** Transforma o aviso na chamada do banco, ou null quando não é assunto do jogo. */
+const num = (x) => (typeof x === "string" ? x : x?.id ?? null), hora = (x) => (x ? new Date(x * 1000).toISOString() : null);
+/** Transforma o aviso na chamada do banco, ou null quando não é assunto do jogo. Aceita o formato atual do Stripe e o de antes de 2025. */
 export function pedido(ev) {
-  const o = ev?.data?.object; if (!o) return null;
-  if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
-    if (o.mode && o.mode !== "payment") return null;
-    const c = o.currency_conversion;   // preço mostrado em outra moeda: vale o valor de origem
-    return ["kv_pago", { p: { id: o.id, ref: o.client_reference_id ?? null, centavos: c?.amount_total ?? o.amount_total ?? 0, moeda: c?.source_currency ?? o.currency ?? null, intent: num(o.payment_intent), pago: o.payment_status === "paid", real: ev.livemode === true } }];
+  const o = ev?.data?.object, real = ev?.livemode === true; if (!o) return null;
+  switch (ev.type) {
+    case "checkout.session.completed": case "checkout.session.async_payment_succeeded": {
+      if (o.mode === "setup") return null;
+      const c = o.currency_conversion;   // preço mostrado em outra moeda: vale o valor de origem
+      return ["kv_pago", { p: { id: o.id, item: o.metadata?.jogo ?? null, ref: o.client_reference_id ?? null, centavos: c?.amount_total ?? o.amount_total ?? 0, moeda: c?.source_currency ?? o.currency ?? null, intent: num(o.payment_intent), fatura: num(o.invoice), assina: num(o.subscription), pago: o.payment_status === "paid", real } }];
+    }
+    case "invoice.paid": {   // a primeira fatura já entrou pela compra; aqui só as dos meses seguintes
+      const assina = num(o.parent?.subscription_details?.subscription ?? o.subscription); if (!assina || o.billing_reason !== "subscription_cycle") return null;
+      const mes = (o.lines?.data ?? []).map((l) => l.period).filter(Boolean).sort((a, b) => b.end - a.end)[0];
+      return ["kv_renova", { p: { fatura: o.id, assina, centavos: o.total ?? 0, moeda: o.currency ?? null, intent: num(o.payment_intent), ini: hora(mes?.start), fim: hora(mes?.end), real } }];
+    }
+    case "invoice_payment.paid": return ["kv_fatura", { p: { fatura: num(o.invoice), intent: num(o.payment?.payment_intent) } }];
+    case "customer.subscription.updated": case "customer.subscription.deleted":
+      return ["kv_assina_muda", { p: { assina: o.id, situacao: ev.type.endsWith("deleted") ? "canceled" : o.status, cancela: !!(o.cancel_at_period_end || o.cancel_at), fim: hora(o.items?.data?.[0]?.current_period_end ?? o.current_period_end), quando: hora(ev.created) } }];
+    case "charge.refunded": return o.refunded === true ? ["kv_estorno", { p: { intent: num(o.payment_intent) } }] : null;   // devolução parcial não fecha nada
+    case "charge.dispute.created": return ["kv_estorno", { p: { intent: num(o.payment_intent) } }];
+    default: return null;
   }
-  if (ev.type === "charge.refunded" && o.refunded === true) return ["kv_estorno", { p_intent: num(o.payment_intent) ?? "" }];
-  if (ev.type === "charge.dispute.created") return ["kv_estorno", { p_intent: num(o.payment_intent) ?? "" }];
-  return null;
 }

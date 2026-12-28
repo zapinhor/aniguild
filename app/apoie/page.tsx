@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CartaoVisitas } from "@/components/ApoioArte";
 import { Catalogo, EXCL_NOME, Etiqueta, ExclArte } from "@/components/Catalogo";
-import { Comprar, MinhasCompras, useLoja } from "@/components/Comprar";
+import { Assinatura, Comprar, MinhasCompras, Pacote, useLoja } from "@/components/Comprar";
 import { FotoPerfil } from "@/components/Cosmeticos";
 import { useSearch } from "@/components/Finder";
 import { PedeImagem, Recorte, useImagemAberta } from "@/components/FotoMorador";
@@ -23,7 +23,7 @@ import { CATS, type Cos } from "@/lib/premios";
 type Aba = "vantagens" | "tudo" | "personalizar" | "cartao" | "imagens" | "aprovar";
 const ABAS: Aba[] = ["vantagens", "tudo", "personalizar", "cartao", "imagens", "aprovar"];
 export default function ApoiePage() {
-  const { state, refresh } = useGame(), { data, reload } = useRpc<Apoio>("kv_apoio_tela"), loja = useLoja(), [aba, setAba] = useState<Aba>("vantagens"), now = useNow();
+  const { state, refresh } = useGame(), { data, reload } = useRpc<Apoio>("kv_apoio_tela"), loja = useLoja(() => { reload(); refresh(true); }), [aba, setAba] = useState<Aba>("vantagens"), now = useNow();
   useEffect(() => { const a = new URLSearchParams(location.search).get("aba") as Aba; if (ABAS.includes(a)) setAba(a); }, []);
   if (!data) return <div><h1 className="h1">Apoie aqui</h1><p className="text-stone-500">Carregando…</p></div>;
   const v = state!.village;
@@ -31,9 +31,11 @@ export default function ApoiePage() {
     <div><h1 className="h1">Apoie aqui</h1><p className="sub !mb-0">O KageVillage é feito por fã e sem fins lucrativos. Quem apoia ajuda a manter o jogo no ar e ganha as vantagens desta página.</p></div>
     <section data-apoio-topo={data.on ? "on" : "off"} className="panel flex flex-wrap items-center gap-4 border-amber-700/70 bg-gradient-to-br from-amber-950/60 via-stone-950 to-red-950/50">
       <span className="text-5xl leading-none"><Selo /></span>
-      <div className="min-w-0 flex-1 basis-60">{data.on ? <><b className="flex text-lg"><NomeVila name={v.name} cos={v.cos} /></b><p className="text-sm text-stone-300">{data.ate ? <>Seu apoio vale por mais <b className="text-amber-200">{until(data.ate, now)}</b>.</> : "Seu apoio está valendo, sem data para acabar."} Obrigado por manter o jogo no ar.</p></> : <><b className="text-lg">Sua vila ainda não apoia o jogo</b><p className="text-sm text-stone-300">Tudo o que o apoio libera está listado aqui, e você pode experimentar antes.</p></>}</div>
-      <Comprar item="apoio" loja={loja} on={data.on} onMuda={() => { reload(); refresh(true); }} />
+      <div className="min-w-0 flex-1 basis-60">{data.on ? <><b className="flex text-lg"><NomeVila name={v.name} cos={v.cos} /></b><p className="text-sm text-stone-300">{data.ate && loja.data?.assina?.status === "ativa" ? "Seu apoio está valendo e renova todo mês." : data.ate ? <>Seu apoio vale por mais <b className="text-amber-200">{until(data.ate, now)}</b>.</> : "Seu apoio está valendo, sem data para acabar."} Obrigado por manter o jogo no ar.</p></> : <><b className="text-lg">Sua vila ainda não apoia o jogo</b><p className="text-sm text-stone-300">Tudo o que o apoio libera está listado aqui, e você pode experimentar antes.</p></>}</div>
+      <Comprar item="apoio" loja={loja} on={data.on} />
     </section>
+    <Pacote loja={loja} />
+    <Assinatura loja={loja} />
     <MinhasCompras loja={loja} />
     <Tabs value={aba} onChange={setAba} items={[["vantagens", "Vantagens"], ["tudo", "Tudo que dá para desbloquear"], ["personalizar", "Personalizar"], ["cartao", "Cartão de visitas"], ["imagens", "Imagens dos personagens"], ...(data.staff ? [["aprovar", `Aprovar (${data.fila ?? 0})`] as [Aba, string]] : [])]} />
     {aba === "vantagens" && <Vantagens d={data} onVer={setAba} />}
