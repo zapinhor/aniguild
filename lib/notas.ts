@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.3.6", em: "2026-12-28T01:30:00Z", titulo: "Matrícula em lote na Academia", resumo: "Veja todas as crianças que já podem entrar e matricule várias de uma vez.", partes: [
+  { v: "1.3.6", em: "2026-12-28T01:50:00Z", titulo: "Matrícula em lote na Academia", resumo: "Veja todas as crianças que já podem entrar e matricule várias de uma vez.", partes: [
     { t: "Academia", icon: "academia", l: [
       "A Academia mostra as crianças de 12 a 15 anos que já podem ser matriculadas, da mais forte para a mais fraca.",
       "Dá para matricular todas, só as 5, 10 ou 15 mais fortes, ou um clã inteiro.",
