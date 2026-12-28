@@ -5,7 +5,7 @@ import { Catalogo } from "@/components/Catalogo";
 import { Comprar, Pacote, useLoja } from "@/components/Comprar";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FotoPerfil, fundoDe } from "@/components/Cosmeticos";
+import { FotoPerfil, folgaAura, fundoDe } from "@/components/Cosmeticos";
 import { Crest } from "@/components/Crest";
 import { PoderArte } from "@/components/Dote";
 import { useSearch } from "@/components/Finder";
@@ -114,7 +114,7 @@ function GuardaRoupa({ d, reload }: { d: Passe; reload: () => void }) {
   const kage = [...tem("olho"), ...tem("peca")], clas = s.clans.filter((c) => c.mine && c.custom);
   if (!d.tem.length && !d.escolhas) return <section className="panel text-sm text-stone-300">Seu guarda-roupa está vazio. Pegue recompensas do passe para começar.</section>;
   return <div className="space-y-4">
-    <section className="panel" data-previa style={fundoDe(cos)}><div className="flex flex-wrap items-center gap-6 px-2 py-3"><FotoPerfil src={v.avatar} cos={cos} size={96} vazio={(() => { const k = s.residents.find((r) => r.is_kage); return k ? <Rosto r={k} /> : null; })()} /><VillageCrest flag={v} size={88} /><div className="min-w-0"><b className="flex min-w-0 text-xl"><NomeVila name={v.name} cos={v.cos} /></b><Titulo p={cos.t ?? cos.ti} /></div></div></section>
+    <section className="panel" data-previa style={fundoDe(cos)}><div className="flex flex-wrap items-center gap-6 px-2 py-3"><FotoPerfil src={v.avatar} cos={cos} size={96} className={cos.au === "susanoo" ? folgaAura(cos.au) : ""} vazio={(() => { const k = s.residents.find((r) => r.is_kage); return k ? <Rosto r={k} /> : null; })()} /><VillageCrest flag={v} size={88} /><div className="min-w-0"><b className="flex min-w-0 text-xl"><NomeVila name={v.name} cos={v.cos} /></b><Titulo p={cos.t ?? cos.ti} /></div></div></section>
     {Object.entries(LUGAR).map(([t, [slot, nome]]) => tem(t).length > 0 && <section key={t} className="panel" data-lugar={t}><h2 className="mb-2 font-bold">{nome}</h2>{t === "monte" && <p className="mb-2 text-xs text-stone-400">Cada pessoa que assume o cargo de Kage ganha o rosto esculpido no morro da vila: quem fundou e as 3 mais recentes.</p>}
       <div className={grade}><Op on={!cos[slot]} c={`${t}:nada`} faz={() => usa(slot, null)}>Nenhum</Op>{tem(t).map((c) => <Op key={c} on={cos[slot] === partes(c)[1]} c={c} faz={() => usa(slot, c)}><CosArte c={c} size={76} rosto={d.monte[0]} />{t !== "titulo" && <span>{nomeCos(c)}</span>}</Op>)}</div></section>)}
     {kage.length > 0 && <section className="panel" data-lugar="kage"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Olhos e roupas do Kage</h2><Link href="/kage/?editar=1" className="btn btn-sm">Vestir em Meu Kage</Link></div><div className={grade}>{kage.map((c) => <div key={c} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 bg-stone-950 p-2 text-center text-[11px] leading-tight"><CosArte c={c} size={68} /><span>{nomeCos(c)}</span></div>)}</div></section>}

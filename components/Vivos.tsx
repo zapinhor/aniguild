@@ -1,6 +1,6 @@
 "use client";
-// Bordas vivas e fundos vivos, só de quem apoia. Desenhados aqui, em SVG e CSS, com movimento de posição, giro e transparência.
-import { memo, useId, type CSSProperties, type ReactNode } from "react";
+// Bordas vivas e fundos vivos, só de quem apoia. As bordas são desenhadas aqui, em SVG; os fundos são cenas originais em camadas (scripts/fundos). Movimento só de posição, giro e transparência.
+import { memo, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 
 const h = (n: number) => { const x = Math.sin(n * 78.23 + 4.7) * 43758.5453; return x - Math.floor(x); }, volta = (n: number, de = 0) => Array.from({ length: n }, (_, i) => de + (i * 360) / n);
 const PETALA = "M0 -5 C1 -3.5 2.5 -6 4 -3 C5 1 2 5 0 6 C-2 5 -5 1 -4 -3 C-2.5 -6 -1 -3.5 0 -5Z", FOLHA = "M0 -7 C5 -5 6 2 0 8 C-6 2 -5 -5 0 -7Z";
@@ -27,32 +27,46 @@ export function BordaViva({ k }: { k: string }) {
 }
 
 /* ---------- fundos vivos ---------- */
-const CEU: Record<string, CSSProperties> = {
-  cerejas: { background: "radial-gradient(circle at 78% 24%, #ffe4e6 0 7%, transparent 8%), linear-gradient(#4c1d3a, #9d3b63 58%, #3b1027)" }, neve: { background: "linear-gradient(#0f1b2d, #35506e 60%, #dbe7f3 61%, #9fb4cb)" },
-  lanternas: { background: "linear-gradient(#0b1030, #3b1b4a 60%, #7c2d12)" }, floresta: { background: "linear-gradient(#04130c, #0c3322 60%, #04130c)" },
-  chuva: { background: "linear-gradient(#0b1220, #25344a 70%, #0b1220)" }, deserto: { background: "radial-gradient(circle at 74% 26%, #fff3c4 0 8%, transparent 9%), linear-gradient(#c2703d, #f0b768 55%, #a9713a 56%, #7a4a22)" },
+// Cada cena é pintada em camadas transparentes de 1280x560 (scripts/fundos), da mais longe para a mais perto, e cada camada tem o seu movimento.
+type Camada = [arquivo: string, mov?: string, dur?: number];
+// foco: o que fica à vista quando a caixa é baixa (0 em cima, 1 embaixo). foto: arquivo de public/arte/fundos que entra no lugar das camadas, com zoom lento e as mesmas partículas por cima.
+const CENAS: Record<string, { foco: number; cor: string; camadas: Camada[]; foto?: string }> = {
+  cerejas: { foco: 0.5, cor: "#6b2a62", camadas: [["ceu"], ["nuvens", "corre", 150], ["longe", "vai", 46], ["meio", "vai", 34], ["perto", "vai", 24], ["ramo", "galho", 9]] },
+  neve: { foco: 0.5, cor: "#1f4a78", camadas: [["ceu"], ["longe", "vai", 50], ["vento", "corre", 60], ["meio", "vai", 34], ["perto", "vai", 22]] },
+  lanternas: { foco: 0.5, cor: "#241a52", camadas: [["ceu"], ["longe", "vai", 50], ["rio", "brilha", 5], ["cidade", "vai", 38], ["varal", "varal", 8]] },
+  floresta: { foco: 0.6, cor: "#1d6b55", camadas: [["ceu"], ["longe", "vai", 50], ["luz", "brilha", 9], ["nevoa", "corre", 90], ["meio", "vai", 34], ["perto", "vai", 22]] },
+  chuva: { foco: 0.6, cor: "#27405c", camadas: [["ceu"], ["nuvens", "corre", 110], ["raio", "raio", 11], ["longe", "vai", 50], ["meio", "vai", 36], ["rua", "brilha", 4], ["beiral", "varal", 7]] },
+  deserto: { foco: 0.66, cor: "#d9683a", camadas: [["ceu"], ["poeira", "corre", 48], ["longe", "vai", 50], ["meio"], ["viajantes", "marcha", 70], ["perto", "vai", 26], ["poeira", "corre", 13]] },
+  lua: { foco: 0.36, cor: "#3d0a16", camadas: [["ceu"], ["nuvens", "corre", 120], ["longe", "vai", 50], ["bambu1", "bambu", 9], ["bambu2", "bambu", 6.5]] },
+  mar: { foco: 0.62, cor: "#123a52", camadas: [["ceu"], ["nuvens", "corre", 100], ["raio", "raio", 9], ["rocha"], ["onda1", "corre", 46], ["barco", "barco", 7], ["onda2", "corre", 30], ["onda3", "corre", 19]] },
+  ilusao: { foco: 0.36, cor: "#2a0d3f", camadas: [["ceu"], ["lua"], ["anel", "iris2", 60], ["iris", "iris", 26], ["longe", "vai", 50], ["lago", "brilha", 5], ["pedras", "boiam", 9], ["nuvens", "corre", 90]] },
 };
-const MORRO: Record<string, ReactNode> = {
-  cerejas: <><path d="M0 100 V74 Q60 58 130 70 T260 66 T400 76 V100Z" fill="#2a0c1c" /><path d="M-6 100 C10 70 6 44 26 26 M12 62 C26 52 36 50 46 38" stroke="#1c0812" strokeWidth="7" fill="none" /><g fill="#f9a8d4">{[[24, 22, 20], [46, 32, 15], [6, 30, 17], [32, 10, 13], [60, 20, 9]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fillOpacity={0.75 + (i % 2) * 0.2} />)}</g></>,
-  neve: <><path d="M0 62 L70 26 L120 58 L190 18 L260 60 L330 30 L400 60 V64 H0Z" fill="#1e3047" /><path d="M70 26 L56 34 L68 38 L78 33 L92 40Z M190 18 L170 30 L186 34 L200 28 L216 34Z M330 30 L316 38 L332 40 L348 40Z" fill="#f1f5f9" /></>,
-  lanternas: <path d="M0 100 V80 H30 V70 L52 58 L74 70 V80 H140 V72 L170 56 L200 72 V80 H280 V66 L304 52 L328 66 V80 H400 V100Z" fill="#12091c" />,
-  floresta: <><g fill="#071d13">{[10, 74, 150, 236, 318, 384].map((x, i) => <path key={x} d={`M${x} 100 C${x + 8} 60 ${x + 2} 30 ${x - 2} 0 H${x + 16 + (i % 2) * 8} C${x + 16} 34 ${x + 14} 60 ${x + 26} 100Z`} />)}</g><path d="M0 100 V86 Q50 74 110 86 T230 84 T400 88 V100Z" fill="#03100a" /></>,
-  chuva: <g fill="#0a1019">{[[8, 34, 26], [44, 18, 20], [76, 46, 30], [130, 10, 24], [166, 40, 34], [226, 24, 22], [262, 50, 40], [320, 14, 26], [358, 38, 34]].map(([x, y, w], i) => <g key={i}><rect x={x} y={y} width={w} height={100 - y} /><rect x={x + w / 2 - 1} y={y - 9} width="2" height="10" />{i % 2 === 0 && <rect x={x + 5} y={y + 8} width="3" height="4" fill="#fbbf24" fillOpacity=".7" />}</g>)}</g>,
-  deserto: <><path d="M0 100 V66 Q90 44 180 64 T400 58 V100Z" fill="#8f5a2b" /><path d="M0 100 V82 Q120 62 230 80 T400 76 V100Z" fill="#6b3f1c" /></>,
-};
-/** Fundo que se mexe, atrás do conteúdo. Quem chama precisa ser relative e isolate. */
-export const FundoVivo = memo(function FundoVivo({ k, puro }: { k?: string | null; puro?: boolean }) {
-  if (!k || !CEU[k]) return null;
-  const mil = (n: number, cl: string, dur: number, var_: number, filho: (i: number) => ReactNode, st?: (i: number) => CSSProperties) => Array.from({ length: n }, (_, i) => <i key={i} className={cl} style={{ left: `${h(i + 1) * 100}%`, animationDelay: `${-h(i + 70) * dur * 1.6}s`, animationDuration: `${dur + h(i + 12) * var_}s`, ...st?.(i) }}>{filho(i)}</i>);
-  const p = (d: string, c: string, z: number) => <svg viewBox="-8 -8 16 18" className="block" style={{ width: z, height: z }}><path d={d} fill={c} /></svg>;
-  return <span aria-hidden data-fundo-vivo={k} className="kv-cx-cena pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" style={CEU[k]}>
-    <svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">{MORRO[k]}</svg>
-    {k === "cerejas" ? mil(18, "kv-cx-cai", 8, 6, (i) => p(PETALA, ["#fbcfe8", "#f9a8d4", "#fff1f2"][i % 3], 8 + h(i) * 6))
-      : k === "neve" ? mil(26, "kv-cx-neve", 7, 7, (i) => <b className="block rounded-full bg-white" style={{ width: 2 + h(i) * 4, height: 2 + h(i) * 4, opacity: 0.55 + h(i + 3) * 0.45 }} />)
-      : k === "lanternas" ? mil(11, "kv-cx-sobe", 13, 9, (i) => <svg viewBox="-12 -16 24 34" className="block" style={{ width: 11 + h(i + 8) * 10 }}><path d="M-8 -9 H8 V9 H-8Z" fill="#fb923c" stroke="#7c2d12" strokeWidth="1.5" /><path d="M-5 -5 H5 V6 H-5Z" fill="#fef08a" /><path d="M-9 -11 H9 V-8 H-9Z M-9 8 H9 V11 H-9Z" fill="#7c2d12" /></svg>)
-      : k === "floresta" ? mil(6, "kv-cx-olhos", 9, 5, () => <svg viewBox="0 0 26 8" className="block w-6"><path d="M1 4 Q5 0 10 4 Q5 7 1 4Z M16 4 Q21 0 25 4 Q21 7 16 4Z" fill="#facc15" /></svg>, (i) => ({ left: `${8 + h(i + 2) * 82}%`, top: `${18 + h(i + 5) * 56}%` }))
-      : k === "chuva" ? mil(24, "kv-cx-gota", 0.7, 0.5, () => <b className="block bg-sky-100/60" style={{ width: 1, height: 16 }} />)
-      : mil(20, "kv-cx-vento", 5, 5, (i) => <b className="block rounded-full bg-amber-100" style={{ width: 14 + h(i) * 34, height: 1.5, opacity: 0.35 + h(i + 6) * 0.4 }} />, (i) => ({ top: `${h(i + 30) * 92}%` }))}
-    {!puro && <span className="absolute inset-0" style={{ background: "linear-gradient(90deg, #0c0a09d9, #0c0a0999 60%, #0c0a094d)" }} />}
+const ARTE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/arte/fundos`;
+// a miniatura segura o lugar até todas as camadas chegarem; aí a cena inteira aparece de uma vez
+function Palco({ k, mini }: { k: string; mini?: boolean }) {
+  const c = CENAS[k], falta = c.camadas.filter(([, m]) => m !== "corre").length, [ok, setOk] = useState(0), [ja, setJa] = useState(false), veio = () => setOk((n) => n + 1);
+  useEffect(() => { const t = setTimeout(() => setJa(true), 5000); return () => clearTimeout(t); }, []);
+  if (c.foto || mini) return <span className="kv-palco" style={{ "--foco": c.foco } as CSSProperties}><img src={`${ARTE}/${c.foto ?? `${k}/mini.webp`}`} alt="" loading="lazy" className={c.foto ? `object-cover ${mini ? "" : "kv-cx-zoom"}` : undefined} /></span>;
+  return <span className="kv-palco" data-pronto={ja || ok >= falta || undefined} style={{ "--foco": c.foco, background: `url(${ARTE}/${k}/mini.webp) 0 0/100% 100%` } as CSSProperties}><span className="block transition-opacity duration-500" style={{ opacity: ja || ok >= falta ? 1 : 0 }}><span className="kv-palco-camadas">
+    {c.camadas.map(([n, mov, d], i) => mov === "corre" ? <span key={i} className="kv-cx-corre" style={{ backgroundImage: `url(${ARTE}/${k}/${n}.webp)`, animationDuration: `${d}s` }} /> : <img key={i} src={`${ARTE}/${k}/${n}.webp`} alt="" onLoad={(e) => { e.currentTarget.decode().then(veio, veio); }} onError={veio} className={mov ? `kv-cx-${mov}` : undefined} style={d ? { animationDuration: `${d}s` } : undefined} />)}
+    {k === "lua" && <><img src={`${ARTE}/corvos.webp`} alt="" className="kv-cx-voa" /><img src={`${ARTE}/salto.webp`} alt="" className="kv-cx-salta" /></>}
+  </span></span></span>;
+}
+/** Fundo que se mexe, atrás do conteúdo. Quem chama precisa ser relative e isolate. puro: sem o véu escuro do texto. mini: a cena numa imagem só, para as listas. */
+export const FundoVivo = memo(function FundoVivo({ k, puro, mini }: { k?: string | null; puro?: boolean; mini?: boolean }) {
+  const c = k ? CENAS[k] : null; if (!c) return null;
+  const mil = (n: number, cl: string, dur: number, var_: number, filho: (i: number) => ReactNode, st?: (i: number) => CSSProperties) => Array.from({ length: mini ? Math.ceil(n / 3) : n }, (_, i) => <i key={cl + i} className={cl} style={{ left: `${h(i + 1) * 100}%`, animationDelay: `${-h(i + 70) * dur * 1.6}s`, animationDuration: `${dur + h(i + 12) * var_}s`, ...st?.(i) }}>{filho(i)}</i>);
+  const p = (d: string, cor: string, z: number) => <svg viewBox="-8 -8 16 18" className="block" style={{ width: z, height: z }}><path d={d} fill={cor} /></svg>, gotas = (n: number) => mil(n, "kv-cx-gota", 0.55, 0.45, (i) => <b className="block rounded-full bg-sky-100" style={{ width: i % 3 ? 1 : 1.6, height: 14 + h(i + 5) * 22, opacity: i % 3 ? 0.35 : 0.6 }} />);
+  return <span aria-hidden data-fundo-vivo={k} className="kv-cx-cena pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" style={{ background: c.cor }}>
+    <Palco key={k} k={k!} mini={mini} />
+    {k === "cerejas" ? mil(22, "kv-cx-cai", 9, 7, (i) => p(PETALA, ["#fbcfe8", "#f9a8d4", "#fff1f2"][i % 3], 7 + h(i) * 9))
+      : k === "neve" ? mil(34, "kv-cx-neve", 6, 8, (i) => <b className="block rounded-full bg-white" style={{ width: 1.5 + h(i) * 5, height: 1.5 + h(i) * 5, opacity: 0.5 + h(i + 3) * 0.5 }} />)
+      : k === "lanternas" ? mil(10, "kv-cx-sobe", 15, 11, (i) => <svg viewBox="-20 -24 40 50" className="block" style={{ width: 13 + h(i + 8) * 15 }}><circle r="20" fill="#fb923c" fillOpacity=".25" /><path d="M-8 -11 Q0 -15 8 -11 L10 8 Q0 12 -10 8Z" fill="#fb923c" stroke="#7c2d12" strokeWidth="1.2" /><path d="M-4 -4 Q0 -8 4 -4 L5 7 Q0 9 -5 7Z" fill="#fef3c7" /></svg>)
+      : k === "floresta" ? <>{mil(16, "kv-cx-vagalume", 7, 7, (i) => <b className="block rounded-full bg-lime-200 shadow-[0_0_8px_3px_#bef26499]" style={{ width: 2 + h(i) * 2.5, height: 2 + h(i) * 2.5 }} />, (i) => ({ top: `${28 + h(i + 40) * 62}%` }))}{mil(9, "kv-cx-olhos", 7, 6, (i) => <svg viewBox="0 0 26 8" className="block" style={{ width: 16 + h(i) * 14, filter: "drop-shadow(0 0 3px #facc15)" }}><path d="M1 4 Q5 0 10 4 Q5 7 1 4Z M16 4 Q21 0 25 4 Q21 7 16 4Z" fill="#fde047" /></svg>, (i) => ({ left: `${[6, 90, 27, 74, 47, 14, 82, 60, 36][i]}%`, top: `${[46, 38, 62, 58, 70, 78, 76, 44, 36][i]}%` }))}</>
+      : k === "chuva" ? gotas(72) : k === "mar" ? gotas(30)
+      : k === "ilusao" ? mil(18, "kv-cx-sobe", 12, 9, (i) => <b className="block rounded-full bg-fuchsia-300 shadow-[0_0_7px_2px_#d946ef88]" style={{ width: 1.5 + h(i) * 2.5, height: 1.5 + h(i) * 2.5 }} />)
+      : k === "lua" ? mil(14, "kv-cx-sobe", 10, 8, (i) => <b className="block rounded-full bg-orange-400 shadow-[0_0_6px_2px_#f9731688]" style={{ width: 1.5 + h(i) * 2, height: 1.5 + h(i) * 2 }} />)
+      : mil(44, "kv-cx-vento", 3, 4, (i) => <b className="block rounded-full bg-amber-100" style={{ width: 14 + h(i) * 44, height: 1.5, opacity: 0.3 + h(i + 6) * 0.4 }} />, (i) => ({ top: `${h(i + 30) * 92}%` }))}
+    {!puro && <span className="absolute inset-0" style={{ background: "linear-gradient(90deg, #0c0a09b8, #0c0a0966 60%, #0c0a0926)" }} />}
   </span>;
 });

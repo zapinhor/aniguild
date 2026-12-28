@@ -58,11 +58,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const pop = state.residents.filter((r) => r.status === "morador").length;
   const cap = (state.buildings.casa?.level ?? 0) * (state.config.house_capacity ?? 12);
   const active = (href: string) => (path ?? "").startsWith(href.replace(/\/$/, ""));
-  const tem = (a: Area) => !a.apoio || !!state.apoio;   // só existe quando o servidor já conhece o apoio
+  const tem = (a: Area) => !a.so || !!state[a.so];   // passe e apoio só existem quando o servidor já conhece os dois
   const aqui = areaDe(path), marcas = selos(state, semCla(state));
   // a área toda ainda fechada pela Torre aparece apagada, com o nível que libera
   const trava = (a: Area) => { const n = Math.min(...a.telas.map((t) => t.torre ?? 0)); return n > torre ? n : 0; };
   const tut = (a: Area) => a.telas.map((t) => `nav-${t.href}`).join(" ");
+  const extras = AREAS.filter((a) => a.so && tem(a));   // passe e apoio: grupo próprio, sempre à vista
+  const linha = (a: Area) => { const on = a === aqui, selo = seloDaArea(a, marcas), fechada = trava(a); return (
+    <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ${on ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : fechada ? "text-stone-600 hover:bg-stone-900" : a.so ? "text-amber-200/90 hover:bg-stone-900 hover:text-amber-100" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
+      <Icon name={a.icon} className="shrink-0" /><span className="whitespace-nowrap">{a.label}</span>
+      {fechada ? <span className="ml-auto rounded bg-stone-800 px-1.5 text-[10px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="ml-auto" />}
+    </Link>); };
 
   return (
     <div className="min-h-screen pb-20 md:pb-0 md:pl-56">
@@ -70,18 +76,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="mb-3 px-2 pt-2"><Logo /></Link>
         <SeloTemporada />
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
-          {AREAS.filter(tem).map((a) => { const on = a === aqui, selo = seloDaArea(a, marcas), fechada = trava(a); return (
-            <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : fechada ? "text-stone-600 hover:bg-stone-900" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
-              <Icon name={a.icon} />{a.label}
-              {fechada ? <span className="ml-auto rounded bg-stone-800 px-1.5 text-[10px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="ml-auto" />}
-            </Link>); })}
+          {AREAS.filter((a) => !a.so).map(linha)}
         </div>
-        <div className="space-y-1 border-t border-stone-800 pt-2">
+        {extras.length > 0 && <div data-grupo-extra className="-mx-1 border-t border-stone-800 px-1 pt-2">{extras.map(linha)}</div>}
+        <div className="space-y-0.5 border-t border-stone-800 pt-2">
           <div className="px-3 py-1"><VolumeAvisos titulo="Notificações" /></div>
-          <button onClick={restartTutorial} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="scroll" className="mr-2" />Rever tutorial</button>
-          <button onClick={() => setMuted(!muted)} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name={muted ? "mute" : "sound"} className="mr-2" />{muted ? "Som desligado" : "Som ligado"}</button>
-          <TrocaIdioma className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900" />
-          <button onClick={() => supabase().auth.signOut()} className="w-full rounded-lg px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="logout" className="mr-2" />Sair</button>
+          <button onClick={restartTutorial} className="w-full rounded-lg px-3 py-1.5 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="scroll" className="mr-2" />Rever tutorial</button>
+          <button onClick={() => setMuted(!muted)} className="w-full rounded-lg px-3 py-1.5 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name={muted ? "mute" : "sound"} className="mr-2" />{muted ? "Som desligado" : "Som ligado"}</button>
+          <TrocaIdioma className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm text-stone-500 hover:bg-stone-900" />
+          <button onClick={() => supabase().auth.signOut()} className="w-full rounded-lg px-3 py-1.5 text-left text-sm text-stone-500 hover:bg-stone-900"><Icon name="logout" className="mr-2" />Sair</button>
         </div>
       </aside>
 
@@ -157,7 +160,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>
           <div className="kv-pop absolute inset-x-0 bottom-14 grid grid-cols-3 gap-2 rounded-t-2xl border-t border-stone-800 bg-stone-950 p-3" onClick={(e) => e.stopPropagation()}>
-            {AREAS.filter((a) => tem(a) && !NA_BARRA.includes(a.label)).map((a) => { const selo = seloDaArea(a, marcas), fechada = trava(a); return (
+            {extras.length > 0 && <div data-grupo-extra className="col-span-3 grid grid-cols-2 gap-2 border-b border-stone-800 pb-2">{extras.map((a) => { const selo = seloDaArea(a, marcas); return (
+              <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`flex items-center justify-center gap-2 rounded-xl border border-amber-900/70 px-2 py-3 text-xs ${a === aqui ? "text-red-400" : "text-amber-200"}`}><Icon name={a.icon} size={20} />{a.label}{selo && <Etiqueta s={selo} />}</Link>); })}</div>}
+            {AREAS.filter((a) => !a.so && !NA_BARRA.includes(a.label)).map((a) => { const selo = seloDaArea(a, marcas), fechada = trava(a); return (
               <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 px-1 py-3 text-center text-[11px] ${a === aqui ? "text-red-400" : fechada ? "text-stone-600" : "text-stone-300"}`}>
                 <Icon name={a.icon} size={22} />{a.label}
                 {fechada ? <span className="absolute right-1.5 top-1 rounded bg-stone-800 px-1 text-[9px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="absolute right-1.5 top-1" />}

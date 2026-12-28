@@ -51,6 +51,7 @@ const P: Record<string, React.ReactNode> = {
   feed: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
   mais: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
   shield: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></>,
+  passe: <><path d="M3 6h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z" /><path d="M12 8.500l1.100 2.400 2.400 1.100-2.400 1.100L12 15.500l-1.100-2.400L8.500 12l2.400-1.100z" /></>,
   bag: <><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 016 0v2" /></>,
   reserva: <><path d="M2 19l6-11 4 6 3-5 7 10z" /><path d="M8 8l1.5 5M4 22h16" /><circle cx="18" cy="5" r="2" /></>,
   obrapais: <><path d="M3 21h18M6 21v-7h12v7M4 14h16l-2-3H6zM8 11V7h8v4M6 7h12l-2-3H8zM12 4V2" /><path d="M10.5 21v-4h3v4" /></>,

@@ -27,8 +27,8 @@ export const ExclArte = memo(function ExclArte({ t, c, size = 76 }: { t: string;
   const gente = useMemo(() => [...s.residents].filter((r) => r.status === "morador" && (r.image || r.is_kage)).sort((a, b) => b.power - a.power).slice(0, 3) as unknown as Pessoa[], [s.residents]);
   if (t === "nm") return <span className="grid w-full place-items-center px-1" style={{ minHeight: size }}><NomeEstilo e={c} className="max-w-full truncate text-base leading-snug">{v.name}</NomeEstilo></span>;
   if (t === "bv") return <span className="grid place-items-center" style={{ minHeight: size, minWidth: size }}><FotoPerfil src={v.avatar} cos={{ bv: c }} size={Math.round(size * 0.78)} vazio={kage ? <Rosto r={kage} /> : null} /></span>;
-  if (t === "fv") return <span className="relative isolate block w-full overflow-hidden rounded-lg border border-stone-700" style={{ height: size }}><FundoVivo k={c} puro /></span>;
-  return <span className="block w-full overflow-hidden rounded-lg border border-stone-700" style={{ height: size }}><span className="block origin-top-left" style={{ width: 340, transform: `scale(${size / 208})`, transformOrigin: "50% 0", marginLeft: "calc(50% - 170px)" }}><Capa k={c} l={gente} clans={s.clans} /></span></span>;
+  if (t === "fv") return <span className="relative isolate block w-full overflow-hidden rounded-lg border border-stone-700" style={{ height: size }}><FundoVivo k={c} puro mini /></span>;
+  return <span className="block w-full overflow-hidden rounded-lg border border-stone-700" style={{ height: size }}><span className="block origin-top-left" style={{ width: 340, transform: `scale(${size / 208})`, transformOrigin: "50% 0", marginLeft: "calc(50% - 170px)" }}><Capa k={c} l={gente} clans={s.clans} fv={v.cos?.fv} /></span></span>;
 });
 export const EXCL_NOME: Record<string, [string, string]> = { nm: ["Estilo do nome da vila", "Aparece em ranking, exame, conversa, raid e perfil."], bv: ["Bordas vivas da foto", "Molduras que se mexem em volta da sua foto."], fv: ["Fundos vivos", "Atrás do perfil e do cartão de visitas."], cp: ["Capas do cartão de visitas", "Mostram até 6 pessoas da sua vila."] };
 

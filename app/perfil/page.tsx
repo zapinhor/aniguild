@@ -13,7 +13,7 @@ import { Titulo } from "@/components/VillageCrest";
 import { SonsAvisos } from "@/components/SonsAvisos";
 import { ATTRS, ATTR_COLOR, ATTR_LABEL, COUNTRIES, KAGE_TITLES, rankName, fmt, type Country } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
-import { FotoPerfil, fundoDe } from "@/components/Cosmeticos";
+import { FotoPerfil, folgaAura, fundoDe } from "@/components/Cosmeticos";
 
 type Char = { id: number; name: string; image: string; legend: boolean; clan: string | null };
 type Stats = Record<string, number>;
@@ -70,10 +70,10 @@ export default function Perfil() {
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-600/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-4">
           <button onClick={() => setPick(true)} className="group relative shrink-0" title="Trocar foto">
-            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={state?.village.cos} size={112} className={state?.village.cos?.au ? "mx-7 my-4" : "mx-2"} vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
+            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={state?.village.cos} size={112} className={folgaAura(state?.village.cos?.au, "mx-2")} vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
             <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:bg-orange-500">trocar foto</span>
           </button>
-          <div className="min-w-0 flex-1">
+          <div className={`min-w-0 flex-1 ${state?.village.cos?.au ? "basis-52" : ""}`}>
             <div className="font-ninja text-2xl leading-tight">{p.username}</div>
             {p.avatar && <div className="text-xs text-stone-500">foto: {p.avatar.name}</div>}
             <div className="mt-1 text-sm text-stone-300">Kage de <b className="inline-flex max-w-full align-bottom"><NomeVila name={p.village.name} id={state?.village.id} cos={state?.village.cos} /></b> <span className="text-xs text-stone-500">({KAGE_TITLES[torre] ?? "Vila"})</span>

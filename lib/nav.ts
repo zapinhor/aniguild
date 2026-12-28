@@ -3,8 +3,8 @@ import type { GameState } from "./kv";
 import { equipesEmRisco } from "./exame";
 import { NOTAS, temNota } from "./notas";
 
-export type Tela = { href: string; label: string; torre?: number; master?: boolean; passe?: boolean; apoio?: boolean };   // passe: só aparece com a temporada do passe aberta
-export type Area = { label: string; icon: string; telas: Tela[]; apoio?: boolean };
+export type Tela = { href: string; label: string; torre?: number; master?: boolean };
+export type Area = { label: string; icon: string; telas: Tela[]; so?: "passe" | "apoio" };   // so: fica no grupo separado do menu e só existe quando o servidor manda o passe (temporada aberta) ou o apoio
 export const AREAS: Area[] = [
   { label: "Vila", icon: "vila", telas: [{ href: "/", label: "Vila" }, { href: "/recursos/", label: "Recursos" }, { href: "/reliquias/", label: "Relíquias" }, { href: "/forja/", label: "Forja" }] },
   { label: "Moradores", icon: "moradores", telas: [{ href: "/moradores/", label: "Moradores" }, { href: "/casamentos/", label: "Casamentos" }, { href: "/clas/", label: "Clãs e linhagens" }, { href: "/hospital/", label: "Hospital" }] },
@@ -12,8 +12,7 @@ export const AREAS: Area[] = [
   { label: "Missões", icon: "missoes", telas: [{ href: "/missoes/", label: "Missões" }, { href: "/expedicoes/", label: "Expedições", torre: 3 }, { href: "/ao-vivo/", label: "Ao vivo" }] },
   { label: "Academia", icon: "academia", telas: [{ href: "/academia/", label: "Academia e equipes" }, { href: "/exame/", label: "Exame Chunin" }, { href: "/exame-interno/", label: "Exame interno" }, { href: "/jounin/", label: "Prova Jounin e ANBU" }, { href: "/sabios/", label: "Treino sábio" }, { href: "/poderes/", label: "Selo e portões" }] },
   { label: "Convocar", icon: "convocar", telas: [{ href: "/convocar/", label: "Convocar" }] },
-  { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/passe/", label: "Passe de batalha", passe: true }, { href: "/perfil/", label: "Perfil e avisos" }] },
-  { label: "Apoie aqui", icon: "heart", apoio: true, telas: [{ href: "/apoie/", label: "Apoie aqui" }] },
+  { label: "Meu Kage", icon: "crown", telas: [{ href: "/kage/", label: "Meu Kage" }, { href: "/perfil/", label: "Perfil e avisos" }] },
   { label: "Mapa", icon: "mapa", telas: [{ href: "/mapa/", label: "Mapa" }, { href: "/obra/", label: "Meu país" }, { href: "/reserva/", label: "Reserva natural", torre: 2 }] },
   { label: "Comércio", icon: "mercado", telas: [{ href: "/mercado/", label: "Mercado", torre: 2 }, { href: "/negocios/", label: "Negócios", torre: 2 }, { href: "/leilao/", label: "Leilões", torre: 2 }] },
   { label: "Guerra", icon: "guerra", telas: [{ href: "/guerra/", label: "Guerra e invasões", torre: 4 }, { href: "/terras/", label: "Terras raras", torre: 3 }, { href: "/raid/", label: "Raids" }, { href: "/grande-guerra/", label: "Grande Guerra" }, { href: "/diplomacia/", label: "Diplomacia", torre: 3 }, { href: "/bestas/", label: "Bestas com cauda" }, { href: "/jinchuuriki/", label: "Jinchuuriki" }] },
@@ -21,6 +20,8 @@ export const AREAS: Area[] = [
   { label: "Notícias", icon: "feed", telas: [{ href: "/mundo/", label: "Notícias" }, { href: "/novidades/", label: "Notas da versão" }] },
   { label: "Ranking", icon: "ranking", telas: [{ href: "/ranking/", label: "Ranking" }] },
   { label: "Convites e códigos", icon: "convidar", telas: [{ href: "/convidar/", label: "Convidar amigos" }, { href: "/codigos/", label: "Códigos" }] },
+  { label: "Passe de batalha", icon: "passe", so: "passe", telas: [{ href: "/passe/", label: "Passe de batalha" }] },
+  { label: "Apoie aqui", icon: "heart", so: "apoio", telas: [{ href: "/apoie/", label: "Apoie aqui" }] },
 ];
 // na barra de baixo do celular
 export const NA_BARRA = ["Vila", "Moradores", "Missões", "Mapa"];

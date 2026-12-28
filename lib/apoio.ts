@@ -7,8 +7,8 @@ export type NaFila = { id: number; at: string; photo: string; big: string | null
 
 export const NOMES: Record<string, string> = { katon: "Katon", suiton: "Suiton", raiton: "Raiton", futon: "Fūton", hyoton: "Hyōton", sakura: "Cerejeira", kurama: "Chakra de Kurama", rinnegan: "Rinnegan", kamui: "Kamui", ouro: "Ouro do Kage", veneno: "Veneno", seis: "Seis Caminhos" };
 export const VIVAS: Record<string, string> = { cerejeira: "Tempestade de pétalas", prisma: "Prisma", neon: "Neon", raikiri: "Raikiri", manda: "Manda", gelo: "Espelhos de gelo", jade: "Amuleto de jade", mokuton: "Mokuton" };
-export const FVIVOS: Record<string, string> = { cerejas: "Cerejeiras ao vento", neve: "Nevasca do País do Ferro", lanternas: "Festival das lanternas", floresta: "Floresta da Morte", chuva: "Vila da Chuva", deserto: "Tempestade de areia" };
-export const CAPAS: Record<string, string> = { manga: "Página de mangá", mural: "Mural de fotos", bingo: "Livro Bingo", rolo: "Pergaminho" };
+export const FVIVOS: Record<string, string> = { cerejas: "Cerejeiras ao vento", neve: "Nevasca na montanha", lanternas: "Festival das lanternas", floresta: "Floresta dos olhos", chuva: "Cidade sob a chuva", deserto: "Tempestade de areia", lua: "Lua vermelha no bambuzal", mar: "Mar bravo", ilusao: "Lua da ilusão" };
+export const CAPAS: Record<string, string> = { cena: "Cena viva", manga: "Página de mangá", mural: "Mural de fotos", bingo: "Livro Bingo", rolo: "Pergaminho" };
 export const EXCL: Record<string, Record<string, string>> = { nm: NOMES, bv: VIVAS, fv: FVIVOS, cp: CAPAS };
 
 /** Informações que podem ir no cartão: nome e ícone. */

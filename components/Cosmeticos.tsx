@@ -2,7 +2,6 @@
 // Cosméticos do passe: tudo desenhado aqui, em SVG e CSS, e só com movimento de posição, giro e transparência (leve para o celular).
 // Quem pediu menos movimento no aparelho vê tudo parado.
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { MantoArte } from "./Dote";
 import { BordaViva } from "./Vivos";
 import { logoStore } from "@/lib/logos";
 import { fotoUrl, olhoUrl, TITULOS } from "@/lib/passe";
@@ -37,10 +36,14 @@ function Energia({ k }: { k: string }) {
     default: return null;
   }
 }
+/** Espaço em volta da foto do Kage para a aura não encostar no texto. */
+export const folgaAura = (au: string | null | undefined, sem = "") => (!au ? sem : au === "susanoo" ? "mx-12 mb-3 mt-16" : "mx-7 my-4");
 /** Energia atrás de um retrato ou logo. Quem chama precisa ser relative. */
-export function Aura({ k, folga = 0.32 }: { k?: string | null; folga?: number }) {
+export function Aura({ k, folga = 0.32, mini }: { k?: string | null; folga?: number; mini?: boolean }) {
   if (!k) return null; const p = `${-folga * 100}%`;
-  if (k === "susanoo") return <span aria-hidden data-aura={k} className="pointer-events-none absolute" style={{ left: "-62%", right: "-62%", bottom: "-12%", height: "185%" }}><MantoArte m="guardiao" cor="#8b5cf6" vivo className="h-full w-full" /></span>;
+  // imagem enviada pelo dono do jogo: o rosto fica acima da foto e os braços aparecem dos lados; em foto pequena, só o brilho
+  if (k === "susanoo") return mini ? <span aria-hidden data-aura={k} className="kv-cx-brilha pointer-events-none absolute inset-0 rounded-xl" style={{ boxShadow: "0 0 10px 4px #22c55ecc" }} />
+    : <span aria-hidden data-aura={k} className="pointer-events-none absolute" style={{ left: "-44%", width: "196%", bottom: "26%", aspectRatio: "10 / 7" }}><img src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/arte/auras/susanoo.webp`} alt="" decoding="async" className="kv-cx-brilha h-full w-full max-w-none" style={{ filter: "drop-shadow(0 0 5px #22c55e88)" }} /></span>;
   return <svg aria-hidden data-aura={k} viewBox="-100 -100 200 200" className="kv-cx pointer-events-none absolute max-w-none" style={{ left: p, top: p, right: p, bottom: p, width: `${100 + folga * 200}%`, height: `${100 + folga * 200}%` }}><Energia k={k} /></svg>;
 }
 // cor do brilho simples, para a logo pequena demais para a energia inteira
@@ -95,10 +98,10 @@ const useTira = logoStore("kv_anims", 10);
 /** O gif do jogador: "quadros|milissegundos|imagem", uma tira de quadros lado a lado. */
 export function useGif(ver?: string | null) { const t = useTira(ver ?? "", ver ? "1" : null); return useMemo(() => { const m = t?.match(/^(\d+)\|(\d+)\|(data:image.+)$/); return m ? { n: +m[1], ms: +m[2], img: m[3] } : null; }, [t]); }
 export const Tira = ({ g, className = "", style }: { g: { n: number; ms: number; img: string }; className?: string; style?: CSSProperties }) => <span data-gif={g.n} className={`relative block overflow-hidden ${className}`} style={style}><img src={g.img} alt="" draggable={false} className="kv-cx-tira absolute left-0 top-0 h-full max-w-none" style={{ width: `${g.n * 100}%`, animationDuration: `${g.n * g.ms}ms`, animationTimingFunction: `steps(${g.n})` }} /></span>;
-export function FotoPerfil({ src, cos, size, alt = "", vazio, className = "", cor = "#ea580c" }: { src?: string | null; cos?: Cos | null; size: number; alt?: string; vazio?: ReactNode; className?: string; cor?: string }) {
+export function FotoPerfil({ src, cos, size, mini, alt = "", vazio, className = "", cor = "#ea580c" }: { src?: string | null; cos?: Cos | null; size: number; mini?: boolean; alt?: string; vazio?: ReactNode; className?: string; cor?: string }) {
   const g = useGif(cos?.gp), u = fotoUrl(src), borda = (cos?.bv || cos?.bo) && size >= 34, dentro = borda ? "11%" : 0;
   return <span data-foto-perfil className={`relative isolate inline-block shrink-0 ${className}`} style={{ width: size, height: size }}>
-    {cos?.au && size >= 34 && <span className="absolute inset-0 -z-10"><Aura k={cos.au} folga={0.3} /></span>}
+    {cos?.au && size >= 34 && <span className="absolute inset-0 -z-10"><Aura k={cos.au} folga={0.3} mini={mini ?? size < 44} /></span>}
     <span className={`absolute block overflow-hidden bg-stone-900 ${size > 60 ? "rounded-xl" : "rounded-lg"}`} style={{ inset: dentro, border: borda ? undefined : `2px solid ${cor}` }}>
       <EfeitoFoto k={size >= 34 ? cos?.fo : null}>{g ? <Tira g={g} className="h-full w-full" /> : u ? <img src={u} alt={alt} className="h-full w-full object-cover object-top" /> : vazio}</EfeitoFoto></span>
     {borda && (cos!.bv ? <BordaViva k={cos!.bv} /> : <BordaFoto k={cos!.bo!} />)}</span>;

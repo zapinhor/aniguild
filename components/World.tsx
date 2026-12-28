@@ -55,7 +55,7 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
       {v.cartao && <CartaoDe id={v.id} vazio={kage && <Avatar r={kage} clan={clan(kage.clan_id)} size={100} country={v.country} />} />}
       <div className={`flex items-center gap-3 text-sm text-stone-300 ${v.flag?.cos?.f || v.flag?.cos?.fu ? "rounded-xl border border-stone-700 p-2.5" : ""}`} style={fundoDe(v.flag?.cos)}>
         {!v.cartao && v.flag && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 bg-stone-950" style={{ borderColor: flagColor(v.flag) }}><VillageCrest flag={v.flag} size={44} name={v.name} /></span>}
-        {!v.cartao && (v.avatar || kage) && <FotoPerfil src={v.avatar} cos={v.flag?.cos} size={56} className="mx-1" vazio={kage && <span className="grid h-full w-full place-items-center"><Avatar r={kage} clan={clan(kage.clan_id)} size={44} country={v.country} /></span>} />}
+        {!v.cartao && (v.avatar || kage) && <FotoPerfil src={v.avatar} cos={v.flag?.cos} size={56} mini className="mx-1" vazio={kage && <span className="grid h-full w-full place-items-center"><Avatar r={kage} clan={clan(kage.clan_id)} size={44} country={v.country} /></span>} />}
         <div className="min-w-0"><Titulo p={v.flag?.cos?.t ?? v.flag?.cos?.ti} className="mb-0.5" /><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
           <div className="text-xs text-stone-400">{COUNTRY_NAME[v.country]} · {KAGE_TITLES[v.torre] ?? "Vila"} (Torre {v.torre}) · prestígio {v.prestige}{v.alliance ? ` · [${v.alliance.tag}] ${v.alliance.name}` : ""}</div>
           {v.traitor && <div className="text-xs text-red-400">Traidora: quebrou um pacto</div>}

@@ -182,7 +182,7 @@ begin
 end $$;
 
 -- ---------- cosméticos de apoiador ----------
-create or replace function kv_apoio_lista() returns jsonb language sql immutable as $$ select '{"nm":["katon","suiton","raiton","futon","hyoton","sakura","kurama","rinnegan","kamui","ouro","veneno","seis"],"bv":["cerejeira","prisma","neon","raikiri","manda","gelo","jade","mokuton"],"fv":["cerejas","neve","lanternas","floresta","chuva","deserto"],"cp":["manga","mural","bingo","rolo"]}'::jsonb $$;
+create or replace function kv_apoio_lista() returns jsonb language sql immutable as $$ select '{"nm":["katon","suiton","raiton","futon","hyoton","sakura","kurama","rinnegan","kamui","ouro","veneno","seis"],"bv":["cerejeira","prisma","neon","raikiri","manda","gelo","jade","mokuton"],"fv":["cerejas","neve","lanternas","floresta","chuva","deserto","lua","mar","ilusao"],"cp":["cena","manga","mural","bingo","rolo"]}'::jsonb $$;
 create or replace function kv_apoio_usa(p_slot text, p_code text default null) returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare d jsonb;
 begin

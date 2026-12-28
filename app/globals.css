@@ -280,6 +280,43 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-nm-kamui { background-image: linear-gradient(90deg, #e2e8f0, #e2e8f0); position: relative; filter: drop-shadow(1px 0 0 #ef4444cc) drop-shadow(-1px 0 0 #22d3eecc); animation: kv-nm-kamui 4.5s steps(1) infinite; }
 @keyframes kv-nm-kamui { 0%,82%,100% { transform: none } 84% { transform: translateX(2px) skewX(-14deg) } 87% { transform: translateX(-2px) skewX(10deg) } 90% { transform: translateX(1px) } 93% { transform: skewX(-22deg) scaleX(.94) } }
 .kv-selo { font-family: "KVSelo"; font-weight: 400; -webkit-text-fill-color: initial; color: #fff; line-height: 1; }
+/* cenas em camadas: o palco cobre a caixa inteira sem esticar */
+.kv-palco { position: absolute; left: 50%; width: max(100cqw, 228.6cqh); aspect-ratio: 16 / 7; top: calc((100cqh - max(43.75cqw, 100cqh)) * var(--foco, .5)); translate: -50% 0; }
+.kv-palco > *, .kv-palco-camadas, .kv-palco-camadas > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.kv-palco-camadas > .kv-cx-corre { width: 200%; background-size: 50% 100%; animation: kv-cx-corre 60s linear infinite; }
+@keyframes kv-cx-corre { to { transform: translateX(-50%) } }
+.kv-cx-vai { transform-origin: 50% 100%; animation: kv-cx-vai 40s ease-in-out infinite alternate; }
+@keyframes kv-cx-vai { from { transform: scale(1.05) translateX(-2%) } to { transform: scale(1.05) translateX(2%) } }
+.kv-cx-galho { transform-origin: 0 10%; animation: kv-cx-galho 9s ease-in-out infinite alternate; }
+@keyframes kv-cx-galho { from { transform: rotate(-1.2deg) } to { transform: rotate(1.8deg) translateY(1%) } }
+.kv-cx-varal { transform-origin: 50% -40%; animation: kv-cx-varal 8s ease-in-out infinite alternate; }
+@keyframes kv-cx-varal { from { transform: rotate(-.5deg) scale(1.02) } to { transform: rotate(.6deg) scale(1.02) } }
+.kv-cx-bambu { transform-origin: 50% 100%; animation: kv-cx-bambu 8s ease-in-out infinite alternate; }
+@keyframes kv-cx-bambu { from { transform: scale(1.03) skewX(-.7deg) } to { transform: scale(1.03) skewX(1.1deg) } }
+/* olho dentro da lua: gira em volta do centro dela, que fica a 300 de 700 na altura */
+.kv-cx-iris, .kv-cx-iris2 { transform-origin: 50% 42.857%; animation: kv-cx-iris 26s linear infinite; } .kv-cx-iris2 { animation-direction: reverse; }
+@keyframes kv-cx-iris { to { transform: rotate(360deg) } }
+.kv-cx-boiam { animation: kv-cx-boiam 9s ease-in-out infinite alternate; }
+@keyframes kv-cx-boiam { from { transform: translateY(1.2%) } to { transform: translateY(-1.8%) } }
+.kv-cx-brilha { animation: kv-cx-brilha 6s ease-in-out infinite alternate; }
+@keyframes kv-cx-brilha { from { opacity: .72 } to { opacity: 1 } }
+.kv-cx-raio { opacity: 0; animation: kv-cx-raio 10s linear infinite; }
+@keyframes kv-cx-raio { 0%,62%,70%,100% { opacity: 0 } 63.5% { opacity: .75 } 67% { opacity: .4 } }
+.kv-cx-barco { transform-origin: 40% 75%; animation: kv-cx-barco 7s ease-in-out infinite alternate; }
+@keyframes kv-cx-barco { from { transform: translate(-2%, .8%) rotate(-3deg) } to { transform: translate(3%, -1.2%) rotate(3.4deg) } }
+.kv-cx-marcha { animation: kv-cx-marcha 70s linear infinite; }
+@keyframes kv-cx-marcha { 0% { transform: translate(-10%, 4.06%); opacity: 0 } 6% { opacity: 1 } 20.8% { transform: translate(-5%, 2.05%) } 41.7% { transform: none } 62.5% { transform: translate(5%, .19%) } 83.3% { transform: translate(10%, 2.16%) } 95% { opacity: 1 } 100% { transform: translate(14%, 3.15%); opacity: 0 } }
+.kv-palco-camadas > .kv-cx-voa { inset: auto; left: 0; top: 16%; width: 15%; height: auto; animation: kv-cx-voa 34s linear infinite; }
+@keyframes kv-cx-voa { from { transform: translate(-120%, 60%) } to { transform: translate(720%, -50%) } }
+.kv-palco-camadas > .kv-cx-salta { inset: auto; left: 0; top: 50%; width: 9%; height: auto; opacity: 0; animation: kv-cx-salta 17s linear infinite; }
+@keyframes kv-cx-salta { 0%,70% { transform: translate(300%, 60%) rotate(-14deg); opacity: 0 } 71% { opacity: 1 } 78% { transform: translate(560%, -150%) rotate(0deg) } 85% { opacity: 1 } 86%,100% { transform: translate(840%, 60%) rotate(16deg); opacity: 0 } }
+@keyframes kv-cx-vagalume { 0%,100% { transform: translate(0, 0); opacity: 0 } 25% { opacity: 1 } 50% { transform: translate(5cqw, -9cqh); opacity: .35 } 75% { transform: translate(-3cqw, -15cqh); opacity: 1 } }
+.kv-cx-vagalume { animation: kv-cx-vagalume 9s ease-in-out infinite; }
+/* capas do cartão */
+.kv-cx-foco { animation: kv-cx-foco 5s ease-in-out infinite alternate; } @keyframes kv-cx-foco { from { transform: scale(1); opacity: .5 } to { transform: scale(1.5); opacity: 1 } }
+.kv-cx-zoom { animation: kv-cx-zoom 14s ease-in-out infinite alternate; } @keyframes kv-cx-zoom { from { transform: scale(1) } to { transform: scale(1.09) } }
+.kv-cx-pende { transform-origin: 50% 0; animation: kv-cx-pende 5s ease-in-out infinite alternate; } @keyframes kv-cx-pende { from { transform: rotate(-1.8deg) } to { transform: rotate(1.8deg) } }
+.kv-cx-flutua { animation: kv-cx-flutua 4.5s ease-in-out infinite alternate; } @keyframes kv-cx-flutua { from { transform: translateY(3px) } to { transform: translateY(-4px) } }
 @keyframes kv-cx-neve { from { transform: translate(0, -8cqh) } 50% { transform: translate(5cqw, 50cqh) } to { transform: translate(-3cqw, 108cqh) } }
 .kv-cx-neve { top: 0; animation: kv-cx-neve 11s linear infinite; }
 @keyframes kv-cx-gota { from { transform: translate(6cqw, -20cqh) rotate(9deg) } to { transform: translate(-10cqw, 120cqh) rotate(9deg) } }
