@@ -37,6 +37,7 @@ const FX: Record<string, { luz?: string; roda?: Roda; capas: Capa[] }> = {
   areia: { luz: "#b4530944", capas: [{ a: "areia", w: 12, h: 2.6, x: 1, d: 2.8 }, { a: "areia", w: 8, h: 1.75, x: 1, d: 1.5, o: 0.6 }, { a: "areia", w: 18, h: 3.9, x: 1, d: 3.2, f: 1, o: 0.55 }] },
   nevoa: { capas: [{ a: "nevoa", w: 12, h: 2.6, x: 1, d: 13, o: 0.55 }, { a: "nevoa", w: 9, h: 2, x: -1, d: 11, o: 0.35 }, { a: "nevoa", w: 17, h: 3.6, x: -1, d: 16, f: 1, o: 0.4 }] },
   folhas: { capas: [{ a: "folhas", w: 10, h: 5, x: 1, y: 1, d: 7 }, { a: "folhas", w: 6.6, h: 3.3, x: 1, y: 1, d: 6, o: 0.75 }, { a: "folhas", w: 13, h: 6.5, x: 1, y: 1, d: 7, f: 1, o: 0.85 }] },
+  akatsuki: { luz: "#0b0509e6", capas: [{ a: "nuvens2", w: 13, h: 2.6, x: 1, d: 17, o: 0.55 }, { a: "nuvens1", w: 13, h: 2.6, x: 1, d: 10 }] },
   corvos: { luz: "#dc2626aa", capas: [{ a: "corvos1", w: 17, h: 3.2, x: 1, d: 9 }, { a: "corvos2", w: 13, h: 2.4, x: 1, d: 6 }, { a: "corvos2", w: 18, h: 3.4, x: 1, d: 7, f: 1 }] },
 };
 const Faixa = ({ c }: { c: Capa }) => {

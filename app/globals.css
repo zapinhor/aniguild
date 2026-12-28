@@ -232,6 +232,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @keyframes kv-cx-boia { 0%,100% { transform: translateX(-2px) } 50% { transform: translateX(2.5px) } }
 .kv-cx-boia { animation: kv-cx-boia 5s ease-in-out infinite; }
 @keyframes kv-cx-anda { to { stroke-dashoffset: -60 } }
+.kv-ap-nuvem, .kv-ap-nuvem2 { animation: kv-ap-nuvem 5.5s ease-in-out infinite alternate; } .kv-ap-nuvem2 { animation-direction: alternate-reverse; animation-duration: 7s; }
+@keyframes kv-ap-nuvem { from { transform: translate(-3.5px, .8px) } to { transform: translate(3.5px, -1.2px) } }
 .kv-cx-anda { animation: kv-cx-anda 14s linear infinite; }
 @keyframes kv-cx-respira { from { transform: scale(1.02) } to { transform: scale(1.14) translateY(-2%) } }
 .kv-cx-respira { animation: kv-cx-respira 5s ease-in-out infinite alternate; }
@@ -269,7 +271,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 }
 
 /* nomes de apoiador: um degradê que anda devagar, em poucos quadros por segundo para não pesar */
-.kv-nm { background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; font-weight: 700; animation: kv-nm 7s steps(84) infinite; }
+.kv-nm { text-shadow: none; background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; font-weight: 700; animation: kv-nm 7s steps(84) infinite; }
 @keyframes kv-nm { from { background-position: 0 0 } to { background-position: 150% 0 } }
 .kv-nm-katon { background-image: linear-gradient(90deg, #fb923c, #fef9c3, #fbbf24, #fb923c, #fef9c3, #fbbf24, #fb923c); } .kv-nm-suiton { background-image: linear-gradient(90deg, #38bdf8, #e0f2fe, #2563eb, #38bdf8, #e0f2fe, #2563eb, #38bdf8); }
 .kv-nm-raiton { background-image: linear-gradient(90deg, #7dd3fc 20%, #fff 24%, #a5b4fc 30%, #7dd3fc 53%, #fff 57%, #a5b4fc 63%, #7dd3fc); animation-duration: 3.4s; } .kv-nm-futon { background-image: linear-gradient(90deg, #86efac, #f0fdf4, #2dd4bf, #86efac, #f0fdf4, #2dd4bf, #86efac); }
@@ -283,6 +285,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-nm-sharingan { background-image: linear-gradient(90deg, #f87171, #fff1f2, #ef4444, #f87171, #fff1f2, #ef4444, #f87171); } .kv-nm-itachi { background-image: linear-gradient(90deg, #fca5a5, #fff, #dc2626, #fca5a5, #fff, #dc2626, #fca5a5); } .kv-nm-amaterasu { background-image: linear-gradient(90deg, #ddd6fe, #fff, #fda4af, #ddd6fe, #fff, #fda4af, #ddd6fe); } .kv-nm-raionegro { background-image: linear-gradient(90deg, #e879f9, #fff, #c084fc, #e879f9, #fff, #c084fc, #e879f9); }
 .kv-nm-sangue { background-image: linear-gradient(90deg, #f87171, #fecaca, #dc2626, #f87171, #fecaca, #dc2626, #f87171); } .kv-nm-chuva { background-image: linear-gradient(90deg, #7dd3fc, #f0f9ff, #38bdf8, #7dd3fc, #f0f9ff, #38bdf8, #7dd3fc); } .kv-nm-areia { background-image: linear-gradient(90deg, #fbbf24, #fffbeb, #f59e0b, #fbbf24, #fffbeb, #f59e0b, #fbbf24); }
 .kv-nm-nevoa { background-image: linear-gradient(90deg, #cbd5e1, #fff, #94a3b8, #cbd5e1, #fff, #94a3b8, #cbd5e1); } .kv-nm-folhas { background-image: linear-gradient(90deg, #4ade80, #f7fee7, #22c55e, #4ade80, #f7fee7, #22c55e, #4ade80); } .kv-nm-corvos { background-image: linear-gradient(90deg, #e2e8f0, #fff, #fca5a5, #e2e8f0, #fff, #fca5a5, #e2e8f0); }
+.kv-nm-akatsuki { background-image: linear-gradient(90deg, #fff, #fecaca, #fff, #fff, #fecaca, #fff, #fff); }
 /* elementos atrás do nome (components/NomeFx.tsx): azulejos que andam um passo e voltam sem emenda */
 .kv-nf { position: relative; isolation: isolate; display: block; min-width: 0; max-width: 100%; } .kv-nf-quebra { display: inline-block; }
 .kv-nf:not(.kv-nf-quebra)::before { content: attr(data-n) / ""; position: absolute; inset: 0; z-index: -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #0c0a09; -webkit-text-stroke: .15em #0c0a09; opacity: .8; }
@@ -345,4 +348,4 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-cx-matiz { animation: kv-cx-matiz 9s steps(72) infinite; }
 @keyframes kv-ap-cai { 0% { transform: translate(0,0); opacity: 0 } 15%,80% { opacity: 1 } 100% { transform: translate(-16px,92px); opacity: 0 } }
 .kv-ap-cai { animation: kv-ap-cai 6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .kv-nm, .kv-ap-cai { animation: none; } .kv-cx-neve, .kv-cx-gota { top: 40%; } }
+@media (prefers-reduced-motion: reduce) { .kv-nm, .kv-ap-cai, .kv-ap-nuvem, .kv-ap-nuvem2 { animation: none; } .kv-cx-neve, .kv-cx-gota { top: 40%; } }

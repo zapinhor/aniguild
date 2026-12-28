@@ -1,6 +1,7 @@
 // Desenha os elementos que se mexem atrás do nome da vila (public/arte/nomes). Uso: node scripts/nomes/pinta.mjs
 // Cada arquivo é um azulejo que se repete sem emenda. 20 unidades = 1em do nome.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { ALT, nuvem } from "./nuvem.mjs";
 const fora = new URL("../../public/arte/nomes/", import.meta.url); mkdirSync(fora, { recursive: true });
 let semente = 7; const r = (a = 0, b = 1) => { semente = (semente * 16807) % 2147483647; return a + (semente / 2147483647) * (b - a); };
 const n = (x) => +x.toFixed(1), salva = (nome, w, h, corpo, defs = "") => { writeFileSync(new URL(`${nome}.svg`, fora), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}" preserveAspectRatio="none">${defs ? `<defs>${defs}</defs>` : ""}${corpo}</svg>\n`); semente = 7 + nome.length * 977; };
@@ -51,3 +52,8 @@ salva("corvos1", 280, 52, corvo(30, 18, 0.72, 1) + corvo(122, 34, 0.9, 0) + corv
 salva("esferas", 240, 52, [[22, 16, 5], [74, 38, 4], [126, 14, 5.5], [172, 40, 4.5], [216, 20, 4]].map(([x, y, z]) => `<circle cx="${x}" cy="${y}" r="${z + 1.6}" fill="#fbbf24" fill-opacity=".55"/><circle cx="${x}" cy="${y}" r="${z}" fill="#09090b"/><circle cx="${n(x - z * 0.35)}" cy="${n(y - z * 0.35)}" r="${n(z * 0.24)}" fill="#fff" fill-opacity=".8"/>`).join(""));
 salva("aneis", 100, 100, [48, 38, 28, 18, 9].map((z, i) => `<circle cx="50" cy="50" r="${z}" fill="${i % 2 ? "#7c3aed" : "#a78bfa"}" fill-opacity=".16" stroke="#c4b5fd" stroke-width="2"/>`).join("") + `<circle cx="50" cy="50" r="4" fill="#1e1033"/>`);
 salva("espiral", 100, 100, Array.from({ length: 5 }, (_, k) => { let d = ""; for (let t = 0; t <= 1; t += 0.05) { const a = k * 1.2566 + t * 4.4, z = 3 + t * 45; d += `${t ? "L" : "M"}${n(50 + Math.cos(a) * z)} ${n(50 + Math.sin(a) * z)} `; } return `<path d="${d}" fill="none" stroke="${k % 2 ? "#94a3b8" : "#e2e8f0"}" stroke-width="3" stroke-linecap="round" stroke-opacity=".75"/>`; }).join(""));
+// Akatsuki: a nuvem sozinha (borda viva e capa do cartão), as do nome e o pano do manto
+writeFileSync(new URL("nuvem.svg", fora), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 ${ALT + 2}" width="408" height="${(ALT + 2) * 4}">${nuvem()}</svg>\n`);
+const nuvens = (nome, w, h, l, fundo = "") => salva(nome, w, h, fundo + l.map(([x, y, z, o = 1]) => `<use href="#n" transform="translate(${x} ${y}) scale(${z / 100})" opacity="${o}"/>`).join(""), `<g id="n">${nuvem()}</g>`);
+nuvens("nuvens1", 260, 52, [[6, 12, 42], [92, 24, 36], [168, 7, 46]]); nuvens("nuvens2", 260, 52, [[40, 28, 26], [124, 8, 30], [222, 26, 28]]);
+nuvens("manto", 300, 200, [[14, 18, 92], [176, 70, 104], [40, 128, 84], [206, 6, 58]]);

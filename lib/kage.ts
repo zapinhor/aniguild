@@ -41,6 +41,7 @@ export const SUGERE: Record<string, Partial<Record<KageCor, string>>> = {
 export const PASSE_CORES: Record<string, Partial<Record<KageCor, string>>> = {
   "roupa-jiraiya": { roupa1: "#5f7a4a", roupa2: "#b3262b" }, "roupa-tsunade": { roupa1: "#4f7a4a", roupa2: "#b8b4a8" }, "roupa-orochimaru": { roupa1: "#e4ddca", roupa2: "#7a5aa0" }, "roupa-anbu": { roupa1: "#aab2c0", roupa2: "#23283a" }, "roupa-setimo": { roupa1: "#f4f0e6", roupa2: "#d9481c" }, "roupa-raikage": { roupa1: "#f1ede2", roupa2: "#d8b23c" },
   "roupa-guerra": { roupa1: "#46566a", roupa2: "#2a3550" }, "roupa-sabio": { roupa1: "#f1ede2", roupa2: "#2a2236" }, "roupa-kurama": { roupa1: "#f2a51e", roupa2: "#1c1210" }, "chapeu-chifres": { chapeu1: "#d9c8b0", chapeu2: "#b3262b" }, "acess-anbu": { acess1: "#f4f0ea", acess2: "#c0262b" }, "acess-tobi": { acess1: "#e07a1e", acess2: "#3a1a0c" },
+  "roupa-akatsuki": { roupa1: "#14111a", roupa2: "#b9161b" }, "chapeu-akatsuki": { chapeu1: "#cfae74", chapeu2: "#f4efe4" },
 };
 Object.assign(SUGERE, PASSE_CORES);
 const DO_PAIS: Record<string, [string, string]> = { fogo: ["#c02629", "#b2262a"], agua: ["#2a5f9b", "#305f8a"], vento: ["#4a7a35", "#4a6a3a"], terra: ["#c88a22", "#3a3348"], raio: ["#1f8a80", "#3a3348"] };

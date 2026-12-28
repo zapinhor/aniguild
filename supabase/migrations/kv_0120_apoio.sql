@@ -182,7 +182,7 @@ begin
 end $$;
 
 -- ---------- cosméticos de apoiador ----------
-create or replace function kv_apoio_lista() returns jsonb language sql immutable as $$ select '{"nm":["katon","suiton","raiton","futon","hyoton","sakura","kurama","rinnegan","kamui","ouro","veneno","seis","sharingan","itachi","amaterasu","raionegro","sangue","chuva","areia","nevoa","folhas","corvos"],"bv":["cerejeira","prisma","neon","raikiri","manda","gelo","jade","mokuton"],"fv":["cerejas","neve","lanternas","floresta","chuva","deserto","lua","mar","ilusao"],"cp":["cena","manga","mural","bingo","rolo"]}'::jsonb $$;
+create or replace function kv_apoio_lista() returns jsonb language sql immutable as $$ select '{"nm":["katon","suiton","raiton","futon","hyoton","sakura","kurama","rinnegan","kamui","ouro","veneno","seis","sharingan","itachi","amaterasu","raionegro","sangue","chuva","areia","nevoa","folhas","corvos","akatsuki"],"bv":["cerejeira","prisma","neon","raikiri","manda","gelo","jade","mokuton","akatsuki"],"fv":["cerejas","neve","lanternas","floresta","chuva","deserto","lua","mar","ilusao","akatsuki"],"cp":["cena","manga","mural","bingo","rolo","akatsuki"],"pc":["roupa-akatsuki","chapeu-akatsuki"]}'::jsonb $$;
 create or replace function kv_apoio_usa(p_slot text, p_code text default null) returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare d jsonb;
 begin
@@ -191,10 +191,11 @@ begin
   insert into kv_cos(owner, data) values (auth.uid(), case when p_code is null then '{}'::jsonb else jsonb_build_object(p_slot, p_code) end) on conflict (owner) do update set data = (kv_cos.data - p_slot) || excluded.data returning data into d;
   return kv_cos_pub(auth.uid(), d);
 end $$;
-/* Olhos e peças que o Kage pode usar: os do guarda-roupa, os 28 olhos para quem apoia e o que ele já está usando. */
+/* Olhos e peças que o Kage pode usar: os do guarda-roupa, os 28 olhos e as roupas de quem apoia e o que ele já está usando. */
 create or replace function kv_look_own(k text, x text) returns boolean language sql stable set search_path to 'public' as $$
   select kv_own(case when k = 'padrao' and x like 'p-%' then 'olho:' || substr(x, 3) else 'peca:' || k || '-' || x end)
     or k = 'padrao' and x like 'p-%' and kv_apoio(auth.uid()) and substr(x, 3) = any ('{tomoe1,tomoe2,tomoe3,itachi,sasuke,madara,izuna,kamui,shisui,coroa,espiral,petala,trevo,trindade,turbina,lamina,eterno_sasuke,eterno_madara,rinnegan,rinnetomoe,dezcaudas,byakugan,estrela,brasa,fenda,cruz,serpente,sapo}'::text[])
+    or kv_apoio(auth.uid()) and (kv_apoio_lista() -> 'pc') ? (k || '-' || x)
     or exists (select 1 from kv_residents r join kv_villages v on v.id = r.village_id where v.owner = auth.uid() and v.status = 'ativa' and r.is_kage and r.status = 'morador' and (r.look ->> k = x or k = 'padrao' and r.look ->> 'padrao2' = x)) $$;
 
 -- ---------- cartão de visitas ----------

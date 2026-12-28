@@ -76,7 +76,7 @@ export default function Perfil() {
           <div className={`min-w-0 flex-1 ${state?.village.cos?.au ? "basis-52" : ""}`}>
             <div className="font-ninja text-2xl leading-tight">{p.username}</div>
             {p.avatar && <div className="text-xs text-stone-500">foto: {p.avatar.name}</div>}
-            <div className="mt-1 text-sm text-stone-300">Kage de <b className="inline-flex max-w-full align-bottom"><NomeVila name={p.village.name} id={state?.village.id} cos={state?.village.cos} /></b> <span className="text-xs text-stone-500">({KAGE_TITLES[torre] ?? "Vila"})</span>
+            <div className="mt-1 text-sm text-stone-300">Kage de <b className="inline-flex max-w-full align-bottom"><NomeVila name={p.village.name} id={state?.village.id} cos={state?.village.cos} /></b> <span className="text-xs text-stone-400">({KAGE_TITLES[torre] ?? "Vila"})</span>
               <span className="ml-1 text-xs" style={{ color: COUNTRIES[p.village.country]?.color }}>● {COUNTRIES[p.village.country]?.name}</span>
               {p.village.alliance && <span className="ml-1 text-xs text-sky-300">[{p.village.alliance}]</span>}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">

@@ -12,6 +12,7 @@ import { COUNTRIES, KAGE_TITLES, fmt, roleLabel, type Clan, type Country, type R
 import { CATS, type Cos } from "@/lib/premios";
 
 /* ---------- capas do cartão ---------- */
+const ANEIS = [["朱", "#dc2626"], ["南", "#0f766e"], ["零", "#7c3aed"], ["青", "#1d4ed8"], ["玉", "#a21caf"], ["北", "#a16207"]] as const;
 const comoMorador = (p: Pessoa) => p as unknown as Resident;
 function Cara({ p, clans, className = "", style }: { p: Pessoa; clans: Clan[]; className?: string; style?: CSSProperties }) { return <span className={`block overflow-hidden bg-stone-800 ${className}`} style={style}><Rosto r={comoMorador(p)} clan={clans.find((c) => c.id === p.clan_id)} /></span>; }
 export function Capa({ k, l, clans, fv }: { k: string; l: Pessoa[]; clans: Clan[]; fv?: string | null }) {
@@ -20,6 +21,9 @@ export function Capa({ k, l, clans, fv }: { k: string; l: Pessoa[]; clans: Clan[
   // as pessoas dentro do fundo vivo escolhido (sem escolha, as cerejeiras)
   if (k === "cena") return <div data-capa={k} className={`relative isolate flex items-end justify-center gap-2 overflow-hidden px-3 pb-3 sm:gap-3 aspect-[16/7] min-h-44 w-full`}><FundoVivo k={fv ?? "cerejas"} puro /><span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/3" style={{ background: "linear-gradient(transparent, #0c0a09b3)" }} />
     {l.map((p, i) => <span key={p.id} className="kv-cx-flutua block min-w-0 flex-1 text-center" style={{ maxWidth: n > 3 ? 84 : 112, marginBottom: Math.round((1 - Math.abs(i - (n - 1) / 2) / Math.max(1, (n - 1) / 2)) * 16), animationDelay: `${-i * 1.3}s` }}><Cara p={p} clans={clans} className="aspect-[4/5] w-full rounded-xl border-2 border-white/80 shadow-[0_8px_18px_#000a] [&_img]:!object-top" /><b className="mt-1 block truncate text-[11px] leading-tight text-white [text-shadow:0_0_4px_#000,0_1px_2px_#000]">{p.name}</b></span>)}</div>;
+  // o manto passando atrás, e cada pessoa num anel da organização
+  if (k === "akatsuki") return <div data-capa={k} className={`relative isolate flex items-center justify-center gap-2 overflow-hidden border-t-4 border-[#b9161b] bg-[#0b090f] px-3 sm:gap-4 ${alt}`}><span aria-hidden className="kv-nf-anda absolute -z-10" style={{ left: -300, right: 0, top: 0, bottom: -200, backgroundImage: `url(${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/arte/nomes/manto.svg)`, backgroundSize: "300px 200px", animationDuration: "24s", "--x": "300px", "--y": "-200px" } as CSSProperties} /><span aria-hidden className="absolute inset-0 -z-10" style={{ background: "linear-gradient(#0b090f33, #0b090f8c 60%, #0b090fcc)" }} />
+    {l.map((p, i) => { const [kj, cor] = ANEIS[i % ANEIS.length]; return <span key={p.id} className="kv-cx-flutua block min-w-0 flex-1 text-center" style={{ maxWidth: n > 3 ? 88 : 112, animationDelay: `${-i * 1.2}s` }}><span className="relative mx-auto block aspect-square w-full"><Cara p={p} clans={clans} className="h-full w-full rounded-full border-4 shadow-[0_6px_16px_#000c]" style={{ borderColor: cor }} /><i aria-hidden translate="no" className="absolute -bottom-1.5 left-1/2 grid h-7 w-7 -translate-x-1/2 place-items-center rounded-full border-2 border-amber-300 text-sm font-bold not-italic leading-none text-white [text-shadow:0_1px_2px_#000]" style={{ background: cor }}>{kj}</i></span><b className="mt-2.5 block truncate text-[11px] leading-tight text-white [text-shadow:0_0_4px_#000,0_1px_2px_#000]">{p.name}</b></span>; })}</div>;
   if (k === "manga") {
     // quadros cortados na diagonal, como uma página de ação
     const w = 100 / n, inc = n > 3 ? 4 : 7;

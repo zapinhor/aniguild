@@ -17,7 +17,7 @@ function OlhoPasse({ i, x }: { i: 0 | 1; x: string }) {
   return <img src={olhoUrl(x)} alt="" draggable={false} data-olho-passe={x} className="absolute" style={{ left: pc(cx - r), top: pc(cy - r), width: pc(r * 2), height: pc(r * 2), filter: "drop-shadow(0 0 1px #0006)" }} />;
 }
 export function KageFace({ look }: { look: Parameters<typeof lookNovo>[0] }) {
-  const l: KageLook = lookNovo(look), alto = l.chapeu === "kage" || l.chapeu === "palha", capuz = l.chapeu === "capuz", iris = `linear-gradient(90deg, ${l.iris} 50%, ${l.iris2} 50%)`;
+  const l: KageLook = lookNovo(look), alto = l.chapeu === "kage" || l.chapeu === "palha" || l.chapeu === "akatsuki", capuz = l.chapeu === "capuz", iris = `linear-gradient(90deg, ${l.iris} 50%, ${l.iris2} 50%)`;
   const clip = alto ? "inset(45% 0 0 0)" : capuz ? "ellipse(15% 22% at 49.4% 58%)" : undefined;   // o cabelo não atravessa o chapéu
   return (
     <span className="relative block h-full w-full overflow-hidden" style={{ background: `radial-gradient(circle at 50% 30%, ${l.fundo}, color-mix(in srgb, ${l.fundo} 40%, #0c0708))` }}>

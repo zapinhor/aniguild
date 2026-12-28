@@ -23,7 +23,9 @@ export const OLHOS: Record<string, string> = {
   coroa: "Mangekyou Coroa", espiral: "Mangekyou Espiral", petala: "Mangekyou Pétala", trevo: "Mangekyou Trevo", trindade: "Mangekyou Trindade", turbina: "Mangekyou Turbina", lamina: "Mangekyou Lâmina", eterno_sasuke: "Mangekyou Eterno de Sasuke", eterno_madara: "Mangekyou Eterno de Madara",
   rinnegan: "Rinnegan", rinnetomoe: "Rinnegan de Sasuke", dezcaudas: "Rinne Sharingan", byakugan: "Byakugan", estrela: "Olho Estrela", brasa: "Olho em Brasa", fenda: "Olho da Raposa", cruz: "Sábio com Kurama", serpente: "Olho de Serpente", sapo: "Olho do Modo Sábio",
 };
-const PECA: Record<string, string> = {
+/** Peças que só quem apoia tem (não vêm no passe). */
+export const PECA_APOIO: Record<string, string> = { "roupa-akatsuki": "Manto da Akatsuki", "chapeu-akatsuki": "Chapéu da Akatsuki" };
+const PECA: Record<string, string> = { ...PECA_APOIO,
   "acess-anbu": "Máscara da ANBU", "acess-tobi": "Máscara espiral", "chapeu-chifres": "Chifres dos Seis Caminhos", "roupa-anbu": "Uniforme da ANBU", "roupa-jiraiya": "Roupa de Jiraiya", "roupa-tsunade": "Roupa de Tsunade", "roupa-orochimaru": "Roupa de Orochimaru", "roupa-raikage": "Manto do Raikage",
   "roupa-guerra": "Colete da Grande Guerra", "roupa-setimo": "Manto do Sétimo", "roupa-sabio": "Manto dos Seis Caminhos", "roupa-kurama": "Manto de Kurama",
 };
