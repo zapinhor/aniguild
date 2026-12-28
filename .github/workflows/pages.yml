@@ -29,6 +29,18 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_PUBLIC_SUPABASE_URL: https://wnfolecgtgafkjbhhelf.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InduZm9sZWNndGdhZmtqYmhoZWxmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4Njk2MjYsImV4cCI6MjExMzQ0NTYyNn0.iNEyVHeL5ymiGfISG-e0Rg1LEhgebMSFrGCw7bOW1Gc
+      # Prévia da Temporada 1 em /previa/: o commit abaixo montado à parte. Só abre para uma vila (NEXT_PUBLIC_PREVIA é o SHA-256 do id dela). Tirar quando o passe for publicado.
+      - run: |
+          git fetch -q --depth 1 origin 98530a042ab0609709f783e99a84186f03ab2082
+          git worktree add -q --detach "$RUNNER_TEMP/previa" FETCH_HEAD
+          mv node_modules "$RUNNER_TEMP/previa/"
+          (cd "$RUNNER_TEMP/previa" && npm run build)
+          mv "$RUNNER_TEMP/previa/out" out/previa
+        env:
+          NEXT_PUBLIC_PREVIA: a3934560176d95c6d589b45387bc9297cac8a5dff9c73502e0ad7b19bd23e98d
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}/previa
+          NEXT_PUBLIC_SUPABASE_URL: https://wnfolecgtgafkjbhhelf.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InduZm9sZWNndGdhZmtqYmhoZWxmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4Njk2MjYsImV4cCI6MjExMzQ0NTYyNn0.iNEyVHeL5ymiGfISG-e0Rg1LEhgebMSFrGCw7bOW1Gc
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
