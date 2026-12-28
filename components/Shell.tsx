@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { supabase } from "@/lib/supabase";
+import { PREVIA, supabase } from "@/lib/supabase";
+import { Previa } from "./Previa";
 import { useGame, useNow } from "./Game";
 import { Found } from "./Found";
 import { KageClanStart, semCla } from "./KageClan";
@@ -144,14 +145,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-6xl p-3 md:p-6"><AreaTabs />{children}</main>
+      <main className="mx-auto max-w-6xl p-3 md:p-6">{PREVIA && <Previa />}<AreaTabs />{children}</main>
       <FotoGrande />
       <Tutorial />
       <KageClanStart />
       <ChatDock />
       <Fora />
       <RaidPopup />
-      <Evolucao />
+      {!PREVIA && <Evolucao />}
 
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>

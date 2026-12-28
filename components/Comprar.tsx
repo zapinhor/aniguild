@@ -6,6 +6,7 @@ import { useGame } from "./Game";
 import { useRpc } from "./useRpc";
 import { EN } from "@/lib/idioma";
 import { ago } from "@/lib/kv";
+import { PREVIA } from "@/lib/supabase";
 
 type Item = "apoio" | "passe" | "pacote" | "apoio_pix" | "mes_pix" | "pacote_pix";   // _pix: pagamento único, vale 1 mês
 type Loja = { itens: Partial<Record<Item, { centavos: number; renova?: number; link: string; teste?: boolean }>>; assina?: { item: Item; centavos: number; status: "ativa" | "falhou" | "cancelada"; ate?: string; portal?: string }; pagos?: { item: Item; centavos: number; status: string; at: string }[]; revisar?: { id: string; item: Item; centavos: number; why: string; at: string; vila?: string }[] };
@@ -24,9 +25,10 @@ export function useLoja(onMuda: () => void) {
 }
 type Ler = ReturnType<typeof useLoja>;
 function Pagar({ item, loja: { data, espera, abre }, txt, nota, fraco }: { item: Item; loja: Ler; txt: string; nota: string; fraco?: boolean }) {
-  const x = data!.itens[item]!;
+  const x = data!.itens[item]!, { act } = useGame();
+  const simula = (e: React.MouseEvent) => { e.preventDefault(); void act("kv_previa_compra", { p_item: item }, "Compra simulada: nada foi cobrado."); };
   return <div data-comprar={item} className="flex flex-col gap-1.5 max-sm:w-full sm:max-w-80 sm:items-end sm:text-right">
-    <a href={x.link} target="_blank" rel="noopener noreferrer" className={`${fraco ? "btn-ghost" : "btn"} text-center max-sm:w-full`} onClick={abre}>{txt}</a>
+    <a href={x.link} target="_blank" rel="noopener noreferrer" className={`${fraco ? "btn-ghost" : "btn"} text-center max-sm:w-full`} onClick={PREVIA ? simula : abre}>{txt}</a>
     <span className="text-xs text-stone-400">{espera ? "Esperando o Stripe confirmar o pagamento…" : nota}</span>
     {x.teste && <span className="rounded bg-sky-900 px-2 py-0.5 text-xs text-sky-100">Venda fechada: só a administração vê este botão</span>}
   </div>;

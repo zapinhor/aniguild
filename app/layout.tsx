@@ -12,6 +12,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const V = createHash("sha1").update(["en.json", "motor.js", "pagina.js"].map((f) => readFileSync(`public/i18n/${f}`, "utf8")).join("")).digest("hex").slice(0, 10);
 
 export const metadata: Metadata = {
+  ...(process.env.NEXT_PUBLIC_PREVIA ? { robots: { index: false, follow: false } } : {}),
   title: "KageVillage",
   icons: { icon: `${BASE}/icon.svg`, apple: `${BASE}/icone-180.png` },
   manifest: `${BASE}/manifest.webmanifest`,

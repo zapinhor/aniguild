@@ -16,9 +16,11 @@ export function supabase(): SupabaseClient {
   return client;
 }
 
+/** Site de /previa/: mostra o passe e os cosméticos antes da hora, só para uma vila (lib/previa). */
+export const PREVIA = !!process.env.NEXT_PUBLIC_PREVIA;
 export const DEMOROU = "O servidor demorou para responder. Tente de novo.";
 /** Chama uma RPC do jogo e devolve o dado ou lança a mensagem de erro em português vinda do banco. */
-export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
+async function servidor<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
   for (let i = 0; ; i++) {
     const { data, error } = await supabase().rpc(fn, args ?? {});
     if (!error) return data as T;
@@ -28,3 +30,4 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
     throw new Error(error.message);
   }
 }
+export const rpc: typeof servidor = PREVIA ? async <T,>(fn: string, args?: Record<string, unknown>) => (await import("./previa")).chama(fn, args ?? {}, servidor) as Promise<T> : servidor;

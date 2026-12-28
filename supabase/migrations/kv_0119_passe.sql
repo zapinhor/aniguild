@@ -254,21 +254,23 @@ begin
   insert into kv_wardrobe(owner, code, season) values (v.owner, 'skin:' || d.code, kv_cfg('temporada')::int);
   return (select jsonb_build_object('s1', s1, 's2', s2) from kv_skin_tokens where owner = v.owner);
 end $$;
-create or replace function kv_skin_set(p_resident bigint, p_code text default null) returns void language plpgsql security definer set search_path to 'public' as $$
+create or replace function kv_skin_set(p_resident bigint, p_code text default null) returns boolean language plpgsql security definer set search_path to 'public' as $$
 declare v kv_villages := kv_require_village(); r kv_residents;
 begin
   select * into r from kv_residents where id = p_resident and village_id = v.id and status = 'morador'; if r.id is null then raise exception 'Essa pessoa não é da sua vila.'; end if;
-  if p_code is null then delete from kv_skin_on where resident_id = r.id; return; end if;
+  if p_code is null then delete from kv_skin_on where resident_id = r.id; return true; end if;
   if not kv_own('skin:' || p_code) then raise exception 'Você ainda não tem essa skin.'; end if;
   if not exists (select 1 from kv_skin_defs where code = p_code and char_id = r.char_id) then raise exception 'Essa skin é de outro personagem.'; end if;
   insert into kv_skin_on(resident_id, code, owner) values (r.id, p_code, v.owner) on conflict (resident_id) do update set code = excluded.code, owner = excluded.owner, at = now();
+  return true;   -- sem isto a tela acha que falhou e não busca a foto nova
 end $$;
-create or replace function kv_avatar_skin(p_code text) returns void language plpgsql security definer set search_path to 'public' as $$
+create or replace function kv_avatar_skin(p_code text) returns boolean language plpgsql security definer set search_path to 'public' as $$
 declare d kv_skin_defs;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta.'; end if;
   select * into d from kv_skin_defs where code = p_code; if d.code is null or not kv_own('skin:' || p_code) then raise exception 'Você ainda não tem essa skin.'; end if;
   insert into kv_profiles(owner, char_id, skin) values (auth.uid(), d.char_id, d.code) on conflict (owner) do update set char_id = excluded.char_id, skin = excluded.skin, updated_at = now();
+  return true;
 end $$;
 create or replace function kv_avatar(p_owner uuid) returns text language sql stable set search_path to 'public' as $$ select coalesce('/arte/skins/' || p.skin || '.webp', c.image) from kv_profiles p join kv_characters c on c.id = p.char_id where p.owner = p_owner $$;
 

@@ -592,3 +592,12 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Pix de mês em mês:** itens `apoio_pix`, `pacote_pix` e `mes_pix`, sem assinatura. `kv_pix_pacote` decide quem paga R$ 11,90. `kv_apoio_avisa` roda uma vez por dia e avisa quem está a até 3 dias do fim. Cada item abre ou fecha a venda sozinho em `kv_loja`.
 - **Cancelar:** pelo portal do Stripe, com o botão em `/apoie/`. Quem cancela segue apoiador até o fim do mês pago.
 - **Sem venda aberta** (como está hoje), a tela mostra só "Usar um código".
+
+## 43. Prévia da Temporada 1 em /previa/ (no ar, só para uma vila)
+
+- **O que é:** o mesmo site deste branch, montado uma segunda vez com `NEXT_PUBLIC_PREVIA` e servido em `/previa/`. Mostra passe, cosméticos, apoio e cartão antes da hora. O site dos outros jogadores e o banco no ar não mudam.
+- **Quem entra:** só a vila cujo id tem o SHA-256 igual ao de `NEXT_PUBLIC_PREVIA`. Qualquer outra conta, ou quem não entrou, volta para o jogo. A trava é do navegador: serve para não mostrar antes da hora, não para guardar segredo (o repositório é público). No reset de 1/1 a vila troca de id e a prévia se fecha sozinha.
+- **Como funciona:** `lib/previa.ts` fica entre a tela e o servidor (`rpc` em `lib/supabase.ts`). Leituras da lista `LE` vão ao jogo de verdade; as funções que ainda não existem no ar são respondidas no navegador e guardadas em `localStorage` (`kv-previa`); todo o resto é recusado com aviso. Os botões de compra simulam a compra, sem abrir o Stripe. Os avisos do celular ficam desligados ali, para não mexer nos de verdade.
+- **Barra do topo** (`components/Previa.tsx`): nível do passe, trilha paga, apoio e Recomeçar. `lib/previa.json` tem as recompensas e os desafios da 0119; se a 0119 mudar, exportar de novo.
+- **Onde é montada:** `.github/workflows/pages.yml` na `main`, com o commit do branch fixo. Para atualizar a prévia, trocar o commit ali.
+- **Tirar quando publicar o passe:** apagar `lib/previa.ts`, `lib/previa.json`, `components/Previa.tsx`, os usos de `PREVIA` (Shell, Game, Comprar, push, supabase, layout), as linhas em inglês da prévia e o passo do workflow.
