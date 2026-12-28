@@ -31,7 +31,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InduZm9sZWNndGdhZmtqYmhoZWxmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4Njk2MjYsImV4cCI6MjExMzQ0NTYyNn0.iNEyVHeL5ymiGfISG-e0Rg1LEhgebMSFrGCw7bOW1Gc
       # Prévia da Temporada 1 em /previa/: o commit abaixo montado à parte. Só abre para uma vila (NEXT_PUBLIC_PREVIA é o SHA-256 do id dela). Tirar quando o passe for publicado.
       - run: |
-          git fetch -q --depth 1 origin 974b263ab2ffef59baf6417eb93bf26c3220b4d0
+          git fetch -q --depth 1 origin 47dbc9f98560df20ea40c4af547f886e017ec6f1
           git worktree add -q --detach "$RUNNER_TEMP/previa" FETCH_HEAD
           mv node_modules "$RUNNER_TEMP/previa/"
           (cd "$RUNNER_TEMP/previa" && npm run build)
