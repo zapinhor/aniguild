@@ -44,7 +44,7 @@ const CENAS: Record<string, { foco: number; cor: string; camadas: Camada[]; foto
   lua: { foco: 0.36, cor: "#3d0a16", camadas: [["ceu"], ["nuvens", "corre", 120], ["longe", "vai", 50], ["bambu1", "bambu", 9], ["bambu2", "bambu", 6.5]] },
   mar: { foco: 0.62, cor: "#123a52", camadas: [["ceu"], ["nuvens", "corre", 100], ["raio", "raio", 9], ["rocha"], ["onda1", "corre", 46], ["barco", "barco", 7], ["onda2", "corre", 30], ["onda3", "corre", 19]] },
   ilusao: { foco: 0.36, cor: "#2a0d3f", camadas: [["ceu"], ["lua"], ["anel", "iris2", 40], ["iris", "iris", 10], ["longe", "vai", 50], ["lago", "brilha", 5], ["pedras", "boiam", 9], ["nuvens", "corre", 90]], mini: [["mini0"], ["mini1", "iris", 8], ["mini2"]] },
-  akatsuki: { foco: 0.42, cor: "#3a090e", camadas: [["ceu"], ["nuvens1", "corre", 130], ["torres", "vai", 50], ["nuvens2", "corre", 70], ["nevoa", "corre", 48], ["capas", "bambu", 6], ["monte"]], mini: [["mini0"], ["mini1", "corre", 26], ["mini2"]] },
+  akatsuki: { foco: 0.4, cor: "#2a0d14", camadas: [["ceu"], ["brilho", "brilha", 7], ["nuvens1", "corre", 150], ["nuvens2", "corre", 80], ["frente"], ["nevoa", "corre", 60]], mini: [["mini0"], ["mini1", "corre", 30], ["mini2"]] },
 };
 const ARTE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/arte/fundos`;
 // a miniatura segura o lugar até todas as camadas chegarem; aí a cena inteira aparece de uma vez
@@ -73,7 +73,7 @@ export const FundoVivo = memo(function FundoVivo({ k, puro, mini }: { k?: string
       : k === "floresta" ? <>{mil(16, "kv-cx-vagalume", 7, 7, (i) => <b className="block rounded-full bg-lime-200 shadow-[0_0_8px_3px_#bef26499]" style={{ width: 2 + h(i) * 2.5, height: 2 + h(i) * 2.5 }} />, (i) => ({ top: `${28 + h(i + 40) * 62}%` }))}{mil(9, "kv-cx-olhos", 7, 6, (i) => <svg viewBox="0 0 26 8" className="block" style={{ width: 16 + h(i) * 14, filter: "drop-shadow(0 0 3px #facc15)" }}><path d="M1 4 Q5 0 10 4 Q5 7 1 4Z M16 4 Q21 0 25 4 Q21 7 16 4Z" fill="#fde047" /></svg>, (i) => ({ left: `${[6, 90, 27, 74, 47, 14, 82, 60, 36][i]}%`, top: `${[46, 38, 62, 58, 70, 78, 76, 44, 36][i]}%` }))}</>
       : k === "chuva" ? gotas(72) : k === "mar" ? gotas(30)
       : k === "ilusao" ? mil(18, "kv-cx-sobe", 12, 9, (i) => <b className="block rounded-full bg-fuchsia-300 shadow-[0_0_7px_2px_#d946ef88]" style={{ width: 1.5 + h(i) * 2.5, height: 1.5 + h(i) * 2.5 }} />)
-      : k === "akatsuki" ? <>{mil(14, "kv-cx-sobe", 9, 8, (i) => <b className="block rounded-full bg-orange-400 shadow-[0_0_6px_2px_#f9731688]" style={{ width: 1.5 + h(i) * 2, height: 1.5 + h(i) * 2 }} />)}{mil(9, "kv-cx-cai", 11, 8, (i) => <b className="kv-cx-rola block bg-stone-100" style={{ width: 4 + h(i) * 4, height: 3 + h(i + 9) * 3, animationDuration: `${3 + h(i) * 3}s` }} />, (i) => ({ left: `${h(i + 21) * 110}%` }))}</>
+      : k === "akatsuki" ? mil(14, "kv-cx-sobe", 9, 8, (i) => <b className="block rounded-full bg-orange-400 shadow-[0_0_6px_2px_#f9731688]" style={{ width: 1.5 + h(i) * 2, height: 1.5 + h(i) * 2 }} />)
       : k === "lua" ? mil(14, "kv-cx-sobe", 10, 8, (i) => <b className="block rounded-full bg-orange-400 shadow-[0_0_6px_2px_#f9731688]" style={{ width: 1.5 + h(i) * 2, height: 1.5 + h(i) * 2 }} />)
       : mil(44, "kv-cx-vento", 3, 4, (i) => <b className="block rounded-full bg-amber-100" style={{ width: 14 + h(i) * 44, height: 1.5, opacity: 0.3 + h(i + 6) * 0.4 }} />, (i) => ({ top: `${h(i + 30) * 92}%` }))}
     {!puro && <span className="absolute inset-0" style={{ background: "linear-gradient(90deg, #0c0a09b8, #0c0a0966 60%, #0c0a0926)" }} />}
