@@ -1,6 +1,12 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3.9", em: "2026-12-28T18:39:00Z", titulo: "Força nas missões", resumo: "Quanto mais forte a equipe, maior a chance, até o sucesso certo.", partes: [
+    { t: "Missões", icon: "missoes", l: [
+      "Saiu o limite de 85%. Com o poder igual à dificuldade a chance continua em 75%; com 1,5 vez a dificuldade vai a 94%, e com 2,5 vezes o sucesso é certo.",
+      "Quando uma missão falha, o risco de ferimento e de morte depende do poder de cada ninja. Os mais fortes quase não se machucam.",
+      "O bônus da obra do país agora soma 5% na chance.",
+      "O relatório da missão mostra quantas vezes a equipe era mais forte que a dificuldade."] }] },
   { v: "1.3.8", em: "2026-12-28T03:05:00Z", titulo: "Missões sem idade mínima", resumo: "Ninjas de qualquer idade podem ir em missões de todos os ranks.", partes: [
     { t: "Missões", icon: "missoes", l: [
       "Saiu a regra que deixava menores de 16 anos só nas missões rank D e C.",
