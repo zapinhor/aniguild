@@ -9940,6 +9940,8 @@
 "{0} ({1}) morreu na Floresta da Morte.":"{0} ({1}) died in the Forest of Death.",
 "{0} ({1}) não apareceu completo e perdeu a vaga.":"{0} ({1}) didn't show up complete and lost their spot.",
 "{0} ({1}) venceu e ficou com os pergaminhos.":"{0} ({1}) won and took the scrolls.",
+"{0} ({1}) venceu {2} ({3}), que não resistiu ao golpe.":"{0} ({1}) beat {2} ({3}), who didn't survive the blow.",
+"{0} ({1}) venceu {2} ({3}), que saiu ferido.":"{0} ({1}) beat {2} ({3}), who left injured.",
 "{0} ({1}) venceu {2} ({3}){4}":"{0} ({1}) beat {2} ({3}){4}",
 "{0} 30 anos ou mais e não {1} voltar a ser ninja.":"{0} 30 or older and {1} to become a ninja again.",
 "{0} A casa fica com 5% da venda. Cabem 3 lotes por vez.":"{0} The house keeps 5% of the sale. Up to 3 lots at a time.",
