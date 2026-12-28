@@ -1,6 +1,11 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.3.6", em: "2026-12-28T01:30:00Z", titulo: "Matrícula em lote na Academia", resumo: "Veja todas as crianças que já podem entrar e matricule várias de uma vez.", partes: [
+    { t: "Academia", icon: "academia", l: [
+      "A Academia mostra as crianças de 12 a 15 anos que já podem ser matriculadas, da mais forte para a mais fraca.",
+      "Dá para matricular todas, só as 5, 10 ou 15 mais fortes, ou um clã inteiro.",
+      "O painel também avisa quantas ainda não têm 12 anos e quando a próxima pode entrar."] }] },
   { v: "1.3.5", em: "2026-12-27T23:20:00Z", titulo: "Prova Jounin externa com 10 aprovados", resumo: "Os 10 primeiros passam sempre, mesmo quando entra pouca gente.", partes: [
     { t: "Prova Jounin externa", icon: "sword", l: [
       "Saiu o limite de metade dos participantes: agora os 10 primeiros sempre viram jounin.",

@@ -56,7 +56,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const load = useCallback(async () => {
     const me = who.current;
     try {
-      let r = await rpc<{ village: unknown; fallen?: Fallen } & Leve>("kv_state", { p_have: memoria.current?.have ?? {} });
+      let r = await rpc<{ village: unknown; fallen?: Fallen } & Leve>("kv_state", { p_have: { ...(memoria.current?.have as object | undefined), p: 1 } });
       if (who.current !== me) return;
       if (!r.village) { memoria.current = null; setState(null); setFallen(r.fallen ?? null); }
       else {

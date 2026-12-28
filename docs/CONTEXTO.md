@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 27/12/2026, com o banco na migração **0113**. Feito lendo o repositório inteiro (116 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 28/12/2026, com o banco na migração **0114**. Feito lendo o repositório inteiro (117 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -70,7 +70,7 @@ KageVillage é um idle de navegador, feito por fã e sem fins lucrativos, no mun
 
 **Regra de ouro da arquitetura:** o navegador não decide nada. Tudo o que vale (sorteio, custo, luta, prêmio) acontece em funções `kv_*` do Postgres (`security definer`). A tela só lê o estado e refaz contas para mostrar previsões.
 
-- `kv_state(p_have)` devolve a vila. Na leitura leve o servidor manda **só os moradores que mudaram** desde a última leitura, usando o `xmin` da linha. Por isso, o que muda na ficha de um morador precisa gravar a linha dele.
+- `kv_state(p_have)` devolve a vila. Na leitura leve o servidor manda **só os moradores que mudaram** desde a última leitura, usando o `xmin` da linha. Por isso, o que muda na ficha de um morador precisa gravar a linha dele. O preparo dos estudantes, que anda sozinho, vai em `preps` (id e %) quando a página pede com a chave `p`.
 - `kv_process(vila)` faz o tempo passar em uma vila: produção, impostos, missões que voltaram, nascimentos, mortes, felicidade.
 - Lutas e exames são **decididos inteiros quando começam** e transmitidos aos poucos, com hora marcada para cada golpe.
 
@@ -147,6 +147,7 @@ O menu mora em `lib/nav.ts`. Os selos (números e "AO VIVO") saem da função `s
 Patentes: estudante (−1), genin (0), chunin (1), jounin (2), jounin de elite (3), sannin (4). ANBU e sábio são condições extras.
 
 - **Academia:** estudante se prepara até 100% em cerca de 1 dia, mais rápido com prédio, diretor, até 3 professores e assistentes. A formatura pode ser automática.
+- **Matrícula** (`components/Matricula.tsx`, na Academia): lista as crianças de 12 a 15 anos ainda civis, da mais forte para a mais fraca, com filtro por clã e busca. Dá para matricular todas as da lista, as 5, 10 ou 15 mais fortes, ou uma só, em uma chamada (`kv_enroll`). Estudante não paga salário.
 - **Equipes:** líder jounin ou mais e 3 membros, com no máximo 1 outro jounin. Equipe completa ganha 15% de poder. Existe montagem automática, nome próprio e relatório de evolução.
 - **Treino da patente** (0 a 100%): genin 1 dia, chunin 2, jounin 3, elite 12, sannin 16. Líder bom acelera. Não há limite de atributo: cada patente soma o ganho inteiro (0096).
 - **Subida:** genin → chunin e chunin → jounin por exame; jounin → elite com 5.000 XP e treino em 100%; elite → sannin com 12.000 XP e treino em 100%.
