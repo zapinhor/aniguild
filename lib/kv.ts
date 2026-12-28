@@ -156,6 +156,8 @@ export const BUILD_LABEL: Record<string, string> = {
   fonte_termal: "Fonte Termal", banco: "Banco de Ryō", biblioteca: "Biblioteca de Pergaminhos", torre_vigia: "Torre de Vigia",
 };
 /** Níveis acima do antigo máximo valem só uma parte do efeito (kv_soft no banco). */
+// chance de missão, igual a kv_mission_curve no banco: x = poder / dificuldade * 0,75 com os bônus; o que passar de 0,85 em cap soma na chance
+export const chanceMissao = (x: number, cap = 0.85) => { const c = Math.max(0.05, Math.min(x, 0.85), 1 - 0.25 * Math.exp(-4 * (Math.max(x, 0) - 0.75))) + Math.max(0, cap - 0.85); return c >= 0.995 ? 1 : c; };
 export const soft = (l: number, m: number, f: number) => Math.min(l, m) + f * Math.max(0, l - m);
 /** Custo do nível n: ryō cresce com n², madeira e pedra com n^1,3 (mesma conta de kv_build). */
 export const buildCost = (d: BuildDef, n: number) => ({ wood: Math.round(d.wood * n ** 1.3), stone: Math.round(d.stone * n ** 1.3), ryo: d.ryo * n * n });

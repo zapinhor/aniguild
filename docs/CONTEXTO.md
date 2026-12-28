@@ -180,7 +180,7 @@ Patentes: estudante (−1), genin (0), chunin (1), jounin (2), jounin de elite (
 
 ## 11. Missões, expedições e patrulha
 
-- **Missões** de rank D a S com equipe ou grupo livre. Chance = poder ÷ dificuldade × 0,75, com biblioteca, relíquias e técnica do Kage, entre 5% e 85% (90% com o bônus da obra). Ninguém morre em D e C. Não há idade mínima em nenhum rank (0118), só patente e líder. A e S têm intervalo (2 e 7 dias).
+- **Missões** de rank D a S com equipe ou grupo livre. Chance = poder ÷ dificuldade × 0,75, com biblioteca, relíquias e técnica do Kage, entre 5% e 85% (90% com o bônus da obra). (A 0122, preparada, troca isso: seção 44.) Ninguém morre em D e C. Não há idade mínima em nenhum rank (0118), só patente e líder. A e S têm intervalo (2 e 7 dias).
 - **Expedições** (Torre 3): lugares do mapa com perigos, tesouros e um ponto forte fixo; trazem recursos, relíquias, refugiados e pistas.
 - **Emboscadas:** até 3 ninjas interceptam missões de outras vilas no mapa ao vivo.
 - **Automáticas:** cada equipe pode repetir uma missão ou expedição sozinha, com o jogo fechado. "Enviar todas" escolhe a melhor missão para cada equipe.
@@ -605,3 +605,12 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Barra do topo** (`components/Previa.tsx`): nível do passe, trilha paga, apoio e Recomeçar. `lib/previa.json` tem as recompensas e os desafios da 0119; se a 0119 mudar, exportar de novo.
 - **Onde é montada:** `.github/workflows/pages.yml` na `main`, com o commit do branch fixo. Para atualizar a prévia, trocar o commit ali.
 - **Tirar quando publicar o passe:** apagar `lib/previa.ts`, `lib/previa.json`, `components/Previa.tsx`, os usos de `PREVIA` (Shell, Game, Comprar, push, supabase, layout), as linhas em inglês da prévia e o passo do workflow.
+
+## 44. Força nas missões (migração 0122, preparada, fora do ar)
+
+- **Motivo:** com o teto de 85%, uma equipe com 11 vezes a dificuldade falhava como uma com 1,2 vez, e na falha todos tinham 50% de se ferir, fosse qual fosse o poder.
+- **Chance** (`kv_mission_curve`, igual a `chanceMissao` em `lib/kv.ts`): até 75% nada muda. Daí em diante continua subindo: 1,2 vez 86%, 1,5 vez 94%, 2 vezes 99% e sucesso certo a partir de umas 2,3 vezes. O que aparece como 100% não falha. A obra do país soma 5 pontos em vez de só subir o teto. Em nenhum ponto a chance fica menor do que era.
+- **Perigo de cada ninja** (`kv_mission_harm`): quando dá errado, o risco de ferimento e de morte usa o poder do ninja contra a parte dele (um quarto da dificuldade). Até a parte dele, risco de antes. Com 2 vezes cai para um terço, com 5 vezes ou mais é zero.
+- **Medido em cópia:** equipe de 1 forte e 3 fracos contra rank B: na falha o forte se fere 7,5% (era 51%) e cada fraco 54% (era 50%).
+- Não depende das migrações 0119 a 0121: pode entrar antes ou depois delas, com o mesmo resultado. Expedições e emboscadas não mudam.
+- **Para publicar:** aplicar a 0122, levar para a main só o commit das missões, nota em `lib/notas.ts` e a linha 3 daqui.

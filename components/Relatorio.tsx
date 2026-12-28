@@ -53,7 +53,7 @@ function Relatorio({ kind, id, onClose }: { kind: "m" | "e"; id: number; onClose
           {rd && <div className="mt-2 flex items-center gap-2 rounded-lg border p-1.5 text-xs" style={{ borderColor: TIER[rd.tier].c + "66" }}><RelicIcon code={r.result!.relic!.code} d={rd} size={34} /><span><b style={{ color: TIER[rd.tier].c }}>{rd.name}</b><span className="block text-stone-400">{r.result!.relic!.who} achou essa relíquia {TIER[rd.tier].l.toLowerCase()}.</span></span></div>}</section>
 
         <section><h3 className="mb-2 font-bold">A equipe</h3>
-          {r.power !== undefined && <p className="mb-2 text-xs text-stone-400">Poder {r.power} contra dificuldade {r.diff}{r.team_bonus ? ", com o bônus de 15% da equipe completa" : ""}. Chance de {r.result?.chance}%.</p>}
+          {r.power !== undefined && <p className="mb-2 text-xs text-stone-400">Poder {r.power} contra dificuldade {r.diff}{(r.diff ?? 0) > 0 ? ` (${(r.power / r.diff!).toLocaleString(LOC, { maximumFractionDigits: 1 })} vezes)` : ""}{r.team_bonus ? ", com o bônus de 15% da equipe completa" : ""}. Chance de {r.result?.chance}%.</p>}
           <div className="space-y-1.5">{r.crew.map((c) => { const [t, cls] = SORTE[c.fate]; return (
             <div key={c.id} className="flex items-center gap-3 rounded-lg border border-stone-800 p-2 text-xs"><Avatar r={{ ...c, is_kage: false, role: "ninja" }} clan={s.clans.find((x) => x.id === c.clan_id) ?? null} size={34} />
               <span className="min-w-0 flex-1"><b className="block truncate text-sm">{c.name}</b><span className="text-stone-500">{rankName(c.rank)} · poder {c.power}{c.xp ? ` · +${Math.round(c.xp)} XP` : ""}</span></span>

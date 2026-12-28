@@ -10,7 +10,7 @@ import { Patrulha } from "@/components/Patrulha";
 import { BotaoRelatorio } from "@/components/Relatorio";
 import { Avatar, Item, NinjaPicker, RushButton } from "@/components/ui";
 import { useAntigos } from "@/components/useAntigos";
-import { COUNTRY_NAME, RANKS, facultyIds, hm, missionForm, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
+import { chanceMissao, COUNTRY_NAME, RANKS, facultyIds, hm, missionForm, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
 
 // Manda de uma vez toda equipe que está livre, cada uma na melhor missão que ela aguenta
 function EnviarTodas({ prontas }: { prontas: number }) {
@@ -61,7 +61,7 @@ export default function Missoes() {
     return lead.rank < 2 && !"DC".includes(d.rank) ? "chunin só lidera rank D e C" : lead.rank < d.min_rank ? `exige líder ${RANKS[d.min_rank]}+` : mem.some((r) => r.rank < Math.min(d.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(d.min_rank - 1, 1))}+`
       : !has(d.chunin, (r) => r.rank >= 1, mem) ? `exige ${d.chunin} chunin(s) entre os membros` : !has(d.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(d.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null; };
   const conta = (c: string, go: Resident[]) => { const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
-    return { full, power, chance: Math.round(Math.min(c === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / s.defs.missions[c].diff) * 0.75 * (1 + (s.mods?.miss ?? 0)) * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) }; };
+    return { full, power, chance: Math.round(chanceMissao((power / s.defs.missions[c].diff) * 0.75 * (1 + (s.mods?.miss ?? 0)) * (1 + 0.05 * soft(biblio, 3, 0.2)), c === "d_gato" ? 0.97 : cap) * 100) }; };
   const info = (tm: Team) => {
     const lead = by(tm.leader_id), ms = tm.member_ids.map(by), all = [lead, ...ms], go = all.filter((r): r is Resident => !!r && !why(r)), mem = go.filter((r) => r.id !== tm.leader_id);
     const away = open.find((m) => m.team_id === tm.id);
@@ -101,7 +101,7 @@ export default function Missoes() {
   return (
     <div>
       <h1 className="h1">Missões</h1>
-      <p className="sub">Mande uma equipe montada na <Link href="/academia/" className="underline">Academia</Link> ou um <b>grupo livre</b>: jounins e acima saem sozinhos ou juntos, e chunins lideram até rank C. Cada missão recebe um grupo por vez, traz ryō e experiência e <b>acelera o treino</b> de quem vai. Na volta todos descansam. A chance de sucesso vai até {Math.round(cap * 100)}%{bonus ? <> (bônus da <Link href="/obra/" className="underline">obra do país</Link> por mais {until(s.work!.until!, now)})</> : <>, ou {Math.round((cap + (s.config.work_bonus ?? 0.05)) * 100)}% com a <Link href="/obra/" className="underline">obra do país</Link></>}. Ninguém morre em rank D e C; de B para cima, falhar pode matar, e um leito no <Link href="/hospital/?aba=leitos" className="underline">hospital de outra vila</Link> do caminho reduz esse risco.</p>
+      <p className="sub">Mande uma equipe montada na <Link href="/academia/" className="underline">Academia</Link> ou um <b>grupo livre</b>: jounins e acima saem sozinhos ou juntos, e chunins lideram até rank C. Cada missão recebe um grupo por vez, traz ryō e experiência e <b>acelera o treino</b> de quem vai. Na volta todos descansam. <b>A força da equipe decide</b>: com o poder igual à dificuldade a chance é de 75%, e com 2,5 vezes a dificuldade o sucesso é certo. A <Link href="/obra/" className="underline">obra do país</Link> soma {Math.round((s.config.work_bonus ?? 0.05) * 100)}%{bonus ? <> (valendo por mais {until(s.work!.until!, now)})</> : null}. Se der errado, quanto mais forte o ninja, menor o risco de ele se ferir. Ninguém morre em rank D e C; de B para cima, falhar pode matar, e um leito no <Link href="/hospital/?aba=leitos" className="underline">hospital de outra vila</Link> do caminho reduz esse risco.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-emerald-300">{s.teams.filter((x) => !open.some((m) => m.team_id === x.id)).length}</b> equipe(s) na vila</span>
         <span className="rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1"><b className="text-red-300">{open.length}</b> grupo(s) em missão</span>
