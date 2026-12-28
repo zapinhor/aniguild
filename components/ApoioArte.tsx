@@ -40,7 +40,7 @@ export function CartaoVisitas({ c, clans, vazio }: { c: Cartao; clans: Clan[]; v
     <div className="relative isolate p-4"><FundoVivo k={cos.fv} />
       <div className="flex flex-wrap items-center gap-4">
         {c.photo ? <FotoPerfil src={c.photo} cos={{ bv: cos.bv, bo: cos.bo, au: cos.au, fo: cos.fo }} size={104} className={cos.au ? "mx-7 my-4" : "mx-1"} /> : <FotoPerfil src={c.avatar} cos={cos} size={104} className={cos.au ? "mx-7 my-4" : "mx-1"} vazio={vazio} />}
-        <div className="min-w-0 flex-1 basis-44"><div className="flex items-center gap-2"><VillageCrest flag={c.flag} size={34} /><NomeVila name={c.name} cos={cos} className="text-xl font-bold leading-tight" style={{ color: cor }} /></div>
+        <div className="min-w-0 flex-1 basis-56"><div className="flex items-center gap-2"><VillageCrest flag={c.flag} size={34} /><NomeVila name={c.name} cos={cos} quebra className={`${cos.au ? "text-lg" : "text-xl"} font-bold leading-tight`} style={{ color: cor }} /></div>
           <div className="mt-1 text-sm text-stone-200">{KAGE_TITLES[c.torre ?? 1] ?? "Vila"} · <span style={{ color: COUNTRIES[c.country as Country]?.color }}>{COUNTRIES[c.country as Country]?.name}</span>{c.alianca && <span className="text-sky-300"> · {c.alianca.name}</span>}</div>
           {c.kage && <div className="text-xs text-stone-400">Kage {c.kage}</div>}
           {!!d.t?.length && <div className="mt-2 flex flex-wrap gap-1.5" data-cartao-titulos>{d.t.map((t, i) => <Titulo key={i} p={t} />)}</div>}</div>
