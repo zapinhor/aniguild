@@ -9,7 +9,7 @@ import { Patrulha } from "@/components/Patrulha";
 import { BotaoRelatorio } from "@/components/Relatorio";
 import { Avatar, Item, NinjaPicker, RushButton } from "@/components/ui";
 import { useAntigos } from "@/components/useAntigos";
-import { COUNTRY_NAME, RANKS, age, facultyIds, hm, missionForm, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
+import { COUNTRY_NAME, RANKS, facultyIds, hm, missionForm, rankName, soft, until, type Resident, type Team } from "@/lib/kv";
 
 // Manda de uma vez toda equipe que está livre, cada uma na melhor missão que ela aguenta
 function EnviarTodas({ prontas }: { prontas: number }) {
@@ -57,7 +57,7 @@ export default function Missoes() {
   const has = (n: number | undefined, f: (r: Resident) => boolean, l: Resident[]) => l.filter(f).length >= (n ?? 0);
   // o que a missão exige do grupo (mesma regra do banco)
   const exige = (c: string, lead: Resident, go: Resident[]) => { const d = s.defs.missions[c], mem = go.filter((r) => r.id !== lead.id);
-    return lead.rank < 2 && !"DC".includes(d.rank) ? "chunin só lidera rank D e C" : lead.rank < d.min_rank ? `exige líder ${RANKS[d.min_rank]}+` : mem.some((r) => r.rank < Math.min(d.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(d.min_rank - 1, 1))}+` : !"DC".includes(d.rank) && go.some((r) => age(r) < 16) ? "tem menor de 16 anos"
+    return lead.rank < 2 && !"DC".includes(d.rank) ? "chunin só lidera rank D e C" : lead.rank < d.min_rank ? `exige líder ${RANKS[d.min_rank]}+` : mem.some((r) => r.rank < Math.min(d.min_rank - 1, 1)) ? `exige todos ${rankName(Math.min(d.min_rank - 1, 1))}+`
       : !has(d.chunin, (r) => r.rank >= 1, mem) ? `exige ${d.chunin} chunin(s) entre os membros` : !has(d.jonin, (r) => r.rank >= 2, mem) ? "exige mais 1 jounin além do líder" : !has(d.anbu, (r) => !!r.anbu, go) ? "exige um caçador ANBU" : null; };
   const conta = (c: string, go: Resident[]) => { const full = go.length === 4, power = go.reduce((a, r) => a + r.power, 0) * (s.village.country === "raio" ? 1.1 : 1) * (full ? 1.15 : 1);
     return { full, power, chance: Math.round(Math.min(c === "d_gato" ? 0.97 : cap, Math.max(0.05, (power / s.defs.missions[c].diff) * 0.75 * (1 + (s.mods?.miss ?? 0)) * (1 + 0.05 * soft(biblio, 3, 0.2)))) * 100) }; };
@@ -175,7 +175,7 @@ export default function Missoes() {
           {md.items && <div className="flex flex-wrap gap-2 text-sm">Leva: {Object.entries(md.items).map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}</div>}
           {livre ? <div className="space-y-2" data-grupo-livre>
             <p className="text-xs text-stone-400">{"DC".includes(md.rank) ? "Escolha 1 a 4: um jounin (ou acima) sozinho ou acompanhado, ou um chunin liderando genins e chunins sem equipe." : "Rank " + md.rank + ": o líder precisa ser jounin ou acima. Ele pode ir sozinho ou com outros."} Lidera quem tem a maior patente.</p>
-            <NinjaPicker s={s} now={now} value={grupo} onChange={setGrupo} max={4} noTeams filter={cabe} note={(r) => (r.id === chefe?.id ? "lidera" : `treino ${Math.floor(r.form ?? 0)}%`)} />
+            <NinjaPicker s={s} now={now} value={grupo} onChange={setGrupo} max={4} minAge={0} noTeams filter={cabe} note={(r) => (r.id === chefe?.id ? "lidera" : `treino ${Math.floor(r.form ?? 0)}%`)} />
             {escolha(gs.length)}
             {gs.length > 0 && gBlock && <p className="text-xs text-amber-300">Não dá ainda: {gBlock}.</p>}
             <button className="btn w-full" disabled={!!gBlock} onClick={sendGroup}>{gs.length ? `Enviar ${gs.length === 1 ? gs[0].name : `${gs.length} ninjas`}${gBlock ? "" : ` (${gChance}% de sucesso)`}${custo(gs.length)}` : "Escolha quem vai"}</button>

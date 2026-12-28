@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 28/12/2026, com o banco na migração **0117**. Feito lendo o repositório inteiro (120 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 28/12/2026, com o banco na migração **0118**. Feito lendo o repositório inteiro (121 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -178,7 +178,7 @@ Patentes: estudante (−1), genin (0), chunin (1), jounin (2), jounin de elite (
 
 ## 11. Missões, expedições e patrulha
 
-- **Missões** de rank D a S com equipe ou grupo livre. Chance = poder ÷ dificuldade × 0,75, com biblioteca, relíquias e técnica do Kage, entre 5% e 85% (90% com o bônus da obra). Ninguém morre em D e C. A e S têm intervalo (2 e 7 dias).
+- **Missões** de rank D a S com equipe ou grupo livre. Chance = poder ÷ dificuldade × 0,75, com biblioteca, relíquias e técnica do Kage, entre 5% e 85% (90% com o bônus da obra). Ninguém morre em D e C. Não há idade mínima em nenhum rank (0118), só patente e líder. A e S têm intervalo (2 e 7 dias).
 - **Expedições** (Torre 3): lugares do mapa com perigos, tesouros e um ponto forte fixo; trazem recursos, relíquias, refugiados e pistas.
 - **Emboscadas:** até 3 ninjas interceptam missões de outras vilas no mapa ao vivo.
 - **Automáticas:** cada equipe pode repetir uma missão ou expedição sozinha, com o jogo fechado. "Enviar todas" escolhe a melhor missão para cada equipe.
