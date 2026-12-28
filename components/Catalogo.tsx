@@ -25,7 +25,7 @@ export const Etiqueta = ({ o, n, className = "" }: { o: Origem; n?: number; clas
 export const ExclArte = memo(function ExclArte({ t, c, size = 76 }: { t: string; c: string; size?: number }) {
   const { state } = useGame(), s = state!, v = s.village, kage = s.residents.find((r) => r.is_kage);
   const gente = useMemo(() => [...s.residents].filter((r) => r.status === "morador" && (r.image || r.is_kage)).sort((a, b) => b.power - a.power).slice(0, 3) as unknown as Pessoa[], [s.residents]);
-  if (t === "nm") return <span className="grid w-full place-items-center px-1" style={{ minHeight: size }}><NomeEstilo e={c} className="max-w-full truncate text-base leading-snug">{v.name}</NomeEstilo></span>;
+  if (t === "nm") return <span className="grid w-full place-items-center px-2" style={{ minHeight: size }}><NomeEstilo e={c} name={v.name} className="text-center text-base leading-snug" /></span>;
   if (t === "bv") return <span className="grid place-items-center" style={{ minHeight: size, minWidth: size }}><FotoPerfil src={v.avatar} cos={{ bv: c }} size={Math.round(size * 0.78)} vazio={kage ? <Rosto r={kage} /> : null} /></span>;
   if (t === "fv") return <span className="relative isolate block w-full overflow-hidden rounded-lg border border-stone-700" style={{ height: size }}><FundoVivo k={c} puro mini /></span>;
   return <span className="block w-full overflow-hidden rounded-lg border border-stone-700" style={{ height: size }}><span className="block origin-top-left" style={{ width: 340, transform: `scale(${size / 208})`, transformOrigin: "50% 0", marginLeft: "calc(50% - 170px)" }}><Capa k={c} l={gente} clans={s.clans} fv={v.cos?.fv} /></span></span>;

@@ -70,3 +70,11 @@ export const FundoVivo = memo(function FundoVivo({ k, puro, mini }: { k?: string
     {!puro && <span className="absolute inset-0" style={{ background: "linear-gradient(90deg, #0c0a09b8, #0c0a0966 60%, #0c0a0926)" }} />}
   </span>;
 });
+/** Faixa no formato da cena (16:7), para o fundo vivo aparecer inteiro, com o conteúdo embaixo, como uma capa. Sem fundo vivo, é uma faixa comum. */
+export function FaixaViva({ k, className = "", style, children, ...resto }: { k?: string | null; className?: string; style?: CSSProperties; children: ReactNode } & React.HTMLAttributes<HTMLElement>) {
+  const tem = !!(k && CENAS[k]);
+  return <section {...resto} className={`panel relative isolate overflow-hidden ${tem ? "grid grid-cols-[minmax(0,1fr)] !p-0" : ""} ${className}`} style={tem ? undefined : style}>
+    {tem && <><FundoVivo k={k} puro /><span aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ background: "linear-gradient(transparent 30%, #0c0a09c7)" }} /><span aria-hidden className="aspect-[16/7] w-full [grid-area:1/1]" /></>}
+    <div className={tem ? "min-w-0 self-end p-4 [grid-area:1/1]" : ""}>{children}</div>
+  </section>;
+}

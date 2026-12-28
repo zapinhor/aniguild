@@ -18,7 +18,7 @@ export function Capa({ k, l, clans, fv }: { k: string; l: Pessoa[]; clans: Clan[
   if (!l.length) return null;
   const n = l.length, alt = "h-44 sm:h-52";
   // as pessoas dentro do fundo vivo escolhido (sem escolha, as cerejeiras)
-  if (k === "cena") return <div data-capa={k} className={`relative isolate flex items-end justify-center gap-2 overflow-hidden px-3 pb-3 sm:gap-3 ${alt}`}><FundoVivo k={fv ?? "cerejas"} puro /><span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/3" style={{ background: "linear-gradient(transparent, #0c0a09b3)" }} />
+  if (k === "cena") return <div data-capa={k} className={`relative isolate flex items-end justify-center gap-2 overflow-hidden px-3 pb-3 sm:gap-3 aspect-[16/7] min-h-44 w-full`}><FundoVivo k={fv ?? "cerejas"} puro /><span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/3" style={{ background: "linear-gradient(transparent, #0c0a09b3)" }} />
     {l.map((p, i) => <span key={p.id} className="kv-cx-flutua block min-w-0 flex-1 text-center" style={{ maxWidth: n > 3 ? 84 : 112, marginBottom: Math.round((1 - Math.abs(i - (n - 1) / 2) / Math.max(1, (n - 1) / 2)) * 16), animationDelay: `${-i * 1.3}s` }}><Cara p={p} clans={clans} className="aspect-[4/5] w-full rounded-xl border-2 border-white/80 shadow-[0_8px_18px_#000a] [&_img]:!object-top" /><b className="mt-1 block truncate text-[11px] leading-tight text-white [text-shadow:0_0_4px_#000,0_1px_2px_#000]">{p.name}</b></span>)}</div>;
   if (k === "manga") {
     // quadros cortados na diagonal, como uma página de ação

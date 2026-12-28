@@ -1,6 +1,6 @@
 "use client";
 import { NomeVila } from "@/components/Selo";
-import { FundoVivo } from "@/components/Vivos";
+import { FaixaViva } from "@/components/Vivos";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -66,7 +66,7 @@ export default function Perfil() {
       <h1 className="h1">Perfil do Kage</h1>
       <p className="sub">Sua história no mundo ninja: o que você já fez, sua reputação e o seu Kage.</p>
 
-      <div className="panel relative isolate mb-4 overflow-hidden" style={state?.village.cos?.fv ? undefined : fundoDe(state?.village.cos)}><FundoVivo k={state?.village.cos?.fv} />
+      <FaixaViva k={state?.village.cos?.fv} className="mb-4" style={fundoDe(state?.village.cos)}>
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-600/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-4">
           <button onClick={() => setPick(true)} className="group relative shrink-0" title="Trocar foto">
@@ -93,7 +93,7 @@ export default function Perfil() {
             <div className="mt-1 text-[10px] text-stone-500">{tier.next ? `faltam ${fmt(tier.need)} para ${tier.next}` : "reputação máxima"}</div>
           </div>
         </div>
-      </div>
+      </FaixaViva>
 
       {state && <MeusPremios />}
       {state && <VillageCrestEditor v={state.village} />}

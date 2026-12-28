@@ -271,7 +271,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 /* nomes de apoiador: um degradê que anda devagar, em poucos quadros por segundo para não pesar */
 .kv-nm { background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; font-weight: 700; animation: kv-nm 7s steps(84) infinite; }
 @keyframes kv-nm { from { background-position: 0 0 } to { background-position: 150% 0 } }
-.kv-nm-katon { background-image: linear-gradient(90deg, #f97316, #fde047, #ef4444, #f97316, #fde047, #ef4444, #f97316); } .kv-nm-suiton { background-image: linear-gradient(90deg, #38bdf8, #e0f2fe, #2563eb, #38bdf8, #e0f2fe, #2563eb, #38bdf8); }
+.kv-nm-katon { background-image: linear-gradient(90deg, #fb923c, #fef9c3, #fbbf24, #fb923c, #fef9c3, #fbbf24, #fb923c); } .kv-nm-suiton { background-image: linear-gradient(90deg, #38bdf8, #e0f2fe, #2563eb, #38bdf8, #e0f2fe, #2563eb, #38bdf8); }
 .kv-nm-raiton { background-image: linear-gradient(90deg, #7dd3fc 20%, #fff 24%, #a5b4fc 30%, #7dd3fc 53%, #fff 57%, #a5b4fc 63%, #7dd3fc); animation-duration: 3.4s; } .kv-nm-futon { background-image: linear-gradient(90deg, #86efac, #f0fdf4, #2dd4bf, #86efac, #f0fdf4, #2dd4bf, #86efac); }
 .kv-nm-hyoton { background-image: linear-gradient(90deg, #bae6fd, #fff, #a5f3fc, #93c5fd, #bae6fd, #fff, #a5f3fc); } .kv-nm-sakura { background-image: linear-gradient(90deg, #f9a8d4, #fff1f2, #f472b6, #f9a8d4, #fff1f2, #f472b6, #f9a8d4); }
 .kv-nm-kurama { background-image: linear-gradient(90deg, #ea580c, #fdba74, #b91c1c, #ea580c, #fdba74, #b91c1c, #ea580c); } .kv-nm-rinnegan { background-image: linear-gradient(90deg, #a78bfa, #ede9fe, #7c3aed, #a78bfa, #ede9fe, #7c3aed, #a78bfa); }
@@ -280,6 +280,24 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .kv-nm-kamui { background-image: linear-gradient(90deg, #e2e8f0, #e2e8f0); position: relative; filter: drop-shadow(1px 0 0 #ef4444cc) drop-shadow(-1px 0 0 #22d3eecc); animation: kv-nm-kamui 4.5s steps(1) infinite; }
 @keyframes kv-nm-kamui { 0%,82%,100% { transform: none } 84% { transform: translateX(2px) skewX(-14deg) } 87% { transform: translateX(-2px) skewX(10deg) } 90% { transform: translateX(1px) } 93% { transform: skewX(-22deg) scaleX(.94) } }
 .kv-selo { font-family: "KVSelo"; font-weight: 400; -webkit-text-fill-color: initial; color: #fff; line-height: 1; }
+.kv-nm-sharingan { background-image: linear-gradient(90deg, #f87171, #fff1f2, #ef4444, #f87171, #fff1f2, #ef4444, #f87171); } .kv-nm-itachi { background-image: linear-gradient(90deg, #fca5a5, #fff, #dc2626, #fca5a5, #fff, #dc2626, #fca5a5); } .kv-nm-amaterasu { background-image: linear-gradient(90deg, #ddd6fe, #fff, #fda4af, #ddd6fe, #fff, #fda4af, #ddd6fe); } .kv-nm-raionegro { background-image: linear-gradient(90deg, #e879f9, #fff, #c084fc, #e879f9, #fff, #c084fc, #e879f9); }
+.kv-nm-sangue { background-image: linear-gradient(90deg, #f87171, #fecaca, #dc2626, #f87171, #fecaca, #dc2626, #f87171); } .kv-nm-chuva { background-image: linear-gradient(90deg, #7dd3fc, #f0f9ff, #38bdf8, #7dd3fc, #f0f9ff, #38bdf8, #7dd3fc); } .kv-nm-areia { background-image: linear-gradient(90deg, #fbbf24, #fffbeb, #f59e0b, #fbbf24, #fffbeb, #f59e0b, #fbbf24); }
+.kv-nm-nevoa { background-image: linear-gradient(90deg, #cbd5e1, #fff, #94a3b8, #cbd5e1, #fff, #94a3b8, #cbd5e1); } .kv-nm-folhas { background-image: linear-gradient(90deg, #4ade80, #f7fee7, #22c55e, #4ade80, #f7fee7, #22c55e, #4ade80); } .kv-nm-corvos { background-image: linear-gradient(90deg, #e2e8f0, #fff, #fca5a5, #e2e8f0, #fff, #fca5a5, #e2e8f0); }
+/* elementos atrás do nome (components/NomeFx.tsx): azulejos que andam um passo e voltam sem emenda */
+.kv-nf { position: relative; isolation: isolate; display: block; min-width: 0; max-width: 100%; } .kv-nf-quebra { display: inline-block; }
+.kv-nf:not(.kv-nf-quebra)::before { content: attr(data-n) / ""; position: absolute; inset: 0; z-index: -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #0c0a09; -webkit-text-stroke: .15em #0c0a09; opacity: .8; }
+.kv-nf-quebra > .kv-nm:not(.kv-nm-kamui) { filter: drop-shadow(0 0 .04em #0c0a09) drop-shadow(0 0 .07em #0c0a09); }
+.kv-nf-caixa { position: absolute; inset: -.4em -.7em; z-index: -2; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(90deg, transparent, #000 .7em calc(100% - .7em), transparent), linear-gradient(transparent, #000 .35em calc(100% - .3em), transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 .7em calc(100% - .7em), transparent), linear-gradient(transparent, #000 .35em calc(100% - .3em), transparent); mask-composite: intersect; }
+.kv-nf-frente { z-index: 1; }
+.kv-nf-capa { position: absolute; display: block; }
+.kv-nf-anda { animation: kv-nf-anda 6s linear infinite; } @keyframes kv-nf-anda { to { transform: translate(var(--x), var(--y)) } }
+.kv-nf-pisca { opacity: 0; animation: kv-nf-pisca 1.6s linear infinite; } @keyframes kv-nf-pisca { 0%,9%,18%,44%,100% { opacity: 0 } 3%,13%,22% { opacity: var(--o) } 32% { opacity: calc(var(--o) * .55) } }
+.kv-nf-cintila { animation: kv-nf-cintila 2.6s ease-in-out infinite; } @keyframes kv-nf-cintila { 0%,100% { opacity: .05 } 50% { opacity: var(--o) } }
+.kv-nf-escorre { transform-origin: 50% 0; animation: kv-nf-escorre 5s ease-in-out infinite alternate; } @keyframes kv-nf-escorre { from { transform: scaleY(.55) } to { transform: scaleY(1) } }
+.kv-nf:not([data-anda]) * { animation: none !important; } .kv-nf:not([data-anda]) :is(.kv-nf-pisca, .kv-nf-cintila) { opacity: calc(var(--o) * .6); } .kv-nf:not([data-anda]) .kv-nf-onda { opacity: .8; }
+.kv-nf-gira, .kv-nf-onda { position: absolute; top: 50%; max-width: none; } .kv-nf-gira { animation: kv-cx-rola 5s linear infinite; }
+.kv-nf-onda { opacity: 0; animation: kv-nf-onda 4s linear infinite; } @keyframes kv-nf-onda { from { transform: scale(.15); opacity: 0 } 20% { opacity: 1 } to { transform: scale(1.25); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .kv-nf-anda, .kv-nf-pisca, .kv-nf-cintila, .kv-nf-escorre, .kv-nf-gira, .kv-nf-onda { animation: none; } .kv-nf-pisca, .kv-nf-cintila, .kv-nf-onda { opacity: .6; } }
 /* cenas em camadas: o palco cobre a caixa inteira sem esticar */
 .kv-palco { position: absolute; left: 50%; width: max(100cqw, 228.6cqh); aspect-ratio: 16 / 7; top: calc((100cqh - max(43.75cqw, 100cqh)) * var(--foco, .5)); translate: -50% 0; }
 .kv-palco > *, .kv-palco-camadas, .kv-palco-camadas > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
