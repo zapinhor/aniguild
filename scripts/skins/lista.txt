@@ -1,0 +1,127 @@
+naruto-sabio|17|Naruto's Sage Mode|Modo Sábio|2|.5|.5|1
+naruto-kurama|17|Naruto's Kurama Mode|Modo Kurama|2|.5|.2|.62
+naruto-manto|17|Kyubi Chakra Mode|Manto da Raposa|2|.42|.27|.7
+naruto-asura|17|Asura Kurama Mode|Kurama de Asura|2|.48|.5|1
+naruto-seis-caudas|17|Naruto's Version 2 form|Seis caudas|2|.47|.5|1
+naruto-hokage|17|Naruto Part III|Sétimo Hokage|1|.5|.42|.9
+naruto-genin|17|Naruto Part I|Genin|1|.5|.45|.95
+sasuke-maldicao|13|Sasuke Cursed Mode|Marca da Maldição|2|.55|.5|1
+sasuke-rinnegan|13|Sasuke's Rinnegan|Rinnegan|2|.52|.5|1
+sasuke-susanoo|13|Eternal Mangekyō Armoured Susanoo|Susanoo|2|.5|.42|.9
+sasuke-chidori|13|Sasuke's chidori|Chidori|2|.5|.5|1
+sasuke-akatsuki|13|Sasuke Akatsuki|Akatsuki|1|.5|.2|.9
+sasuke-viajante|13|Sasuke Part 3|Viajante|1|.47|.42|.9
+sasuke-crianca|13|Sasuke child|Criança|1|.6|.5|1
+sakura-byakugou|145|Tsunade&Sakura Byakugo no In|Selo Byakugou|2|.77|.52|.8
+sakura-genin|145|Sakura Part I|Genin|1|.45|.24|.75
+sakura-adulta|145|Sakura Part III|Médica-chefe|1|.45|.45|.95
+kakashi-hokage|85|Hokage Kakashi|Sexto Hokage|2|.55|.5|1
+kakashi-kamui|85|Kamui Lightning Cutter|Kamui Raikiri|2|.66|.5|1
+kakashi-anbu|85|Kakashi ANBU uniform|ANBU|1|.42|.2|.8
+kakashi-lobo|85|Kakashi Anbu|Máscara do Lobo|2|.62|.5|1
+kakashi-jovem|85|Kakashi Hatake full (Younger)|Jovem|1|.42|.25|.8
+itachi-susanoo|14|Itachi's Susanoo|Susanoo|2|.45|.42|.95
+itachi-corvo|14|Sharingan crow|Corvo de Shisui|2|.42|.5|1
+itachi-anbu|14|Uchiha Anbu|ANBU|1|.48|.45|1
+itachi-crianca|14|Itachi Child OL|Criança|1|.5|.26|.75
+shikamaru-chunin|2007|Shikamaru Chunin Part I|Primeiro chunin|1|.5|.2|.6
+shikamaru-conselheiro|2007|Shikamaru Part III|Conselheiro|1|.5|.42|.9
+gaara-kazekage|1662|Gaara Kazekage|Quinto Kazekage|2|.5|.45|1
+gaara-shukaku|1662|Gaara's partial transformation|Meio Shukaku|2|.55|.5|1
+gaara-genin|1662|Gaara in Part I|Genin|1|.48|.45|.95
+gaara-mesa|1662|Kazekage Gaara|No gabinete|1|.5|.38|.8
+gaara-adulto|1662|Gaara Part III|Adulto|1|.5|.45|.95
+jiraiya-sabio|2423|Sage mode|Modo Sábio|2|.5|.42|.8
+jiraiya-jovem|2423|Jiraiya Young|Jovem|1|.5|.21|.62
+jiraiya-sannin|2423|Jiraiya Young Adult|Sannin|1|.5|.33|.9
+minato-kurama|2535|Minato's nine-tails chakra mode|Modo Kurama|2|.42|.24|.65
+minato-sabio|2535|Minato's Sage Mode|Modo Sábio|2|.55|.5|1
+minato-hokage|2535|Minato becomes hokage|Quarto Hokage|2|.52|.5|.95
+minato-rasengan|2535|Minato Rasengan and Kunai|Rasengan|1|.5|.42|.8
+hinata-leoes|1555|Jūho Sōshiken|Punhos dos Leões|2|.5|.5|1
+hinata-byakugan|1555|Hinata's byakugan|Byakugan|1|.5|.5|1
+pain-nagato|3180|Nagato's War Attire|Nagato|1|.55|.18|.75
+pain-inicio|3180|Nagato Early Akatsuki|Primeira Akatsuki|1|.5|.14|.62
+lee-portoes|306|Eight Gates-Rock Lee|Portões abertos|2|.5|.42|.9
+lee-bebado|306|Drunken Fist|Punho Bêbado|1|.42|.45|.95
+lee-genin|306|Rock Lee Part I|Genin|1|.5|.45|.95
+lee-adulto|306|Lee Part III|Adulto|1|.5|.45|.95
+madara-seis|53901|Guy Vs Madara|Seis Caminhos|2|.3|.5|1
+madara-susanoo|53901|Complete Body — Susanoo|Susanoo perfeito|2|.5|.5|1
+madara-era|53901|Madara Warring States|Era dos clãs|1|.55|.2|.85
+madara-crianca|53901|Kid Madara|Criança|1|.5|.3|.7
+obito-juubi|3149|Obito Juubi Jinchuriki|Corpo do Dez-Caudas|2|.5|.5|1
+obito-seis|3149|Obito Second Transformation|Seis Caminhos|2|.5|.22|.72
+obito-mascarado|3149|Obito as the Masked Man|O Mascarado|1|.45|.18|.62
+obito-guerra|3149|ObitoWar|Quarta Guerra|1|.47|.17|.6
+obito-crianca|3149|Kid Obito full|Criança|1|.4|.18|.85
+guy-oitavo|307|Guy's Eight Inner Gates|Oitavo Portão|2|.5|.5|1
+guy-setimo|307|Guy Opening 7th Gate|Sétimo Portão|2|.5|.5|1
+guy-crianca|307|Kid Might Guy|Criança|1|.5|.5|1
+neji-selo|1694|Neji cursemark|Selo da família secundária|1|.5|.45|.95
+neji-byakugan|1694|Neji's Byakugan|Byakugan|1|.5|.45|.95
+neji-genin|1694|Neji Part I|Genin|1|.5|.45|.95
+tsunade-hokage|2767|Tsunade as Hokage|Quinta Hokage|2|.5|.45|1
+tsunade-byakugou|2767|Yin Seal Release|Selo liberado|2|.5|.45|1
+tsunade-crianca|2767|Kid Tsunade|Criança|1|.45|.16|.85
+orochimaru-akatsuki|2455|Orochimaru's Akatsuki Attire|Akatsuki|1|.5|.15|.9
+orochimaru-moderno|2455|Orochimaru Part III|Cientista|1|.5|.45|.95
+orochimaru-crianca|2455|Orochimaru As A Kid|Criança|1|.52|.5|1
+temari-leque|2174|Temari Riding Fan|Leque gigante|2|.5|.45|1
+temari-genin|2174|Temari - Part I|Genin|1|.45|.2|.65
+temari-adulta|2174|Temari Part III New|Adulta|1|.5|.45|.95
+deidara-akatsuki|1902|Deidara - Akatsuki|Akatsuki|1|.45|.18|.85
+sasori-marionete|1900|Puppet Sasori|Corpo de marionete|2|.5|.27|.8
+sasori-hiruko|1900|Hiruko Puppet Mobile|Hiruko|2|.5|.5|1
+sasori-crianca|1900|Sasori Kid 1|Criança|1|.5|.45|.95
+konan-papel|3179|Konan's Paper Transformation|Dança de Papel|2|.5|.5|1
+konan-anjo|3179|Lady Angel|Anjo da Chuva|2|.52|.5|1
+konan-jovem|3179|Young Konan OL|Jovem|1|.5|.28|.8
+kushina-jovem|7302|Kid Kushina|Jovem|1|.63|.22|.6
+sai-adulto|1901|Sai Part III|Adulto|1|.52|.45|.95
+sai-crianca|1901|Sai as a Child|Criança|1|.43|.4|.7
+hashirama-sabio|12464|Hashirama's Sage Mode|Modo Sábio|2|.5|.48|1
+hashirama-hokage|12464|Shodai Hokage|Primeiro Hokage|2|.5|.36|.8
+hashirama-crianca|12464|Kid Hashirama|Jovem|1|.5|.38|.75
+ino-adulta|2009|Ino Part III|Adulta|1|.45|.45|.95
+ino-crianca|2009|Kid Ino|Criança|1|.55|.5|1
+shisui-susanoo|22893|Shisui anime Susanoo|Susanoo|2|.5|.45|1
+shisui-jovem|22893|Shisui Child OL|Jovem|1|.5|.22|.85
+haku-crianca|2039|Haku As A Child|Criança|1|.48|.45|.95
+tobirama-jovem|12465|Kid Tobirama|Jovem|1|.5|.42|.9
+tenten-adulta|3710|Tenten Part III|Adulta|1|.5|.45|.95
+tenten-crianca|3710|Tenten child|Criança|1|.5|.45|.95
+kiba-crianca|3495|Kid Kiba|Criança|1|.42|.42|.85
+bee-duas-caudas|18473|Killer B Version 2|Oito caudas|2|.5|.42|1
+bee-manto|18473|Bee version 1|Manto do Hachibi|2|.5|.5|1
+bee-hachibi|18473|Killer B's Tailed Beast Mode|Gyūki|2|.5|.4|1
+bee-jovem|18473|Kid B Mobile|Jovem|1|.52|.2|.6
+iruka-jovem|2011|Iruka young|Estudante|1|.45|.45|.95
+hidan-ritual|2792|Hidan Ritual|Ritual de Jashin|2|.42|.35|.75
+kimimaro-dragao|3438|Kimimaro Cursed Seal Lv 2|Selo nível 2|2|.5|.42|.95
+kimimaro-maldicao|3438|Kimimaro's curse mark 1|Selo nível 1|2|.5|.22|.75
+kisame-samehada|2672|Kisamehada OL|Fundido à Samehada|2|.5|.36|.95
+yamato-anbu|2006|ANBU Yamato OL|ANBU|1|.5|.24|.85
+asuma-laminas|4775|Asuma With His Chakra Blades|Lâminas de chakra|1|.5|.5|1
+anko-jovem|809|Anko Part I|Jounin|1|.5|.45|.95
+kabuto-sabio|2405|Kabuto's Sage Mode|Modo Sábio|2|.5|.5|1
+kabuto-capuz|2405|Kabuto Part II|Nas sombras|1|.52|.45|.95
+shino-adulto|3428|Shino part III|Professor|1|.5|.45|.95
+hiruzen-hokage|7571|Hiruzen Sarutobi (Hokage)|Terceiro Hokage|2|.5|.17|.85
+hiruzen-jovem|7571|Young Hiruzen Mobile|Jovem|1|.42|.27|.62
+choji-borboleta|2008|Choji Thin|Modo Borboleta|2|.47|.5|1
+kakuzu-mascaras|3178|Kakuzu with masks|Cinco corações|2|.48|.42|.9
+kankuro-adulto|4694|Kankurō Part III|Adulto|1|.5|.45|.95
+mei-lava|23478|Mei spitting Lava|Estilo Fusão|2|.55|.5|1
+mei-adulta|23478|Mei part III|Conselheira|1|.5|.42|.9
+kaguya-terceiro-olho|126069|Rinne Sharingan Awakens|Rinne Sharingan|2|.5|.5|1
+hagoromo-adulto|57883|Adult Hagoromo|Pai dos Ninjas|2|.5|.42|.9
+hagoromo-jovem|57883|Young hagoromo|Jovem|1|.5|.48|1
+raikage-raio|22894|Raiton no yoroi|Armadura de Raio|2|.5|.5|1
+raikage-jovem|22894|Ay4-Young-NM|Jovem|1|.4|.18|.75
+suigetsu-adulto|1903|Suigetsu part III|Adulto|1|.52|.45|.95
+karin-genin|3151|Genin Karin|Genin|1|.5|.5|1
+shizune-jovem|4643|Young Shizune|Jovem|1|.5|.24|.9
+kurenai-antiga|4773|Kurenai Part I|Jounin|1|.48|.45|.9
+juugo-adulto|3152|Jugo Part III|Adulto|1|.5|.45|.95
+danzou-jovem|23424|A Young Danzo|Jovem|1|.5|.5|1
