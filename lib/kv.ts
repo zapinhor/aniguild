@@ -12,6 +12,7 @@ export const ATTR_COLOR: Record<Attr, string> = {
 };
 
 export type { KageLook } from "./kage";
+import { ritmo } from "./apoio";
 import type { KageLook } from "./kage";
 export type Resident = {
   id: number; village_id: string; status: "morador" | "viajante" | "morto" | "desertor" | "capturado";
@@ -44,7 +45,7 @@ export type Village = {
   record: { births?: number }; created_at: string;
   master?: boolean; items: Record<string, number>; prestige: number; protected_until: string | null; invaded_at: string | null;
   traitor_until: string | null; alliance_id: number | null; titles: string[]; kage_level: number; professor_id?: number | null; director_id?: number | null; prof_ids?: number[]; school?: School; chunin_exam?: { starts_at: string; ends_at: string } | null; jonin_exam?: { starts_at: string; ends_at: string; next_at: string } | null; jonin_picks: number; region_id: number | null;
-  cos?: import("./premios").Cos | null; monte?: import("./passe").Rosto5[] | null; keep?: number | null;
+  conv?: number; cos?: import("./premios").Cos | null; monte?: import("./passe").Rosto5[] | null; keep?: number | null;
   region: Region | null; alliance: { id: number; name: string; tag: string } | null; username: string; avatar?: string | null;
 };
 export type Region = { id: number; x: number; y: number; country: string; kind: string; name: string; village_id: string | null; owner_alliance: number | null };
@@ -83,13 +84,13 @@ export const missionForm = (xp: number, rank: number) => (xp / 40) * 3 / FORM_DA
 export function trainOf(s: GameState, r: Resident) {
   if (r.role !== "ninja" || r.rank < 0 || r.is_kage || r.status !== "morador") return null;
   const t = s.teams.find((x) => x.member_ids.includes(r.id)), lead = t && s.residents.find((x) => x.id === t.leader_id && x.status === "morador"), q = lead ? lead.mentor_q : null, form = r.form ?? 0;
-  const rate = formRate(r.rank, q, s.teams.some((x) => x.leader_id === r.id));
+  const rate = formRate(r.rank, q, s.teams.some((x) => x.leader_id === r.id)) / ritmo(s);
   return { form, rate, q, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round(formGain(r.rank, q) * evDe(s.clans.find((c) => c.id === r.clan_id), r)), up: r.base ? Math.round(r.power / (r.portao?.m ? 3 : 1)) - r.base.p : 0 };
 }
 /** Treino sannin: barra própria de quem tem o Modo Sábio, separada da patente (mesmas contas de kv_sage_rate e kv_sage_gain). */
 export function sageOf(s: GameState, r: Resident) {
   if (!r.sage || r.role !== "ninja" || r.rank < 0 || r.status !== "morador") return null;
-  const form = Number(r.sage_form ?? 0), rate = (100 / (r.sage === 2 ? 7 : 10.5)) * (1 + 0.15 * Math.min(4, r.rank));
+  const form = Number(r.sage_form ?? 0), rate = (100 / (r.sage === 2 ? 7 : 10.5)) * (1 + 0.15 * Math.min(4, r.rank)) / ritmo(s);
   return { form, sage: r.sage, days: form >= 100 ? 0 : (100 - form) / rate, gain: Math.round((r.sage === 2 ? 20 : 10) * evDe(s.clans.find((c) => c.id === r.clan_id), r)) };
 }
 export const inDays = (d: number) => (d < 1 ? `${Math.max(1, Math.round(d * 24))} h` : `${d.toFixed(1).replace(".", ",").replace(",0", "")} dia${d >= 1.95 ? "s" : ""}`);

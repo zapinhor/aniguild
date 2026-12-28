@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useGame } from "./Game";
 import { VillageCrest, flagColor } from "./VillageCrest";
+import { NomeVila } from "./Selo";
 import { Avatar, Modal } from "./ui";
 import { useRpc } from "./useRpc";
 import { fmt, rankName, type Resident } from "@/lib/kv";
@@ -18,7 +19,7 @@ export function RankRaid({ raid, sides, hp0, luta }: { raid: number; sides: Lado
   return <><ol className="space-y-1" data-rank-raid>{l.map((x, i) => { const c = flagColor(x), eu = x.id === s.village.id; return <li key={x.id}>
     <button data-vila-raid={x.id} onClick={() => setVer(x)} className={`relative flex w-full items-center gap-2 overflow-hidden rounded-lg border p-1.5 text-left text-xs hover:brightness-125 ${eu ? "border-orange-600" : "border-stone-800"}`}>
       <span className="absolute inset-y-0 left-0 transition-all duration-700" style={{ width: `${(x.dmg / top) * 100}%`, background: c + "2e" }} />
-      <b className="relative w-4 text-center text-stone-500">{i + 1}</b><span className="relative"><VillageCrest flag={x} name={x.name} size={22} /></span><b className="relative min-w-0 flex-1 truncate" translate="no">{x.name}</b>
+      <b className="relative w-4 text-center text-stone-500">{i + 1}</b><span className="relative"><VillageCrest flag={x} name={x.name} size={22} /></span><b className="relative flex min-w-0 flex-1" translate="no"><NomeVila name={x.name} id={x.id} /></b>
       {luta && x.n !== undefined && <span className="relative text-[10px] text-stone-400">{x.n ? `${x.n} em pé` : "todos caíram"}</span>}<b className="relative w-12 text-right text-sm tabular-nums text-orange-300">{pct(x.dmg, total)}%</b></button></li>; })}</ol>
     <p className="mt-1.5 text-[11px] text-stone-500">Toque em uma vila para ver o dano de cada ninja.</p>
     {ver && <Quem raid={raid} v={ver} onClose={() => setVer(null)} />}</>;

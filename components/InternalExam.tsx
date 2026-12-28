@@ -1,5 +1,6 @@
 "use client";
 // Provas internas da vila: Exame Chunin (todo dia, 5 vagas; a vila mestre não tem limite) e Prova Jounin (a cada 2 dias, 5 vagas). As telas da luta servem também à Prova Jounin externa.
+import { NomeVila } from "@/components/Selo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Fighter, type Hit } from "./Fight";
 import { LutaAnimada as FightScene } from "./luta/LutaAnimada";
@@ -75,7 +76,7 @@ export function Line({ d, x, onClick }: { d: D; x: Exam; onClick?: () => void })
 export function Ranking({ x, clan, tag }: { tag: string; x: Exam; clan: (id: number | null) => Clan | null }) {
   return <div className="max-h-[60vh] space-y-1 overflow-y-auto pr-1">{x.n.map((n) => { const ok = n.place! <= x.slots; return (
     <div key={n.id} className={`flex items-center gap-3 rounded-lg border px-2 py-1.5 text-sm ${ok ? "border-amber-700 bg-amber-950/30" : "border-stone-800"}`}><b className={`w-6 text-center tabular-nums ${ok ? "text-amber-300" : "text-stone-500"}`}>{n.place}º</b><Avatar r={{ ...n, is_kage: false, role: "ninja", rank: 1, age: n.age ?? 18, tier: n.tier ?? 0 }} clan={clan(n.clan_id)} size={30} />
-      <span className="min-w-0 flex-1"><b className="block truncate">{n.name}</b>{n.vname && <span className="block truncate text-[10px] font-normal text-stone-500">{n.vname}</span>}{ok && <span className="rounded bg-amber-500 px-1.5 text-[10px] font-black text-stone-950">{tag}</span>}</span><span className="text-right text-xs tabular-nums text-stone-400">tática {n.p1} · {n.wins} vitória{n.wins === 1 ? "" : "s"} · <b className="text-stone-200">{n.total}</b></span></div>); })}</div>;
+      <span className="min-w-0 flex-1"><b className="block truncate">{n.name}</b>{n.vname && <span className="flex min-w-0 text-[10px] font-normal text-stone-500"><NomeVila name={n.vname} id={n.village_id} /></span>}{ok && <span className="rounded bg-amber-500 px-1.5 text-[10px] font-black text-stone-950">{tag}</span>}</span><span className="text-right text-xs tabular-nums text-stone-400">tática {n.p1} · {n.wins} vitória{n.wins === 1 ? "" : "s"} · <b className="text-stone-200">{n.total}</b></span></div>); })}</div>;
 }
 function Fight({ d, x, t, clan }: { d: D; x: Exam; t: number; clan: (id: number | null) => Clan | null }) {
   const a = who(x, d.a), b = who(x, d.b), len = d.e - d.s, done = d.w !== undefined && t >= len, hot = d.h.filter((h) => h[0] <= t).pop();
@@ -95,7 +96,7 @@ export function Live({ x, clock, clan, watch }: { x: Exam; clock: number; clan: 
       {t < x.test || !cur ? <div className="rounded-xl border border-stone-800 bg-[#1d3b2f] p-4 text-center text-emerald-50"><div className="font-ninja text-lg">{t < x.test ? "Infiltre, leia o mapa e volte sem ser visto" : "Os jurados estão somando os pontos"}</div><p className="text-xs text-emerald-100/70">Conta a inteligência, a velocidade e o chakra: vale 40% da nota.</p></div>
         : <div className="mx-auto max-w-3xl"><Fight d={cur} x={x} t={t - cur.s} clan={clan} /></div>}
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="min-w-0"><h3 className={h3}>Na disputa ({x.n.length})</h3><div className="max-h-[50vh] space-y-1 overflow-y-auto pr-1">{[...x.n].sort((a, b) => wins(b.id) - wins(a.id) || (b.p1 ?? 0) - (a.p1 ?? 0)).map((n) => <div key={n.id} className="flex items-center gap-2 text-xs"><Avatar r={{ ...n, is_kage: false, role: "ninja", rank: 1, age: n.age ?? 18, tier: n.tier ?? 0 }} clan={clan(n.clan_id)} size={26} /><b className="min-w-0 flex-1 truncate">{n.name}{n.vname && <span className="block truncate text-[10px] font-normal text-stone-500">{n.vname}</span>}</b><span className="text-stone-400">{n.p1 === undefined ? "em prova…" : `tática ${n.p1} · ${wins(n.id)}v`}</span></div>)}</div></div>
+        <div className="min-w-0"><h3 className={h3}>Na disputa ({x.n.length})</h3><div className="max-h-[50vh] space-y-1 overflow-y-auto pr-1">{[...x.n].sort((a, b) => wins(b.id) - wins(a.id) || (b.p1 ?? 0) - (a.p1 ?? 0)).map((n) => <div key={n.id} className="flex items-center gap-2 text-xs"><Avatar r={{ ...n, is_kage: false, role: "ninja", rank: 1, age: n.age ?? 18, tier: n.tier ?? 0 }} clan={clan(n.clan_id)} size={26} /><b className="min-w-0 flex-1 truncate">{n.name}{n.vname && <span className="flex min-w-0 text-[10px] font-normal text-stone-500"><NomeVila name={n.vname} id={n.village_id} /></span>}</b><span className="text-stone-400">{n.p1 === undefined ? "em prova…" : `tática ${n.p1} · ${wins(n.id)}v`}</span></div>)}</div></div>
         <div className="min-w-0"><h3 className={h3}>Lutas</h3>{!x.duels.length && <p className="text-xs text-stone-500">As duplas saem depois da prova tática.</p>}<div className="max-h-[50vh] space-y-1 overflow-y-auto pr-1">{x.duels.map((d) => <Line key={d.i} d={d} x={x} onClick={() => watch(d)} />)}</div></div>
       </div>
     </section>);

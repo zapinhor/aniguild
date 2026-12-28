@@ -58,3 +58,5 @@ export function favPrimeiro<T>(l: T[], favs: Set<number>, get: (x: T) => unknown
   for (const x of l) ([get(x)].flat().some(e) ? f : r).push(x);
   return f.length ? [...f, ...r] : l;
 }
+/** Quantos moradores comuns já têm foto escolhida e o limite da vila (5, ou 10 para quem apoia). O Kage e os personagens do anime não contam. */
+export function limiteFotos(s: GameState) { return { n: s.residents.filter((r) => r.status === "morador" && !r.is_kage && r.char_id == null && indice[r.id]).length, max: (s.apoio?.on ? s.config.fotos_apoio : s.config.fotos_genericos) ?? 5 }; }

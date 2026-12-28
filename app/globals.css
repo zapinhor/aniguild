@@ -1,5 +1,8 @@
 @import "tailwindcss";
-:root { color-scheme: dark; --font-ninja: "Shojumaru", "Space Grotesk", system-ui, sans-serif; }
+/* selo de apoiador: um caractere só, em cores (scripts/selo/fonte.py). Vem primeiro na lista, mas só vale para ele. */
+@font-face { font-family: "KVSelo"; src: url("data:font/woff2;base64,d09GMgABAAAAAAJ0AAwAAAAABZwAAAIoAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIiQjHgZgADQKhSyEDAE2AiQDDgsOAAQgBV0HTxsVBCgehXGbU6hU6aMIti324RY8z+/v+7XvOWMlVxDtMQ7oOtPEEKc55NeGGWrw58AxXbRGBq8pQWcbjWYT3LA6X2GnpnO/OSy5elBeFYxWy6Js4Jy6aKrQgc4h8l0gCfQG/FEaJJo5ki963SYaFWTHSEJi0OPVc3URIIA3EIhGAI0BKGSATiBVQdPX1D928j9n+v1PoRz/v///j9KL4gWKBpIvgPkleKp1ZQL8mFWUisBOZecElJsXjujUCDzx/9+3Q4AIoJwhPNE7Aacg+BoXC3L11xnoOrJ10XdnxOLWr+qE7Bne1Tjp+i2ceP7apW1EvlPdn5Nyq7hukFPndN/kZxoPfMENNG9yLbyhTrcyJsZxtl+P07Faj4qN1NFKJ8QkwQ4aCTrZHFLJaXLhTmjA7BmNmr+ggXOXX6XbarVYbDZ7xLUOW+ZZ5hmUX/78h5b8ek6mu5VVOxxWt7Lw5LsvCfrfp5H7B65djdgT1fzjY67i9G6d3+P+03o4wSDH8zbtxzvfcsUwU9nZNfQn2GwJ/YWFztiI/oQR4TIcjdGnFdtptG1PvFeDHMZQ+ry9xifnAyHqEeDBvqiUF3H136sdKg1QGAAIKNN/J+hFduRpCwIicvbNpjRncpEJBqWmSZu04OzzIZcIUF3aDcETr7bKwJuwapu5qbPnp9h1oBobZpropAcTTbQwRCd19GOAdZxBDFGixUmc9UBTZ4/zmo2r60g90hBuBA==") format("woff2"); unicode-range: U+E900; font-display: block; }
+@theme { --font-sans: "KVSelo", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; --font-mono: "KVSelo", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+:root { color-scheme: dark; --font-ninja: "KVSelo", "Shojumaru", "Space Grotesk", system-ui, sans-serif; }
 body { @apply bg-stone-950 text-stone-100 antialiased; }
 html[data-tr] body { visibility: hidden; } /* em inglês, espera a troca dos textos (até 6 s) */
 /* fundo: espirais e shurikens bem apagados, como estampa de tecido ninja */
@@ -264,3 +267,27 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @media (prefers-reduced-motion: reduce) {
   [class*="kv-cx-"] { animation: none !important; } .kv-cx-pisca, .kv-cx-sobe, .kv-cx-vaga { opacity: .8; } .kv-cx-vortice, .kv-cx-passa { opacity: 0; } .kv-cx-cai { top: 30%; } .kv-cx-chuva { top: 40%; }
 }
+
+/* nomes de apoiador: um degradê que anda devagar, em poucos quadros por segundo para não pesar */
+.kv-nm { background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; font-weight: 700; animation: kv-nm 7s steps(84) infinite; }
+@keyframes kv-nm { from { background-position: 0 0 } to { background-position: 150% 0 } }
+.kv-nm-katon { background-image: linear-gradient(90deg, #f97316, #fde047, #ef4444, #f97316, #fde047, #ef4444, #f97316); } .kv-nm-suiton { background-image: linear-gradient(90deg, #38bdf8, #e0f2fe, #2563eb, #38bdf8, #e0f2fe, #2563eb, #38bdf8); }
+.kv-nm-raiton { background-image: linear-gradient(90deg, #7dd3fc 20%, #fff 24%, #a5b4fc 30%, #7dd3fc 53%, #fff 57%, #a5b4fc 63%, #7dd3fc); animation-duration: 3.4s; } .kv-nm-futon { background-image: linear-gradient(90deg, #86efac, #f0fdf4, #2dd4bf, #86efac, #f0fdf4, #2dd4bf, #86efac); }
+.kv-nm-hyoton { background-image: linear-gradient(90deg, #bae6fd, #fff, #a5f3fc, #93c5fd, #bae6fd, #fff, #a5f3fc); } .kv-nm-sakura { background-image: linear-gradient(90deg, #f9a8d4, #fff1f2, #f472b6, #f9a8d4, #fff1f2, #f472b6, #f9a8d4); }
+.kv-nm-kurama { background-image: linear-gradient(90deg, #ea580c, #fdba74, #b91c1c, #ea580c, #fdba74, #b91c1c, #ea580c); } .kv-nm-rinnegan { background-image: linear-gradient(90deg, #a78bfa, #ede9fe, #7c3aed, #a78bfa, #ede9fe, #7c3aed, #a78bfa); }
+.kv-nm-ouro { background-image: linear-gradient(90deg, #d4a017, #fff7cc, #b8860b, #d4a017, #fff7cc, #b8860b, #d4a017); } .kv-nm-veneno { background-image: linear-gradient(90deg, #a3e635, #d9f99d, #a21caf, #a3e635, #d9f99d, #a21caf, #a3e635); }
+.kv-nm-seis { background-image: linear-gradient(90deg, #fff, #fde68a, #fb923c, #f9a8d4, #a5b4fc, #fff, #fde68a); }
+.kv-nm-kamui { background-image: linear-gradient(90deg, #e2e8f0, #e2e8f0); position: relative; filter: drop-shadow(1px 0 0 #ef4444cc) drop-shadow(-1px 0 0 #22d3eecc); animation: kv-nm-kamui 4.5s steps(1) infinite; }
+@keyframes kv-nm-kamui { 0%,82%,100% { transform: none } 84% { transform: translateX(2px) skewX(-14deg) } 87% { transform: translateX(-2px) skewX(10deg) } 90% { transform: translateX(1px) } 93% { transform: skewX(-22deg) scaleX(.94) } }
+.kv-selo { font-family: "KVSelo"; font-weight: 400; -webkit-text-fill-color: initial; color: #fff; line-height: 1; }
+@keyframes kv-cx-neve { from { transform: translate(0, -8cqh) } 50% { transform: translate(5cqw, 50cqh) } to { transform: translate(-3cqw, 108cqh) } }
+.kv-cx-neve { top: 0; animation: kv-cx-neve 11s linear infinite; }
+@keyframes kv-cx-gota { from { transform: translate(6cqw, -20cqh) rotate(9deg) } to { transform: translate(-10cqw, 120cqh) rotate(9deg) } }
+.kv-cx-gota { top: 0; animation: kv-cx-gota .9s linear infinite; }
+@keyframes kv-cx-olhos { 0%,40%,48%,100% { opacity: .9; transform: none } 44% { opacity: .9; transform: scaleY(.08) } 60%,84% { opacity: 0 } }
+.kv-cx-olhos { transform-origin: 50% 50% !important; animation: kv-cx-olhos 9s ease-in-out infinite; }
+@keyframes kv-cx-matiz { to { filter: hue-rotate(360deg) } }
+.kv-cx-matiz { animation: kv-cx-matiz 9s steps(72) infinite; }
+@keyframes kv-ap-cai { 0% { transform: translate(0,0); opacity: 0 } 15%,80% { opacity: 1 } 100% { transform: translate(-16px,92px); opacity: 0 } }
+.kv-ap-cai { animation: kv-ap-cai 6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .kv-nm, .kv-ap-cai { animation: none; } .kv-cx-neve, .kv-cx-gota { top: 40%; } }

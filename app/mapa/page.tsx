@@ -1,4 +1,5 @@
 "use client";
+import { NomeVila } from "@/components/Selo";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -181,7 +182,7 @@ function LandVillages({ land, villages, me, onVillage }: { land: Land; villages:
           return (
             <button key={g.id} onClick={() => onVillage(v.id)} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition ${mine ? "border-amber-500 bg-amber-900/30" : "border-stone-700 bg-stone-900/70 hover:border-amber-700 hover:bg-stone-800"}`}>
               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${mine ? "bg-yellow-400" : v.ally ? "bg-blue-500" : v.friend ? "bg-emerald-500" : "bg-red-600"}`} />
-              <span className="min-w-0 flex-1"><b className="text-sm">{v.name}</b>{v.alliance && <span className="ml-1 text-sky-300">[{v.alliance}]</span>}{tag && <span className="ml-1 text-[10px] text-amber-300">{tag}</span>}
+              <span className="min-w-0 flex-1"><b className="inline-flex max-w-full align-bottom text-sm"><NomeVila name={v.name} id={v.id} cos={v.flag?.cos} /></b>{v.alliance && <span className="ml-1 text-sky-300">[{v.alliance}]</span>}{tag && <span className="ml-1 text-[10px] text-amber-300">{tag}</span>}
                 <br /><span className="text-stone-400">Kage {v.kage} · Torre {v.torre} · {v.prestige} prestígio{v.protected ? " · protegida" : ""}</span></span>
               <Icon name="mapa" size={14} className="text-stone-500" />
             </button>

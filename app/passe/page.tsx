@@ -1,5 +1,7 @@
 "use client";
 // Passe de batalha da temporada: recompensas, desafios, guarda-roupa e as metades de Kurama.
+import { NomeVila } from "@/components/Selo";
+import { Catalogo } from "@/components/Catalogo";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FotoPerfil, fundoDe } from "@/components/Cosmeticos";
@@ -19,22 +21,23 @@ import type { Cos } from "@/lib/premios";
 import { fmt, roleLabel, until, type Clan, type Resident } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
 
-type Aba = "recompensas" | "desafios" | "guarda" | "kurama";
+type Aba = "tudo" | "recompensas" | "desafios" | "guarda" | "kurama";
 type Nivel = { n: number; g?: Rec[]; p?: Rec[] };
 export default function PassePage() {
   const { state } = useGame(), { data, reload } = useRpc<Passe>("kv_passe"), [aba, setAba] = useState<Aba | null>(null), [ganhou, setGanhou] = useState<Rec[] | null>(null);
-  useEffect(() => { const a = new URLSearchParams(location.search).get("aba"); if (a && ["recompensas", "desafios", "guarda", "kurama"].includes(a)) setAba(a as Aba); }, []);
+  useEffect(() => { const a = new URLSearchParams(location.search).get("aba"); if (a && ["recompensas", "desafios", "guarda", "kurama", "tudo"].includes(a)) setAba(a as Aba); }, []);
   if (!data) return <div><h1 className="h1">Passe de batalha</h1><p className="text-stone-500">Carregando…</p></div>;
   const aberto = data.s !== null, tab = aba ?? (aberto ? "recompensas" : "guarda");
   return (
     <div className="space-y-4">
       <div><h1 className="h1">Passe de batalha</h1><p className="sub !mb-0">{aberto ? "Complete metas e desafios para subir de nível e pegar recompensas até o fim da temporada. Os cosméticos são seus para sempre." : "O passe não está aberto agora. O que você já ganhou continua aqui para usar."}</p></div>
       {aberto && <Topo d={data} reload={reload} onGanhou={setGanhou} />}
-      <Tabs value={tab} onChange={setAba} items={[...(aberto ? [["recompensas", "Recompensas"], ["desafios", "Desafios"]] as [Aba, string][] : []), ["guarda", `Guarda-roupa (${data.tem.length})`], ["kurama", "Kurama"]]} />
+      <Tabs value={tab} onChange={setAba} items={[...(aberto ? [["recompensas", "Recompensas"], ["desafios", "Desafios"]] as [Aba, string][] : []), ["guarda", `Guarda-roupa (${data.tem.length})`], ["kurama", "Kurama"], ["tudo", "Tudo que dá para desbloquear"]]} />
       {tab === "recompensas" && aberto && <Recompensas d={data} reload={reload} onGanhou={setGanhou} />}
       {tab === "desafios" && aberto && <Desafios d={data} />}
       {tab === "guarda" && <GuardaRoupa d={data} reload={reload} />}
       {tab === "kurama" && <Kurama d={data} reload={reload} />}
+      {tab === "tudo" && <Catalogo d={data} />}
       <Modal open={!!ganhou} onClose={() => setGanhou(null)} title="Recompensas do passe" wide>{ganhou && <><div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3" data-ganhou>{ganhou.map((r, i) => <div key={i} className="kv-pop flex flex-col items-center gap-1.5 rounded-xl border border-amber-800/60 bg-amber-950/20 p-2 text-center text-xs"><RecArte r={r} /><b><RecNome r={r} /></b></div>)}</div>
         <button className="btn mt-4 w-full" onClick={() => { setGanhou(null); if (ganhou.some((r) => r.k === "cos" || r.k === "skin")) setAba("guarda"); }}>{ganhou.some((r) => r.k === "cos" || r.k === "skin") ? "Abrir o guarda-roupa" : "Continuar"}</button></>}</Modal>
       {state!.village.master && <p className="text-xs text-stone-500">A conta mestre não participa do passe.</p>}
@@ -109,7 +112,7 @@ function GuardaRoupa({ d, reload }: { d: Passe; reload: () => void }) {
   const kage = [...tem("olho"), ...tem("peca")], clas = s.clans.filter((c) => c.mine && c.custom);
   if (!d.tem.length && !d.escolhas) return <section className="panel text-sm text-stone-300">Seu guarda-roupa está vazio. Pegue recompensas do passe para começar.</section>;
   return <div className="space-y-4">
-    <section className="panel" data-previa style={fundoDe(cos)}><div className="flex flex-wrap items-center gap-6 px-2 py-3"><FotoPerfil src={v.avatar} cos={cos} size={96} vazio={(() => { const k = s.residents.find((r) => r.is_kage); return k ? <Rosto r={k} /> : null; })()} /><VillageCrest flag={v} size={88} /><div className="min-w-0"><b className="block truncate text-xl">{v.name}</b><Titulo p={cos.t ?? cos.ti} /></div></div></section>
+    <section className="panel" data-previa style={fundoDe(cos)}><div className="flex flex-wrap items-center gap-6 px-2 py-3"><FotoPerfil src={v.avatar} cos={cos} size={96} vazio={(() => { const k = s.residents.find((r) => r.is_kage); return k ? <Rosto r={k} /> : null; })()} /><VillageCrest flag={v} size={88} /><div className="min-w-0"><b className="flex min-w-0 text-xl"><NomeVila name={v.name} cos={v.cos} /></b><Titulo p={cos.t ?? cos.ti} /></div></div></section>
     {Object.entries(LUGAR).map(([t, [slot, nome]]) => tem(t).length > 0 && <section key={t} className="panel" data-lugar={t}><h2 className="mb-2 font-bold">{nome}</h2>{t === "monte" && <p className="mb-2 text-xs text-stone-400">Cada pessoa que assume o cargo de Kage ganha o rosto esculpido no morro da vila: quem fundou e as 3 mais recentes.</p>}
       <div className={grade}><Op on={!cos[slot]} c={`${t}:nada`} faz={() => usa(slot, null)}>Nenhum</Op>{tem(t).map((c) => <Op key={c} on={cos[slot] === partes(c)[1]} c={c} faz={() => usa(slot, c)}><CosArte c={c} size={76} rosto={d.monte[0]} />{t !== "titulo" && <span>{nomeCos(c)}</span>}</Op>)}</div></section>)}
     {kage.length > 0 && <section className="panel" data-lugar="kage"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Olhos e roupas do Kage</h2><Link href="/kage/?editar=1" className="btn btn-sm">Vestir em Meu Kage</Link></div><div className={grade}>{kage.map((c) => <div key={c} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 bg-stone-950 p-2 text-center text-[11px] leading-tight"><CosArte c={c} size={68} /><span>{nomeCos(c)}</span></div>)}</div></section>}
@@ -135,7 +138,7 @@ function Skins({ d, reload }: { d: Passe; reload: () => void }) {
   if (!d.escolhas && !minhas.size) return null;
   const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), l = Object.entries(SKINS).filter(([c, [ch, n]]) => (so === "todas" || (so === "minhas" ? minhas.has(c) : donos.has(ch))) && norm(n).includes(norm(q)));
   const x = sel ? SKINS[sel] : null, r = x ? donos.get(x[0]) : undefined, faz = async (fn: string, a: Record<string, unknown>, m: string) => { setBusy(true); const ok = await act(fn, a, m); setBusy(false); if (ok !== null) { reload(); mudouSkin(); } };
-  return <section className="panel" data-lugar="skin"><h2 className="font-bold">Skins dos personagens</h2><p className="mt-1 text-xs text-stone-400">Outra foto para os personagens do anime da sua vila. É só visual: a força continua a mesma. Você tem <b className="text-sky-300">{c1}</b> escolha{c1 === 1 ? "" : "s"} comum{c1 === 1 ? "" : "ns"} e <b className="text-amber-300">{c2}</b> especia{c2 === 1 ? "l" : "is"}.</p>
+  return <section className="panel" data-lugar="skin"><h2 className="font-bold">Skins dos personagens</h2><p className="mt-1 text-xs text-stone-400">Outra foto para os personagens do anime da sua vila. É só visual: a força continua a mesma. Escolhas livres: comuns <b className="text-sky-300">{c1}</b>, especiais <b className="text-amber-300">{c2}</b>.</p>
     <div className="my-2 flex flex-wrap gap-2">{([["vila", "De quem mora aqui"], ["minhas", `Minhas (${minhas.size})`], ["todas", "Todas"]] as const).map(([k, t]) => <button key={k} className={`chip ${so === k ? "chip-on" : ""}`} onClick={() => setSo(k)}>{t}</button>)}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar personagem" className="input !w-48 !py-1 text-sm" /></div>
     <div className="grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2 overflow-y-auto pr-1">{l.map(([c, [ch, n, t]]) => <button key={c} data-skin={c} onClick={() => setSel(c)} className={`relative overflow-hidden rounded-xl border-2 text-left text-[11px] leading-tight hover:brightness-125 ${minhas.has(c) ? "border-emerald-500" : t === 2 ? "border-amber-700" : "border-stone-700"}`}><img src={skinUrl(c)} alt="" loading="lazy" className={`aspect-square w-full object-cover ${minhas.has(c) ? "" : "brightness-75"}`} /><span className="block p-1.5">{n}</span>{donos.has(ch) && <span className="absolute left-1 top-1 rounded bg-stone-950/85 px-1 text-[10px] text-emerald-300">na vila</span>}</button>)}</div>
     {!l.length && <p className="text-sm text-stone-500">{so === "vila" ? "Nenhum personagem da sua vila tem skin por enquanto. Veja todas para escolher uma para a sua foto de perfil." : "Nada encontrado."}</p>}

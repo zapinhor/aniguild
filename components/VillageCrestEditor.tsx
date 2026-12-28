@@ -1,5 +1,6 @@
 "use client";
 // Editor do logo e da cor da vila.
+import { NomeVila } from "@/components/Selo";
 import { useState } from "react";
 import { shrink } from "./Crest";
 import { useGame } from "./Game";
@@ -37,7 +38,7 @@ export function VillageCrestEditor({ v }: { v: Village }) {
         <div className="grid h-32 w-32 shrink-0 place-items-center rounded-2xl border-2 bg-stone-950" style={{ borderColor: color, boxShadow: `0 0 26px ${color}44` }}>{previa({ size: 104 })}</div>
         <div className="min-w-0 flex-1 basis-56 space-y-2">
           <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Como aparece no jogo</div>
-          <div className="flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/70 p-2 text-sm"><span className="h-9 w-9 shrink-0 rounded-full bg-stone-800" style={{ boxShadow: `0 0 0 2px #0c0a09, 0 0 0 4px ${color}` }} /><div className="min-w-0"><b className="block truncate">Seu ninja</b><span className="flex items-center gap-1 text-xs" style={{ color }}>{previa({ size: 15 })}<span className="truncate">{v.name}</span></span></div></div>
+          <div className="flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/70 p-2 text-sm"><span className="h-9 w-9 shrink-0 rounded-full bg-stone-800" style={{ boxShadow: `0 0 0 2px #0c0a09, 0 0 0 4px ${color}` }} /><div className="min-w-0"><b className="block truncate">Seu ninja</b><span className="flex items-center gap-1 text-xs" style={{ color }}>{previa({ size: 15 })}<NomeVila name={v.name} cos={v.cos} /></span></div></div>
           <div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost btn-sm" onClick={sorteia}>Sortear uma ideia</button><label className="btn-ghost btn-sm cursor-pointer">Enviar imagem<input type="file" accept="image/*" className="hidden" onChange={envia} /></label></div>
         </div>
       </div>

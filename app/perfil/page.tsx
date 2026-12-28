@@ -1,4 +1,6 @@
 "use client";
+import { NomeVila } from "@/components/Selo";
+import { FundoVivo } from "@/components/Vivos";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -64,17 +66,17 @@ export default function Perfil() {
       <h1 className="h1">Perfil do Kage</h1>
       <p className="sub">Sua história no mundo ninja: o que você já fez, sua reputação e o seu Kage.</p>
 
-      <div className="panel relative mb-4 overflow-hidden" style={fundoDe(state?.village.cos)}>
+      <div className="panel relative isolate mb-4 overflow-hidden" style={state?.village.cos?.fv ? undefined : fundoDe(state?.village.cos)}><FundoVivo k={state?.village.cos?.fv} />
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-600/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-4">
           <button onClick={() => setPick(true)} className="group relative shrink-0" title="Trocar foto">
-            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={state?.village.cos} size={112} className="mx-2" vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
+            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={state?.village.cos} size={112} className={state?.village.cos?.au ? "mx-7 my-4" : "mx-2"} vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
             <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:bg-orange-500">trocar foto</span>
           </button>
           <div className="min-w-0 flex-1">
             <div className="font-ninja text-2xl leading-tight">{p.username}</div>
             {p.avatar && <div className="text-xs text-stone-500">foto: {p.avatar.name}</div>}
-            <div className="mt-1 text-sm text-stone-300">Kage de <b>{p.village.name}</b> <span className="text-xs text-stone-500">({KAGE_TITLES[torre] ?? "Vila"})</span>
+            <div className="mt-1 text-sm text-stone-300">Kage de <b className="inline-flex max-w-full align-bottom"><NomeVila name={p.village.name} id={state?.village.id} cos={state?.village.cos} /></b> <span className="text-xs text-stone-500">({KAGE_TITLES[torre] ?? "Vila"})</span>
               <span className="ml-1 text-xs" style={{ color: COUNTRIES[p.village.country]?.color }}>● {COUNTRIES[p.village.country]?.name}</span>
               {p.village.alliance && <span className="ml-1 text-xs text-sky-300">[{p.village.alliance}]</span>}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">

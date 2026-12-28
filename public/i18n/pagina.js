@@ -5,7 +5,8 @@
   var T = null, ligar = false, ligado = false, nomes = new Set(), feito = new WeakMap(), feitoA = new WeakMap();
   var solto = function (n) { var e = n.nodeType === 1 ? n : n.parentElement; return !!e && !FORA.test(e.tagName) && !e.closest("[translate=no]"); };
   function texto(n) {
-    var t = n.nodeValue; if (!t || feito.get(n) === t || !solto(n)) return;
+    var t = n.nodeValue; if (!t) return;
+    t = t.replace(/\uE900/g, ""); if (feito.get(n) === t || !solto(n)) return; // o selo de apoiador (lib/selos.ts) entra e sai sem mudar o texto
     var r = T(t); feito.set(n, r); if (r !== t) n.nodeValue = r;
   }
   function atributos(e) {

@@ -4,10 +4,11 @@ import { Icon } from "./Icon";
 import { AVISOS, desligados, ligarAviso } from "@/lib/avisos";
 import { comVolume, isMuted, onMuteChange, setMuted } from "@/lib/sfx";
 import { VolumeAvisos } from "./VolumeAvisos";
+import { useGame } from "./Game";
 
 // Lista de sons: ouvir e ligar ou desligar cada tipo de aviso (fica salvo neste aparelho)
 export function SonsAvisos() {
-  const [off, setOff] = useState<string[]>([]), [mudo, setMudo] = useState(false);
+  const { state } = useGame(), [off, setOff] = useState<string[]>([]), [mudo, setMudo] = useState(false);
   useEffect(() => { setOff(desligados()); setMudo(isMuted()); return onMuteChange(() => setMudo(isMuted())); }, []);
   return (
     <section className="panel mt-4" id="sons" data-sons>
@@ -16,7 +17,7 @@ export function SonsAvisos() {
       <div className="mb-3 rounded-lg border border-stone-800 bg-stone-950 px-3 py-2"><VolumeAvisos /></div>
       {mudo && <button className="btn mb-3" onClick={() => setMuted(false)}><Icon name="mute" size={16} />O som do jogo está desligado. Ligar</button>}
       <div className="grid gap-2 sm:grid-cols-2">
-        {Object.entries(AVISOS).map(([id, a]) => {
+        {Object.entries(AVISOS).filter(([id]) => id !== "apoio" || state?.apoio).map(([id, a]) => {
           const on = !off.includes(id);
           return (
             <div key={id} className={`flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-950 p-2 ${on ? "" : "opacity-60"}`}>

@@ -1,5 +1,6 @@
 "use client";
 // Exame Chunin ao vivo: sala da prova, Floresta da Morte e arena, com a ficha de cada ninja ao tocar nele.
+import { NomeVila } from "@/components/Selo";
 import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -41,7 +42,7 @@ const Selo = ({ n }: { n: ExamNinja }) => <VillageCrest flag={useFlag(n)} size={
 // etiqueta da equipe na mata: logo e nome da vila, com a faixa na cor dela
 function Placa({ n, fight }: { n: ExamNinja; fight: boolean }) {
   const f = useFlag(n);
-  return <span className={`mx-auto mt-0.5 flex w-fit max-w-[120px] items-center gap-1 rounded border-b-2 px-1 text-[9px] font-semibold text-white ${fight ? "bg-red-800/90" : "bg-black/75"}`} style={{ borderColor: flagColor(f) }}><VillageCrest flag={f} size={13} /><span className="truncate">{n.vname}</span></span>;
+  return <span className={`mx-auto mt-0.5 flex w-fit max-w-[120px] items-center gap-1 rounded border-b-2 px-1 text-[9px] font-semibold text-white ${fight ? "bg-red-800/90" : "bg-black/75"}`} style={{ borderColor: flagColor(f) }}><VillageCrest flag={f} size={13} /><NomeVila name={n.vname} id={n.village_id} /></span>;
 }
 
 // ───────── ficha do ninja ─────────
@@ -165,7 +166,7 @@ function Classroom({ x, clan, clock, open }: LiveProps) {
               <span className={`mx-auto block w-fit ${out ? "opacity-20 grayscale" : busy ? "kv-bob" : ""}`} style={{ animationDelay: `${-(i % 7) * 0.17}s` }}><Marcado n={n} size={44}><Avatar r={{ id: n.resident_id ?? 100000 + n.id, name: n.name, sex: n.sex, image: n.image, is_kage: false, tier: n.tier, role: "ninja", rank: 0, age: n.age ?? 14 }} clan={clan(n.clan_id)} size={44} /></Marcado></span>
               <span className={`relative -mt-2 block rounded-t-md border-t-4 px-1 pb-1.5 pt-2.5 shadow-md ${ev ? "border-amber-400 bg-[#8a5a24]" : "border-[#c89b63] bg-[#8f6539] group-hover:bg-[#a17443]"}`}>
                 <i className="absolute left-1/2 top-[-9px] h-2.5 w-8 -translate-x-1/2 -skew-x-12 bg-stone-50 shadow" />{busy && <i className="kv-write absolute left-1/2 top-[-17px] h-3.5 w-[2.5px] bg-stone-900" />}
-                <b className="block truncate text-[11px] text-white">{n.name}</b><span className="flex items-center justify-center gap-1 text-[9px] text-amber-100/90"><Selo n={n} /><span className="truncate">{n.vname}</span></span>
+                <b className="block truncate text-[11px] text-white">{n.name}</b><span className="flex items-center justify-center gap-1 text-[9px] text-amber-100/90"><Selo n={n} /><NomeVila name={n.vname} id={n.village_id} /></span>
                 <span className={`block text-[10px] font-semibold ${out ? "text-red-200" : "text-amber-50"}`}>{out ? (n.note?.startsWith("desist") ? "desistiu" : "reprovado") : over ? `nota ${Math.round(n.p1)}` : `${answered(n, q)}/${q}`}</span></span>
             </button>);
         })}

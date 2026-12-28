@@ -1,5 +1,6 @@
 "use client";
 // Expedições: cartões de lugares que se comparam, ficha completa do lugar e envio da equipe com a chance ao vivo.
+import { horasMin, ritmo } from "@/lib/apoio";
 import { useMemo, useState } from "react";
 import { DesignarExpedicao } from "./Automaticas";
 import { useGame, useNow } from "./Game";
@@ -13,7 +14,7 @@ import { TIER } from "@/lib/relics";
 
 export const PERIGO = ["", "Fácil", "Médio", "Difícil", "Mortal"], PERIGO_COR = ["", "#4ade80", "#facc15", "#fb923c", "#f87171"];
 const FALHA: Record<string, string> = { ferido_leve: "voltar ferido", atraso: "voltar ferido", ferido_grave: "ferimento grave ou morte", captura: "ferimento ou captura", morte: "ferimento ou morte" };
-export const HorasTabs = ({ h, set }: { h: Hours; set: (h: Hours) => void }) => <div className="flex gap-1">{([2, 8, 24] as const).map((x) => <button key={x} type="button" aria-pressed={h === x} onClick={() => set(x)} className={`flex-1 rounded-lg border px-3 py-1.5 text-sm ${h === x ? "border-red-500 bg-red-950/40" : "border-stone-700 text-stone-400"}`}>{x} horas</button>)}</div>;
+export function HorasTabs({ h, set }: { h: Hours; set: (h: Hours) => void }) { const k = ritmo(useGame().state!); return <div className="flex gap-1">{([2, 8, 24] as const).map((x) => <button key={x} type="button" aria-pressed={h === x} onClick={() => set(x)} className={`flex-1 rounded-lg border px-3 py-1.5 text-sm ${h === x ? "border-red-500 bg-red-950/40" : "border-stone-700 text-stone-400"}`}>{x} horas{k < 1 && <span className="block text-[11px] text-amber-200">volta em {horasMin(x * 60 * k)}</span>}</button>)}</div>; }
 const faixa = (a: number, b: number) => (Math.round(a) === Math.round(b) ? `${Math.round(a)}` : `${Math.round(a).toLocaleString("pt-BR")} a ${Math.round(b).toLocaleString("pt-BR")}`);
 
 const Dom = ({ g }: { g: string }) => <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ color: GIFT[g].c, background: GIFT[g].c + "1f" }}><Icon name={GIFT[g].icon} size={12} />{GIFT[g].l}</span>;

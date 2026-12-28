@@ -1,4 +1,5 @@
 "use client";
+import { ritmo } from "@/lib/apoio";
 import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
@@ -26,7 +27,7 @@ export default function Construcoes() {
   const torre = s.buildings.torre?.level ?? 1;
   const builders = s.residents.filter((r) => r.status === "morador" && r.role === "civil" && r.job === "construtor" && age(r) >= 16).length;
   const busy = Object.values(s.buildings).filter((b) => b.building_until).length, livre = builders > busy;
-  const fila = s.buildings.casa?.building_until ? (s.buildings.casa.queue ?? 0) + 1 : 0, cabem = Math.max(0, (s.config.house_queue ?? 20) - fila), horas = s.defs.buildings.casa.hours;
+  const fila = s.buildings.casa?.building_until ? (s.buildings.casa.queue ?? 0) + 1 : 0, cabem = Math.max(0, (s.config.house_queue ?? 20) - fila), horas = s.defs.buildings.casa.hours * ritmo(s);
   const n = Math.max(1, Math.min(qtd, Math.max(1, cabem)));
 
   const cards = ORDER.map((k) => {
@@ -80,7 +81,7 @@ export default function Construcoes() {
                   : gate ? <p className="text-xs text-stone-500">O próximo nível precisa da Torre do Kage nível {gate}.</p> : (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     {cost.wood > 0 && <Res k="wood" v={v.wood} need={cost.wood} />}{cost.stone > 0 && <Res k="stone" v={v.stone} need={cost.stone} />}{cost.ryo > 0 && <Res k="ryo" v={v.ryo} need={cost.ryo} />}{itens.map(([it, q]) => <Item key={it} k={it} need={q} s={s} />)}
-                    <span className="text-xs text-stone-500">~{(d.hours * prox).toFixed(0)} h</span>
+                    <span className="text-xs text-stone-500">~{(d.hours * prox * ritmo(s)).toFixed(0)} h</span>
                     <button className="btn btn-sm ml-auto" disabled={!livre} title={livre ? "" : "Todos os construtores estão ocupados"} onClick={() => act("kv_build", { p_kind: k }, `Obra iniciada: ${BUILD_LABEL[k]}.`)}>{lvl === 0 ? "Construir" : `Subir para ${prox}`}</button>
                   </div>)}
               </div>

@@ -1,5 +1,6 @@
 "use client";
 // Bestas com cauda: desenho, luta ao vivo (1º ato: enfraquecer a besta; 2º ato: duplas disputam o selo) e faixa do evento.
+import { NomeVila } from "@/components/Selo";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useNow, useGame } from "./Game";
@@ -75,7 +76,7 @@ export function BeastBattle({ e, b, clock, me, replay }: { e: BeastEvent; b: Bea
                 <div className={`flex justify-center ${on ? (hot!.b ? "kv-shake" : "kv-leap") : h > 0 && !act2 ? "kv-hop" : ""}`}><Pair t={x} clan={clan} size={34} /></div>
                 {on && <b key={hot!.s} className={`kv-float absolute -top-3 left-1/2 text-xs ${hot!.b ? "text-red-400" : "text-amber-200"}`}>{hot!.b ? `−${hot!.d}` : hot!.t}</b>}
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-900"><div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${h}%` }} /></div>
-                <div className={`truncate text-[10px] font-semibold ${x.v === me ? "text-orange-300" : "text-stone-100"}`}>{x.vname}</div>
+                <div className={`truncate text-[10px] font-semibold ${x.v === me ? "text-orange-300" : "text-stone-100"}`}><NomeVila name={x.vname} id={x.v} /></div>
               </div>); })}</div>
           </> : <SealDuel d={duel} a={team(duel.a)!} b={team(duel.b)!} beast={b} t={t} clan={clan} />}
         </div>
@@ -97,7 +98,7 @@ function SealDuel({ d, a, b, beast, t, clan }: { d: BeastDuel; a: BeastTeam; b: 
     <div className={`min-w-0 flex-1 text-center ${done && !won ? "opacity-50 grayscale" : ""}`}>
       <div className={`relative flex justify-center ${hit ? "kv-shake" : atk ? (i ? "kv-dash-l" : "kv-dash-r") : "kv-hop"}`}><Pair t={x} clan={clan} size={58} />{hit && <b key={l[0]} className="kv-float absolute -top-4 text-xl text-red-400">{l[6] === "esquiva" ? "esquivou" : `−${danoNum(l, hpDe([x]))}`}</b>}</div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-stone-900"><div className="h-full transition-all duration-500" style={{ width: `${hp[i]}%`, background: corVida(hp[i]) }} /></div><div className="mt-0.5 text-[11px] tabular-nums text-stone-200">{vidaTxt(hp[i], hpDe([x]))}</div>
-      <div className={`mt-1 truncate text-sm font-bold ${won ? "text-amber-300" : "text-stone-100"}`}>{x.vname}</div><div className="truncate text-[11px] text-stone-300">{pair(x)}</div>
+      <div className={`mt-1 truncate text-sm font-bold ${won ? "text-amber-300" : "text-stone-100"}`}><NomeVila name={x.vname} id={x.v} /></div><div className="truncate text-[11px] text-stone-300">{pair(x)}</div>
     </div>); };
   return <div className="pb-4"><div className="mx-auto my-2 w-1/3 max-w-[130px] opacity-80"><BeastArt scene b={beast} className="aspect-[225/280]" /></div><div className="mb-2 text-center text-sm font-bold text-amber-200">{d.r}</div>
     <div className="flex items-start gap-3 rounded-xl bg-black/60 p-3">{side(a, 0)}<span className="pt-4 text-xl font-black text-stone-400">×</span>{side(b, 1)}</div>

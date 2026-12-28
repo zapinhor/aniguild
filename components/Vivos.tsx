@@ -1,0 +1,58 @@
+"use client";
+// Bordas vivas e fundos vivos, só de quem apoia. Desenhados aqui, em SVG e CSS, com movimento de posição, giro e transparência.
+import { memo, useId, type CSSProperties, type ReactNode } from "react";
+
+const h = (n: number) => { const x = Math.sin(n * 78.23 + 4.7) * 43758.5453; return x - Math.floor(x); }, volta = (n: number, de = 0) => Array.from({ length: n }, (_, i) => de + (i * 360) / n);
+const PETALA = "M0 -5 C1 -3.5 2.5 -6 4 -3 C5 1 2 5 0 6 C-2 5 -5 1 -4 -3 C-2.5 -6 -1 -3.5 0 -5Z", FOLHA = "M0 -7 C5 -5 6 2 0 8 C-6 2 -5 -5 0 -7Z";
+// ponto no contorno de um quadrado de 88, para espalhar coisas pela borda
+const beira = (t: number): [number, number] => { const p = ((t % 1) + 1) % 1 * 4, l = Math.floor(p), k = (p - l) * 88 - 44; return l === 0 ? [k, -44] : l === 1 ? [44, k] : l === 2 ? [-k, 44] : [-44, -k]; };
+const raio = (n: number, len: number) => { let d = "M0 0"; for (let i = 1; i <= 6; i++) d += ` L${((len * i) / 6).toFixed(1)} ${i === 6 ? 0 : ((h(n * 7 + i) - 0.5) * 13).toFixed(1)}`; return d; };
+
+/* ---------- bordas vivas da foto ---------- */
+export function BordaViva({ k }: { k: string }) {
+  const id = useId().replace(/:/g, ""), R = (p: React.SVGProps<SVGRectElement>) => <rect x="-44" y="-44" width="88" height="88" rx="15" fill="none" {...p} />;
+  const anel = (a: string, b: string, w = 6) => <><R stroke="#0c0a09" strokeWidth={w + 3} /><R stroke={a} strokeWidth={w} /><rect x={-44 + w / 2 - 1} y={-44 + w / 2 - 1} width={90 - w} height={90 - w} rx="12" fill="none" stroke={b} strokeWidth="1.2" /></>;
+  const flor = (x: number, y: number, z: number, key: number) => <g key={key} transform={`translate(${x} ${y}) scale(${z})`}>{volta(5).map((a) => <path key={a} transform={`rotate(${a}) translate(0 -5)`} d={PETALA} fill="#fbcfe8" stroke="#be185d" strokeWidth=".8" />)}<circle r="2.4" fill="#f59e0b" /></g>;
+  return <svg aria-hidden data-borda-viva={k} viewBox="-50 -50 100 100" className="kv-cx pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+    {k === "cerejeira" ? <>{anel("#7a4a34", "#c08a6a", 5)}<path d="M-46 30 C-52 0 -44 -30 -30 -46 C-14 -52 14 -46 30 -48" fill="none" stroke="#5b3424" strokeWidth="4" strokeLinecap="round" />{[[-46, 18, 1], [-47, -8, 1.25], [-38, -36, 1.5], [-14, -48, 1.2], [12, -46, 1], [31, -47, 1.35], [45, 34, 0.9], [36, 45, 1.1]].map(([x, y, z], i) => flor(x, y, z, i))}
+        {Array.from({ length: 9 }, (_, i) => <g key={i} className="kv-ap-cai" style={{ animationDelay: `${-i * 0.7}s`, animationDuration: `${5 + h(i) * 3}s` }}><path transform={`translate(${-50 + h(i + 5) * 100} -40) rotate(${h(i) * 360})`} d={PETALA} fill="#f9a8d4" /></g>)}</>
+      : k === "prisma" ? <g className="kv-cx-matiz"><linearGradient id={id} x1="0" y1="0" x2="1" y2="1">{["#f87171", "#fbbf24", "#4ade80", "#38bdf8", "#a78bfa", "#f472b6"].map((c, i) => <stop key={c} offset={i / 5} stopColor={c} />)}</linearGradient><R stroke="#0c0a09" strokeWidth="10" /><R stroke={`url(#${id})`} strokeWidth="7" /><R stroke="#fff" strokeOpacity=".7" strokeWidth="1" />{volta(4, 45).map((a) => <path key={a} transform={`rotate(${a}) translate(0 -60) scale(1.1)`} d="M0 -8 L5 0 L0 8 L-5 0Z" fill={`url(#${id})`} stroke="#fff" strokeWidth="1" />)}</g>
+      : k === "neon" ? <><R stroke="#0c0a09" strokeWidth="9" />{[["#22d3ee", 7, 0.28], ["#22d3ee", 3.4, 0.7], ["#ecfeff", 1.4, 1]].map(([c, w, o], i) => <R key={i} stroke={c as string} strokeWidth={w as number} strokeOpacity={o as number} className={i === 0 ? "kv-cx-pisca2" : ""} />)}<rect x="-38" y="-38" width="76" height="76" rx="10" fill="none" stroke="#e879f9" strokeWidth="1.8" strokeDasharray="60 16" className="kv-cx-anda" /></>
+      : k === "raikiri" ? <>{anel("#1e3a8a", "#93c5fd", 6)}{[0, 1, 2].map((g) => <g key={g} className="kv-cx-pisca" style={{ animationDelay: `${-g * 0.47}s` }}>{volta(4).map((a, i) => <g key={a} transform={`rotate(${a}) translate(${-44 + h(g * 4 + i) * 26} -45)`}><path d={raio(g * 4 + i, 40)} fill="none" stroke="#38bdf8" strokeOpacity=".6" strokeWidth="5" /><path d={raio(g * 4 + i, 40)} fill="none" stroke="#f0f9ff" strokeWidth="1.7" /></g>)}</g>)}</>
+      : k === "manda" ? <>{anel("#5b21b6", "#c4b5fd", 9)}<R stroke="#1e1033" strokeWidth="9" strokeDasharray="3 6" className="kv-cx-anda" strokeOpacity=".55" /><g transform="translate(36 -46) rotate(18)"><path d="M-17 -8 C-6 -17 14 -13 21 1 C14 11 -6 14 -17 8Z" fill="#6d28d9" stroke="#0c0a09" strokeWidth="2" /><path d="M-9 -11 L-13 -20 L-3 -13Z M3 -13 L4 -23 L11 -11Z" fill="#ddd6fe" stroke="#0c0a09" strokeWidth="1.2" /><ellipse cx="6" cy="-4" rx="3.8" ry="2.7" fill="#a3e635" stroke="#0c0a09" strokeWidth=".9" /><path d="M6 -6.4 V-1.6" stroke="#0c0a09" strokeWidth="1.3" /><path className="kv-cx-pisca2" d="M20 3 L28 6 L33 3 M28 6 L32 10" fill="none" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" /></g></>
+      : k === "gelo" ? <>{anel("#7dd3fc", "#f0f9ff", 6)}{Array.from({ length: 22 }, (_, i) => { const [x, y] = beira(i / 22 + 0.02), a = (Math.atan2(y, x) * 180) / Math.PI + 90, t = 7 + h(i) * 9; return <path key={i} transform={`translate(${x} ${y}) rotate(${a})`} d={`M-4 2 L0 ${-t} L4 2Z`} fill={i % 3 ? "#bae6fd" : "#f0f9ff"} stroke="#0369a1" strokeWidth=".9" />; })}{[0, 1, 2, 3].map((i) => { const [x, y] = beira(i / 4 + 0.11); return <g key={i} transform={`translate(${x} ${y})`}><path className="kv-cx-pisca2" style={{ animationDelay: `${-i * 0.6}s` }} d="M0 -7 L1.5 -1.5 L7 0 L1.5 1.5 L0 7 L-1.5 1.5 L-7 0 L-1.5 -1.5Z" fill="#fff" /></g>; })}</>
+      : k === "jade" ? <>{anel("#047857", "#a7f3d0", 7)}<R stroke="#fbbf24" strokeWidth="1.2" strokeDasharray="2 7" />{volta(4, 45).map((a) => <g key={a} transform={`rotate(${a}) translate(0 -60)`}><circle r="6.5" fill="#10b981" stroke="#064e3b" strokeWidth="1.5" /><circle r="2.4" fill="#0c0a09" /></g>)}<g transform="translate(0 46)"><g className="kv-cx-cauda"><path d="M0 0 V6" stroke="#fbbf24" strokeWidth="1.6" /><path d="M0 5 C6 5 9 10 6 15 C4 19 -4 19 -6 15 C-9 10 -6 5 0 5Z M0 10 a2 2 0 1 0 .1 0Z" fill="#34d399" stroke="#064e3b" strokeWidth="1.2" fillRule="evenodd" /><path d="M-2.500 18 L-3.500 27 M0 18 V28 M2.500 18 L3.500 27" stroke="#dc2626" strokeWidth="1.5" /></g></g></>
+      : <>{anel("#6b4423", "#c99a5b", 8)}{Array.from({ length: 4 }, (_, i) => <path key={i} transform={`rotate(${i * 90})`} d="M-50 -40 C-30 -56 -12 -40 6 -50 C22 -58 36 -44 50 -48" fill="none" stroke={i % 2 ? "#7c5230" : "#5a3a1e"} strokeWidth="5" strokeLinecap="round" />)}{Array.from({ length: 16 }, (_, i) => { const [x, y] = beira(i / 16 + 0.03); return <g key={i} transform={`translate(${x} ${y})`}><g className="kv-cx-cauda" style={{ animationDelay: `${-i * 0.4}s` }}><path transform={`rotate(${h(i) * 360}) scale(${0.75 + h(i + 3) * 0.5})`} d={FOLHA} fill={["#4ade80", "#16a34a", "#fbbf24"][i % 3]} stroke="#14532d" strokeWidth=".9" /></g></g>; })}</>}
+  </svg>;
+}
+
+/* ---------- fundos vivos ---------- */
+const CEU: Record<string, CSSProperties> = {
+  cerejas: { background: "radial-gradient(circle at 78% 24%, #ffe4e6 0 7%, transparent 8%), linear-gradient(#4c1d3a, #9d3b63 58%, #3b1027)" }, neve: { background: "linear-gradient(#0f1b2d, #35506e 60%, #dbe7f3 61%, #9fb4cb)" },
+  lanternas: { background: "linear-gradient(#0b1030, #3b1b4a 60%, #7c2d12)" }, floresta: { background: "linear-gradient(#04130c, #0c3322 60%, #04130c)" },
+  chuva: { background: "linear-gradient(#0b1220, #25344a 70%, #0b1220)" }, deserto: { background: "radial-gradient(circle at 74% 26%, #fff3c4 0 8%, transparent 9%), linear-gradient(#c2703d, #f0b768 55%, #a9713a 56%, #7a4a22)" },
+};
+const MORRO: Record<string, ReactNode> = {
+  cerejas: <><path d="M0 100 V74 Q60 58 130 70 T260 66 T400 76 V100Z" fill="#2a0c1c" /><path d="M-6 100 C10 70 6 44 26 26 M12 62 C26 52 36 50 46 38" stroke="#1c0812" strokeWidth="7" fill="none" /><g fill="#f9a8d4">{[[24, 22, 20], [46, 32, 15], [6, 30, 17], [32, 10, 13], [60, 20, 9]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fillOpacity={0.75 + (i % 2) * 0.2} />)}</g></>,
+  neve: <><path d="M0 62 L70 26 L120 58 L190 18 L260 60 L330 30 L400 60 V64 H0Z" fill="#1e3047" /><path d="M70 26 L56 34 L68 38 L78 33 L92 40Z M190 18 L170 30 L186 34 L200 28 L216 34Z M330 30 L316 38 L332 40 L348 40Z" fill="#f1f5f9" /></>,
+  lanternas: <path d="M0 100 V80 H30 V70 L52 58 L74 70 V80 H140 V72 L170 56 L200 72 V80 H280 V66 L304 52 L328 66 V80 H400 V100Z" fill="#12091c" />,
+  floresta: <><g fill="#071d13">{[10, 74, 150, 236, 318, 384].map((x, i) => <path key={x} d={`M${x} 100 C${x + 8} 60 ${x + 2} 30 ${x - 2} 0 H${x + 16 + (i % 2) * 8} C${x + 16} 34 ${x + 14} 60 ${x + 26} 100Z`} />)}</g><path d="M0 100 V86 Q50 74 110 86 T230 84 T400 88 V100Z" fill="#03100a" /></>,
+  chuva: <g fill="#0a1019">{[[8, 34, 26], [44, 18, 20], [76, 46, 30], [130, 10, 24], [166, 40, 34], [226, 24, 22], [262, 50, 40], [320, 14, 26], [358, 38, 34]].map(([x, y, w], i) => <g key={i}><rect x={x} y={y} width={w} height={100 - y} /><rect x={x + w / 2 - 1} y={y - 9} width="2" height="10" />{i % 2 === 0 && <rect x={x + 5} y={y + 8} width="3" height="4" fill="#fbbf24" fillOpacity=".7" />}</g>)}</g>,
+  deserto: <><path d="M0 100 V66 Q90 44 180 64 T400 58 V100Z" fill="#8f5a2b" /><path d="M0 100 V82 Q120 62 230 80 T400 76 V100Z" fill="#6b3f1c" /></>,
+};
+/** Fundo que se mexe, atrás do conteúdo. Quem chama precisa ser relative e isolate. */
+export const FundoVivo = memo(function FundoVivo({ k, puro }: { k?: string | null; puro?: boolean }) {
+  if (!k || !CEU[k]) return null;
+  const mil = (n: number, cl: string, dur: number, var_: number, filho: (i: number) => ReactNode, st?: (i: number) => CSSProperties) => Array.from({ length: n }, (_, i) => <i key={i} className={cl} style={{ left: `${h(i + 1) * 100}%`, animationDelay: `${-h(i + 70) * dur * 1.6}s`, animationDuration: `${dur + h(i + 12) * var_}s`, ...st?.(i) }}>{filho(i)}</i>);
+  const p = (d: string, c: string, z: number) => <svg viewBox="-8 -8 16 18" className="block" style={{ width: z, height: z }}><path d={d} fill={c} /></svg>;
+  return <span aria-hidden data-fundo-vivo={k} className="kv-cx-cena pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" style={CEU[k]}>
+    <svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">{MORRO[k]}</svg>
+    {k === "cerejas" ? mil(18, "kv-cx-cai", 8, 6, (i) => p(PETALA, ["#fbcfe8", "#f9a8d4", "#fff1f2"][i % 3], 8 + h(i) * 6))
+      : k === "neve" ? mil(26, "kv-cx-neve", 7, 7, (i) => <b className="block rounded-full bg-white" style={{ width: 2 + h(i) * 4, height: 2 + h(i) * 4, opacity: 0.55 + h(i + 3) * 0.45 }} />)
+      : k === "lanternas" ? mil(11, "kv-cx-sobe", 13, 9, (i) => <svg viewBox="-12 -16 24 34" className="block" style={{ width: 11 + h(i + 8) * 10 }}><path d="M-8 -9 H8 V9 H-8Z" fill="#fb923c" stroke="#7c2d12" strokeWidth="1.5" /><path d="M-5 -5 H5 V6 H-5Z" fill="#fef08a" /><path d="M-9 -11 H9 V-8 H-9Z M-9 8 H9 V11 H-9Z" fill="#7c2d12" /></svg>)
+      : k === "floresta" ? mil(6, "kv-cx-olhos", 9, 5, () => <svg viewBox="0 0 26 8" className="block w-6"><path d="M1 4 Q5 0 10 4 Q5 7 1 4Z M16 4 Q21 0 25 4 Q21 7 16 4Z" fill="#facc15" /></svg>, (i) => ({ left: `${8 + h(i + 2) * 82}%`, top: `${18 + h(i + 5) * 56}%` }))
+      : k === "chuva" ? mil(24, "kv-cx-gota", 0.7, 0.5, () => <b className="block bg-sky-100/60" style={{ width: 1, height: 16 }} />)
+      : mil(20, "kv-cx-vento", 5, 5, (i) => <b className="block rounded-full bg-amber-100" style={{ width: 14 + h(i) * 34, height: 1.5, opacity: 0.35 + h(i + 6) * 0.4 }} />, (i) => ({ top: `${h(i + 30) * 92}%` }))}
+    {!puro && <span className="absolute inset-0" style={{ background: "linear-gradient(90deg, #0c0a09d9, #0c0a0999 60%, #0c0a094d)" }} />}
+  </span>;
+});

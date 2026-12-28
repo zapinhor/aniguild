@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { LOC, T } from "@/lib/idioma";
 import { useEffect, useState } from "react";
 import { useGame } from "@/components/Game";
@@ -9,7 +10,7 @@ import { sfx } from "@/lib/sfx";
 type Inv = { code: string; invited: { village: string | null; username: string; at: string }[] };
 
 export default function Convidar() {
-  const { toast } = useGame();
+  const { toast, state } = useGame(), dobro = !!state?.apoio?.on;
   const { data } = useRpc<Inv>("kv_my_invite");
   const [link, setLink] = useState("");
   useEffect(() => {
@@ -45,10 +46,11 @@ export default function Convidar() {
           <div className="rounded-xl bg-stone-950 p-3">
             <div className="mb-1 font-semibold text-orange-300">Você ganha, por amigo</div>
             <ul className="space-y-1 text-stone-300">
-              <li>1.500 ryō e 300 de comida, madeira e pedra</li>
-              <li>2 Pergaminhos de convocação</li>
+              <li>{dobro ? "3.000 ryō e 600 de comida, madeira e pedra" : "1.500 ryō e 300 de comida, madeira e pedra"}</li>
+              <li>{dobro ? "4 Pergaminhos de convocação" : "2 Pergaminhos de convocação"}</li>
               <li><b className="text-amber-300">Um personagem conhecido do anime</b> vem morar na sua vila (não lendário)</li>
             </ul>
+            {state?.apoio && <p className="mt-1.5 text-xs text-amber-200">{dobro ? "Você apoia o jogo: ryō, recursos e pergaminhos já estão em dobro." : <><Link href="/apoie/" className="underline">Apoiadores do jogo</Link> ganham o dobro de ryō, recursos e pergaminhos.</>}</p>}
           </div>
           <div className="rounded-xl bg-stone-950 p-3">
             <div className="mb-1 font-semibold text-emerald-300">Seu amigo ganha</div>

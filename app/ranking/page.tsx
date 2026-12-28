@@ -1,5 +1,6 @@
 "use client";
 // Rankings: um pódio e uma lista para cada assunto, com a logo, a cor e o Kage de cada vila em destaque.
+import { NomeVila } from "@/components/Selo";
 import { LOC } from "@/lib/idioma";
 import { useEffect, useMemo, useState } from "react";
 import { ClanPanel } from "@/components/Clans";
@@ -103,7 +104,7 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
         {x.v.id === me && <span className="absolute right-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">sua vila</span>}
         <div className="relative mx-auto mb-2 w-fit">{x.v.kage ? <span className="block rounded-full border-4" style={{ borderColor: cor }}><Rosto c={{ ...x.v.kage, is_kage: true }} size={i === 0 ? 92 : 68} country={x.v.country} clans={clans} /></span> : <VillageCrest flag={x.v.flag} size={i === 0 ? 92 : 68} />}
           {x.v.kage && <span className="absolute -bottom-2 -left-4 drop-shadow-[0_2px_3px_#000]"><VillageCrest flag={x.v.flag} size={i === 0 ? 46 : 36} /></span>}</div>
-        <b className={`block truncate leading-tight ${i === 0 ? "text-lg" : "text-sm"}`}>{x.v.name}</b>
+        <b className={`flex justify-center leading-tight ${i === 0 ? "text-lg" : "text-sm"}`}><NomeVila name={x.v.name} id={x.v.id} cos={x.v.flag.cos} /></b>
         <Titulo p={x.v.flag.cos?.t ?? x.v.flag.cos?.ti} className="my-0.5" />
         <span className="block truncate text-xs text-stone-300">{x.v.kage?.name ?? "Sem Kage"}</span>
         <b className={`mt-1 block font-black tabular-nums text-amber-200 ${i === 0 ? "text-3xl" : "text-xl"}`}>{valor(x.n)}</b>
@@ -115,7 +116,7 @@ function Vilas({ l, r, f, me, clans }: { l: Linha[]; r: R; f: string; me: string
       <div key={x.v.id} data-linha={x.pos} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border border-l-4 p-2.5 text-sm sm:gap-3 ${x.v.id === me ? "outline outline-1 outline-red-600" : ""}`} style={{ borderColor: `${cor}55`, borderLeftColor: cor, ...fundoDe(x.v.flag.cos, `linear-gradient(90deg, ${cor}38, ${cor}0a 55%, transparent)`) }}>
         <span className="w-6 shrink-0 text-center text-base font-black text-stone-400">{x.n > 0 ? x.pos : "–"}</span>
         <span className="relative shrink-0">{x.v.kage ? <Rosto c={{ ...x.v.kage, is_kage: true }} size={44} country={x.v.country} clans={clans} /> : <VillageCrest flag={x.v.flag} size={44} />}{x.v.kage && <span className="absolute -bottom-1 -left-2 drop-shadow-[0_1px_2px_#000]"><VillageCrest flag={x.v.flag} size={24} /></span>}</span>
-        <span className="min-w-0 flex-1"><b className="block truncate">{x.v.name}{x.v.tag && <span className="ml-1 text-xs font-normal text-sky-300">[{x.v.tag}]</span>}{x.v.id === me && <span className="ml-1.5 text-xs font-normal text-red-300">sua vila</span>}</b>
+        <span className="min-w-0 flex-1"><b className="flex items-baseline"><NomeVila name={x.v.name} id={x.v.id} cos={x.v.flag.cos} />{x.v.tag && <span className="ml-1 text-xs font-normal text-sky-300">[{x.v.tag}]</span>}{x.v.id === me && <span className="ml-1.5 text-xs font-normal text-red-300">sua vila</span>}</b>
           <Titulo p={x.v.flag.cos?.t ?? x.v.flag.cos?.ti} className="my-0.5" />
           <span className="block truncate text-xs text-stone-400">{x.v.kage?.name ?? "Sem Kage"} · {COUNTRY_NAME[x.v.country]}{KAGE_TITLES[x.v.torre] ? ` · ${KAGE_TITLES[x.v.torre]}` : ""}</span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-800"><span className="block h-full rounded-full" style={{ width: `${max ? Math.max(x.n > 0 ? 2 : 0, (100 * x.n) / max) : 0}%`, background: cor }} /></span>

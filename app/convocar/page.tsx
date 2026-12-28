@@ -4,7 +4,8 @@ import { useState } from "react";
 import { FaixaTag, RaridadeClas } from "@/components/Clans";
 import { useGame } from "@/components/Game";
 import { Icon } from "@/components/Icon";
-import { Avatar, Modal, SpecTag, Traits } from "@/components/ui";
+import { Selo } from "@/components/Selo";
+import { Avatar, Bar, Modal, SpecTag, Traits } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { sfx } from "@/lib/sfx";
 import { ATTRS, ATTR_COLOR, ATTR_SHORT, JOB_LABEL, TIERS, roomOf } from "@/lib/kv";
@@ -18,7 +19,7 @@ export default function Convocar() {
   const s = state!;
   const [phase, setPhase] = useState<"idle" | "seal" | "reveal">("idle");
   const [got, setGot] = useState<Got | null>(null), [muitos, setMuitos] = useState<Got[]>([]);
-  const n = s.village.scrolls ?? 0, vagas = roomOf(s), full = vagas <= 0;
+  const v = s.village, alvo = s.config.apoio_garantia ?? 100, n = s.village.scrolls ?? 0, vagas = roomOf(s), full = vagas <= 0;
 
   async function summon(q = 1) {
     setPhase("seal"); setGot(null); setMuitos([]); sfx.charge();
@@ -104,6 +105,7 @@ export default function Convocar() {
         </div>
 
         <div className="space-y-3">
+          {s.apoio && <section className="panel text-sm" data-garantia><h2 className="flex items-center gap-1.5 font-bold"><Selo />Personagem garantido</h2>{s.apoio.on ? <><p className="mb-1.5 mt-1 text-stone-300">{(v.conv ?? 0) >= alvo ? "A próxima convocação traz um personagem do anime, raro ou melhor." : <>Faltam <b className="text-amber-200 tabular-nums">{alvo - (v.conv ?? 0)}</b> convocações para vir um personagem do anime, raro ou melhor.</>}</p><Bar value={v.conv ?? 0} max={alvo} color="#f59e0b" /></> : <p className="mt-1 text-xs text-stone-400">Quem apoia o jogo recebe um personagem do anime, raro ou melhor, a cada {alvo} convocações. <Link href="/apoie/" className="underline">Ver o apoio</Link></p>}</section>}
           <Odds />
           <div className="panel space-y-2 text-sm">
             <h2 className="font-bold">Como conseguir pergaminhos</h2>

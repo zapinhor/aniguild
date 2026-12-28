@@ -1,5 +1,6 @@
 "use client";
 // Grande Guerra: a Árvore Divina, a convocação, as ordens de cada turno, as fases da luta, o memorial e os prêmios.
+import { NomeVila } from "@/components/Selo";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { Icon } from "@/components/Icon";
@@ -98,7 +99,7 @@ const Turnos = ({ d, w, now }: { d: GrandeGuerra; w: War; now: number }) => <div
 
 function Vilas({ w }: { w: War }) {
   const s = useGame().state!, l = [...w.sides].sort((a, b) => +a.refused - +b.refused || b.dmg - a.dmg);
-  return <section className="space-y-1.5"><p className="mb-2 text-xs text-stone-400">O esforço compara o dano de cada vila com o que se esperava da força dela. De 1,15 para cima é ouro; de 0,95, prata.</p>{l.map((v, i) => { const m = medalha(v.effort); return <div key={v.id} className={`flex items-center gap-2 rounded-xl border p-2 text-xs ${v.id === s.village.id ? "border-orange-600 bg-orange-950/30" : "border-stone-800 bg-stone-950/50"} ${v.refused ? "opacity-50" : ""}`}><b className="w-5 text-center text-stone-500">{v.refused ? "–" : i + 1}</b><VillageCrest flag={{ id: v.id, crest: v.crest, color: v.color }} name={v.name} size={28} /><span className="min-w-0 flex-1"><b className="block truncate text-sm" translate="no">{v.name}</b><span className="text-stone-500">{v.refused ? "Ficou de fora" : `${v.managed} de ${Math.min(TURNOS, w.turns.length)} turnos com ordens${v.dead ? ` · ${v.dead} morto${v.dead > 1 ? "s" : ""}` : ""}`}</span></span>{!v.refused && <span className="text-right"><b className="block tabular-nums">{fmt(v.dmg)}</b>{m && <span style={{ color: m.c }}>{m.l} · {v.effort!.toLocaleString("pt-BR")}</span>}</span>}</div>; })}</section>;
+  return <section className="space-y-1.5"><p className="mb-2 text-xs text-stone-400">O esforço compara o dano de cada vila com o que se esperava da força dela. De 1,15 para cima é ouro; de 0,95, prata.</p>{l.map((v, i) => { const m = medalha(v.effort); return <div key={v.id} className={`flex items-center gap-2 rounded-xl border p-2 text-xs ${v.id === s.village.id ? "border-orange-600 bg-orange-950/30" : "border-stone-800 bg-stone-950/50"} ${v.refused ? "opacity-50" : ""}`}><b className="w-5 text-center text-stone-500">{v.refused ? "–" : i + 1}</b><VillageCrest flag={{ id: v.id, crest: v.crest, color: v.color }} name={v.name} size={28} /><span className="min-w-0 flex-1"><b className="flex text-sm" translate="no"><NomeVila name={v.name} id={v.id} /></b><span className="text-stone-500">{v.refused ? "Ficou de fora" : `${v.managed} de ${Math.min(TURNOS, w.turns.length)} turnos com ordens${v.dead ? ` · ${v.dead} morto${v.dead > 1 ? "s" : ""}` : ""}`}</span></span>{!v.refused && <span className="text-right"><b className="block tabular-nums">{fmt(v.dmg)}</b>{m && <span style={{ color: m.c }}>{m.l} · {v.effort!.toLocaleString("pt-BR")}</span>}</span>}</div>; })}</section>;
 }
 
 function Memorial({ w }: { w: War }) {

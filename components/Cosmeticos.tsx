@@ -3,6 +3,7 @@
 // Quem pediu menos movimento no aparelho vê tudo parado.
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { MantoArte } from "./Dote";
+import { BordaViva } from "./Vivos";
 import { logoStore } from "@/lib/logos";
 import { fotoUrl, olhoUrl, TITULOS } from "@/lib/passe";
 import { fundoCss, type Cos } from "@/lib/premios";
@@ -95,12 +96,12 @@ const useTira = logoStore("kv_anims", 10);
 export function useGif(ver?: string | null) { const t = useTira(ver ?? "", ver ? "1" : null); return useMemo(() => { const m = t?.match(/^(\d+)\|(\d+)\|(data:image.+)$/); return m ? { n: +m[1], ms: +m[2], img: m[3] } : null; }, [t]); }
 export const Tira = ({ g, className = "", style }: { g: { n: number; ms: number; img: string }; className?: string; style?: CSSProperties }) => <span data-gif={g.n} className={`relative block overflow-hidden ${className}`} style={style}><img src={g.img} alt="" draggable={false} className="kv-cx-tira absolute left-0 top-0 h-full max-w-none" style={{ width: `${g.n * 100}%`, animationDuration: `${g.n * g.ms}ms`, animationTimingFunction: `steps(${g.n})` }} /></span>;
 export function FotoPerfil({ src, cos, size, alt = "", vazio, className = "", cor = "#ea580c" }: { src?: string | null; cos?: Cos | null; size: number; alt?: string; vazio?: ReactNode; className?: string; cor?: string }) {
-  const g = useGif(cos?.gp), u = fotoUrl(src), borda = cos?.bo && size >= 34, dentro = borda ? "11%" : 0;
+  const g = useGif(cos?.gp), u = fotoUrl(src), borda = (cos?.bv || cos?.bo) && size >= 34, dentro = borda ? "11%" : 0;
   return <span data-foto-perfil className={`relative isolate inline-block shrink-0 ${className}`} style={{ width: size, height: size }}>
     {cos?.au && size >= 34 && <span className="absolute inset-0 -z-10"><Aura k={cos.au} folga={0.3} /></span>}
     <span className={`absolute block overflow-hidden bg-stone-900 ${size > 60 ? "rounded-xl" : "rounded-lg"}`} style={{ inset: dentro, border: borda ? undefined : `2px solid ${cor}` }}>
       <EfeitoFoto k={size >= 34 ? cos?.fo : null}>{g ? <Tira g={g} className="h-full w-full" /> : u ? <img src={u} alt={alt} className="h-full w-full object-cover object-top" /> : vazio}</EfeitoFoto></span>
-    {borda && <BordaFoto k={cos!.bo!} />}</span>;
+    {borda && (cos!.bv ? <BordaViva k={cos!.bv} /> : <BordaFoto k={cos!.bo!} />)}</span>;
 }
 
 /* ---------- título e fundo ---------- */

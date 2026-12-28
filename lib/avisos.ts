@@ -34,11 +34,12 @@ export const AVISOS: Record<string, Aviso> = {
   dote: { nome: "Poder do clã", icon: "lendario", quando: "O poder de um clã criado despertou, chegou à forma plena ou mudou", som: sfx.avOlho },
   poder: { nome: "Selo e portões", icon: "portao", quando: "Selo Byakugou cheio, vida salva e portão aberto", som: sfx.avOlho },
   temporada: { nome: "Temporadas", icon: "ranking", quando: "Fim e começo de temporada", som: sfx.avLendario },
+  apoio: { nome: "Imagens pedidas", icon: "camera", quando: "Resposta das imagens que você pediu em Apoie aqui", som: sfx.scroll },
   pergaminho: { nome: "Pergaminhos", icon: "convocar", quando: "Pergaminhos e convites", som: sfx.scroll },
 };
 const DO_REGISTRO: Record<string, string> = { mercado: "mercado", presente: "mercado", rota: "mercado", missao: "missao", expedicao: "expedicao", reliquia: "reliquia", reliquiamundo: "reliquia", exame: "exame", conselho: "povo", festival: "povo", guerra: "guerra", golpe: "guerra",
   morte: "morte", desercao: "morte", viajantes: "chegada", chegada: "chegada", fundacao: "chegada", mestre: "chegada", nascimento: "familia", casamento: "casamento", construcao: "obra", obrapais: "obra", ameaca: "pais", meta: "povo", academia: "academia", treino: "academia", sabio: "academia", trabalho: "academia",
-  hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", jin: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho", selo: "poder", portao: "poder", dote: "dote", temporada: "temporada", olho: "olho", terra: "terra", raid: "raid", grandeguerra: "grandeguerra", forja: "forja" };
+  apoio: "apoio", hospital: "hospital", kage: "kage", diplomacia: "diplomacia", besta: "besta", jin: "besta", negocio: "negocio", reserva: "reserva", leilao: "leilao", aposta: "leilao", lendario: "lendario", pergaminho: "pergaminho", convite: "pergaminho", selo: "poder", portao: "poder", dote: "dote", temporada: "temporada", olho: "olho", terra: "terra", raid: "raid", grandeguerra: "grandeguerra", forja: "forja" };
 export const avisoDe = (kind: string) => DO_REGISTRO[kind] ?? "povo";
 
 const KEY = "kv-avisos-off";

@@ -1,5 +1,6 @@
 "use client";
 // Prêmios de temporada: o que cada ranking dá e a tela para usar o que já é seu.
+import { NomeVila } from "@/components/Selo";
 import { useState } from "react";
 import { useGame } from "./Game";
 import { useRpc } from "./useRpc";
@@ -37,7 +38,7 @@ export function MeusPremios() {
       <div><h2 className="flex items-center gap-2 font-bold"><Icon name="lendario" size={16} className="text-amber-300" />Títulos e cosméticos</h2>
         <p className="text-xs text-stone-500">{l.length ? "São seus para sempre. Todos veem no ranking, no mapa, nos exames e na visita à sua vila." : "Quem termina a Temporada 0 entre os 3 primeiros de um ranking ganha título e moldura. O 1º lugar ganha também um fundo."}</p></div>
       {l.length > 0 && <>
-        <div className="flex items-center gap-3 rounded-xl border border-stone-700 bg-stone-950 p-3" style={fundoCss(cos.f)}><VillageCrest flag={v} size={72} /><div className="min-w-0"><b className="block truncate text-lg">{v.name}</b>{cos.t ? <Titulo p={cos.t} /> : <span className="text-xs text-stone-500">sem título</span>}</div></div>
+        <div className="flex items-center gap-3 rounded-xl border border-stone-700 bg-stone-950 p-3" style={fundoCss(cos.f)}><VillageCrest flag={v} size={72} /><div className="min-w-0"><b className="flex min-w-0 text-lg"><NomeVila name={v.name} cos={v.cos} /></b>{cos.t ? <Titulo p={cos.t} /> : <span className="text-xs text-stone-500">sem título</span>}</div></div>
         <div><div className="mb-1.5 text-xs font-semibold text-stone-300">Título</div><div className="flex flex-wrap gap-1.5"><Op k="t" p={null}>Nenhum</Op>{l.map((p) => <Op key={p.join()} k="t" p={p}><Titulo p={p} /></Op>)}</div></div>
         <div><div className="mb-1.5 text-xs font-semibold text-stone-300">Moldura da logo</div><div className="flex flex-wrap gap-1.5"><Op k="m" p={null}>Nenhuma</Op>{l.map((p) => <Op key={p.join()} k="m" p={p}><VillageCrest flag={{ ...v, cos: { m: p } }} size={52} /></Op>)}</div></div>
         {l.some((p) => p[2] === 1) && <div><div className="mb-1.5 text-xs font-semibold text-stone-300">Fundo do cartão (1º lugar)</div><div className="flex flex-wrap gap-1.5"><Op k="f" p={null}>Nenhum</Op>{l.filter((p) => p[2] === 1).map((p) => <Op key={p.join()} k="f" p={p}><span className="block h-10 w-24 rounded-lg bg-stone-900" style={fundoCss(p)} /></Op>)}</div></div>}</>}

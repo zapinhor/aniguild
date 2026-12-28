@@ -5,7 +5,7 @@ import { NinjaFace } from "./NinjaFace";
 import { Crest } from "./Crest";
 import { MoodFace } from "./Mood";
 import type { Emotion } from "@/lib/mood";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFinder } from "./Finder";
 import { useGame } from "./Game";
 import type { Olho } from "@/lib/olho";
@@ -193,10 +193,13 @@ export function RushButton({ end, now, scrolls, label = "Terminar agora", onClic
 }
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, string][] }) {
+  // no celular as abas rolam de lado: a escolhida fica sempre à vista
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => { const c = caixa.current, b = c?.querySelector<HTMLElement>("[data-aba-on]"); if (c && b && (b.offsetLeft < c.scrollLeft || b.offsetLeft + b.offsetWidth > c.scrollLeft + c.clientWidth)) c.scrollLeft = b.offsetLeft - 16; }, [value, items.length]);
   return (
-    <div className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/50 p-1">
+    <div ref={caixa} className="relative mb-4 flex gap-1 overflow-x-auto rounded-xl border border-stone-800 bg-stone-900/50 p-1">
       {items.map(([k, l]) => (
-        <button key={k} onClick={() => onChange(k)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${value === k ? "bg-red-900/70 text-red-50" : "text-stone-400 hover:bg-stone-800"}`}>{l}</button>
+        <button key={k} data-aba-on={value === k || undefined} onClick={() => onChange(k)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${value === k ? "bg-red-900/70 text-red-50" : "text-stone-400 hover:bg-stone-800"}`}>{l}</button>
       ))}
     </div>
   );

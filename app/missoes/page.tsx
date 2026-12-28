@@ -1,4 +1,5 @@
 "use client";
+import { horasMin, ritmo } from "@/lib/apoio";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DesignarMissao, EquipesAutomaticas } from "@/components/Automaticas";
@@ -148,7 +149,7 @@ export default function Missoes() {
                   {!running && wait(k) && <span data-espera className="ml-auto flex items-center gap-1 rounded-full bg-stone-800 px-2 py-0.5 text-[10px] font-bold text-stone-300"><Icon name="clock" size={11} />volta em {until(wait(k)!, now)}</span>}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-stone-400">
-                  <span>{d.minutes >= 60 ? `${String(d.minutes / 60).replace(".", ",")}h` : `${d.minutes} min`}</span>
+                  <span>{ritmo(s) < 1 ? horasMin(d.minutes * ritmo(s)) : d.minutes >= 60 ? `${String(d.minutes / 60).replace(".", ",")}h` : `${d.minutes} min`}</span>
                   <span className="text-amber-300">+{d.ryo} ryō</span>
                   {d.food && <span>+{d.food} comida</span>}{d.wood && <span>+{d.wood} madeira</span>}{d.stone && <span>+{d.stone} pedra</span>}
                   <span>+{d.xp} XP</span><span className="text-emerald-300">treino +{(() => { const x = missionForm(d.xp, "DC".includes(d.rank) ? 0 : 2); return x < 10 ? x.toFixed(1).replace(".", ",") : Math.round(x); })()}%{"DC".includes(d.rank) ? " (genin)" : " (jounin)"}</span>

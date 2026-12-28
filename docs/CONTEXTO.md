@@ -45,6 +45,8 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 37. [Oito Portões](#37-oito-portões-migração-0102)
 38. [Poder dos clãs criados](#38-poder-dos-clãs-criados-migração-0103)
 39. [Pacote da guerra](#39-pacote-da-guerra-migrações-0104-a-0109)
+40. [Passe de batalha](#40-passe-de-batalha-migração-0119-preparado-fora-do-ar)
+41. [Apoie aqui](#41-apoie-aqui-migração-0120-preparado-fora-do-ar)
 
 ---
 
@@ -554,3 +556,30 @@ Publicado em 24/12/2026.
 ### Telas e fotos
 - `/guerra/` (invadir, defesa e vigilância, saque, região, relatórios), `/terras/`, `/forja/`, `/raid/` e `/grande-guerra/`. Tipos e rótulos em `lib/guerra.ts`.
 - Fotos do anime em `public/arte/armas`, `public/arte/terras` e `public/arte/chefes`, com versão menor `-p.webp`.
+
+## 40. Passe de batalha (migração 0119, preparado, fora do ar)
+
+Feito para a Temporada 1. **Não está publicado:** a migração não foi aplicada no banco no ar e não há nota de atualização. Só funciona com `temporada >= 1`; a conta mestre não participa.
+
+- **Pontos:** 30 por meta do dia recebida, mais 30 por receber as três, e 60 por desafio da semana (7 por jogador, de segunda a domingo, contados sozinhos). Do nível 1 ao 100 são 100 pontos por nível; do 101 ao 125, 160. Total de 14.000.
+- **Trilhas:** a gratuita dá recompensa a cada 3 níveis (e no 125); a paga, em todos. Quem abre a paga no meio leva o que já passou. Ela abre com um código de resgate do tipo `passe` ou por função interna. **Não há pagamento dentro do jogo.**
+- **O que dá:** ryō, recursos, pergaminhos, relíquias até épica, fragmentos, escolhas de skin e cosméticos. Prestígio só na gratuita, para o ranking não ser comprado. Nada de relíquia lendária ou mítica.
+- **Cosméticos (`lib/passe.ts`, `components/Cosmeticos.tsx`):** 28 olhos, roupas e máscaras do Kage, auras, bordas, fundos, títulos, cena da vila, efeito das logos, monumento dos Kages (quem fundou e os 3 mais recentes), gif próprio em quatro lugares e 127 skins de personagens com outras fotos das APIs. Skin não muda a força.
+- **Kurama:** no nível 125, a metade Yin (gratuita) e a Yang (paga). Cada metade vale +75% de força, divididos por igual entre todas as contas que a têm. Selada em um ninja; trocar de pessoa exige 3 dias. Fica para a temporada seguinte.
+- **Fim da temporada:** o que faltou pegar é entregue sozinho. Os cosméticos ficam na conta.
+- **Tela:** `/passe/` (recompensas, desafios, guarda-roupa, Kurama e a lista de tudo que se desbloqueia).
+
+## 41. Apoie aqui (migração 0120, preparado, fora do ar)
+
+Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um código do tipo `apoio` (dias) ou pela função interna `kv_apoio_dar(conta, dias, via)`; 0 dias quer dizer sem prazo. **Não há pagamento dentro do jogo.**
+
+- **Tempo:** `kv_ritmo(vila)` devolve 0,8 para quem apoia e multiplica o tempo em 18 funções (missão, expedição, obra, forja, viagem, treino, ferimento, gravidez). O descanso cai pela metade. Exames, raids, invasões, leilões, Grande Guerra, chefe do país e o intervalo das missões não mudam. A tela usa `ritmo(s)` de `lib/apoio.ts` para mostrar o tempo certo.
+- **Convocação:** a cada 100, uma traz personagem do anime de nível raro ou melhor (`kv_villages.conv`).
+- **Convite:** ryō, recursos e pergaminhos em dobro. O personagem continua um só.
+- **Fotos de moradores:** até 5 para todos e 10 para quem apoia. O Kage não conta, e quem já passou do limite não perde nada.
+- **Imagem de personagem do anime:** só por pedido (`kv_img_ask`), com até 5 esperando. Quem está em `kv_staff` vê a fila em `/apoie/?aba=aprovar` e decide.
+- **Olhos:** quem apoia usa os 28 e pode ter um de cada lado. Se o apoio acabar, o olhar em uso continua.
+- **Só de apoiador:** 12 estilos de nome, 8 bordas vivas, 6 fundos vivos e 4 capas (`components/Vivos.tsx`, `components/ApoioArte.tsx`).
+- **Cartão de visitas:** capa, foto, até 3 títulos, ninja, ranking e até 8 informações. Aparece na visita à vila.
+- **Selo:** um caractere (U+E900) de uma fonte própria. `lib/selos.ts` o coloca depois do nome da vila em qualquer texto da tela; onde o nome tem lugar próprio, use `NomeVila` de `components/Selo.tsx`, senão o corte do texto esconde o selo. A lista de quem apoia vem de `kv_selos` e só é lida de novo quando a versão muda. Nomes de vila de uma palavra comum não ganham selo em texto corrido (`public/i18n/palavras.json`, gerado por `scripts/selo/palavras.py`).
+- **Ao publicar:** aplicar 0119 e 0120, nessa ordem, incluir a conta de quem aprova em `kv_staff` por SQL (fora do repositório) e só então escrever a nota de atualização.

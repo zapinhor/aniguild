@@ -31,6 +31,7 @@ import { TrocaIdioma } from "./Idioma";
 import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
 import { FotoPerfil } from "./Cosmeticos";
+import { NomeVila } from "./Selo";
 
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -56,6 +57,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const pop = state.residents.filter((r) => r.status === "morador").length;
   const cap = (state.buildings.casa?.level ?? 0) * (state.config.house_capacity ?? 12);
   const active = (href: string) => (path ?? "").startsWith(href.replace(/\/$/, ""));
+  const tem = (a: Area) => !a.apoio || !!state.apoio;   // só existe quando o servidor já conhece o apoio
   const aqui = areaDe(path), marcas = selos(state, semCla(state));
   // a área toda ainda fechada pela Torre aparece apagada, com o nível que libera
   const trava = (a: Area) => { const n = Math.min(...a.telas.map((t) => t.torre ?? 0)); return n > torre ? n : 0; };
@@ -67,7 +69,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="mb-3 px-2 pt-2"><Logo /></Link>
         <SeloTemporada />
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
-          {AREAS.map((a) => { const on = a === aqui, selo = seloDaArea(a, marcas), fechada = trava(a); return (
+          {AREAS.filter(tem).map((a) => { const on = a === aqui, selo = seloDaArea(a, marcas), fechada = trava(a); return (
             <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-gradient-to-r from-red-950/80 to-transparent text-orange-100 shadow-[inset_3px_0_0_#ea580c]" : fechada ? "text-stone-600 hover:bg-stone-900" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"}`}>
               <Icon name={a.icon} />{a.label}
               {fechada ? <span className="ml-auto rounded bg-stone-800 px-1.5 text-[10px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="ml-auto" />}
@@ -89,7 +91,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <FotoPerfil src={v.avatar} cos={v.cos} size={36} vazio={<span className="grid h-full w-full place-items-center text-stone-500"><Icon name="perfil" size={18} /></span>} />
           </Link>
           <div className="min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
-            <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><span className="truncate">{v.name}</span></Link>
+            <Link href="/perfil/#logo" title="Logo e cor da vila" className="flex items-center gap-1.5 font-bold leading-tight hover:brightness-125"><VillageCrest flag={v} size={20} /><NomeVila name={v.name} id={v.id} cos={v.cos} /></Link>
             <div className="truncate text-[11px] text-stone-500"><Link href="/#temporada" data-temporada-topo className="font-semibold text-orange-300 md:hidden">Temporada {temporada(state).n} · </Link>{(v.cos?.t ?? v.cos?.ti) && <Titulo p={v.cos!.t ?? v.cos!.ti} className="mr-1.5 align-middle max-2xl:hidden" />}<span style={{ color: COUNTRIES[v.country].color }}>●</span> {COUNTRIES[v.country].name} · {KAGE_TITLES[torre] ?? "Vila"}{v.alliance ? ` · [${v.alliance.tag}]` : ""}</div>
           </div>
           <div className="ml-auto flex items-center gap-1.5 md:order-last md:ml-0"><VolumeBotao /><Sino /><ChatButton /></div>
@@ -154,7 +156,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {more && (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMore(false)}>
           <div className="kv-pop absolute inset-x-0 bottom-14 grid grid-cols-3 gap-2 rounded-t-2xl border-t border-stone-800 bg-stone-950 p-3" onClick={(e) => e.stopPropagation()}>
-            {AREAS.filter((a) => !NA_BARRA.includes(a.label)).map((a) => { const selo = seloDaArea(a, marcas), fechada = trava(a); return (
+            {AREAS.filter((a) => tem(a) && !NA_BARRA.includes(a.label)).map((a) => { const selo = seloDaArea(a, marcas), fechada = trava(a); return (
               <Link key={a.label} href={a.telas[0].href} data-tut={tut(a)} data-area className={`relative flex flex-col items-center gap-1 rounded-xl border border-stone-800 px-1 py-3 text-center text-[11px] ${a === aqui ? "text-red-400" : fechada ? "text-stone-600" : "text-stone-300"}`}>
                 <Icon name={a.icon} size={22} />{a.label}
                 {fechada ? <span className="absolute right-1.5 top-1 rounded bg-stone-800 px-1 text-[9px] text-stone-400">Torre {fechada}</span> : selo && <Etiqueta s={selo} className="absolute right-1.5 top-1" />}
@@ -174,7 +176,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Link>); })}
         <button data-tut="nav-mais" onClick={() => setMore(!more)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] ${more || (aqui && !NA_BARRA.includes(aqui.label)) ? "text-red-400" : "text-stone-500"}`}>
           <Icon name="mais" size={20} />Mais
-          {(() => { const l = AREAS.filter((a) => !NA_BARRA.includes(a.label)).map((a) => seloDaArea(a, marcas)).filter(Boolean); return l.length > 0 && <span className={`absolute right-[30%] top-1 h-2 w-2 rounded-full ${l.some((x) => x!.tone === "red") ? "bg-red-500" : "bg-amber-500"}`} />; })()}
+          {(() => { const l = AREAS.filter((a) => tem(a) && !NA_BARRA.includes(a.label)).map((a) => seloDaArea(a, marcas)).filter(Boolean); return l.length > 0 && <span className={`absolute right-[30%] top-1 h-2 w-2 rounded-full ${l.some((x) => x!.tone === "red") ? "bg-red-500" : "bg-amber-500"}`} />; })()}
         </button>
       </nav>
     </div>

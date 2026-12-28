@@ -1,4 +1,5 @@
 "use client";
+import { NomeVila } from "@/components/Selo";
 import { LOC } from "@/lib/idioma";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -104,7 +105,7 @@ function Lista({ tick }: { tick: number }) {
           <Link href="/mapa/" onClick={() => setChat({ open: false })} className="btn">Ir para o Mapa</Link></div>
       ) : l.map((c) => (
         <button key={c.id} onClick={() => openChat(c.id)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-stone-900">
-          <Foto w={c} /><span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="truncate text-sm">{c.name}</b><span className="ml-auto shrink-0 text-[10px] text-stone-500">{ago(c.at, now)}</span></span>
+          <Foto w={c} /><span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="flex min-w-0 text-sm"><NomeVila name={c.name} id={c.id} /></b><span className="ml-auto shrink-0 text-[10px] text-stone-500">{ago(c.at, now)}</span></span>
             <span className={`block truncate text-xs ${c.unread ? "font-semibold text-stone-100" : "text-stone-500"}`}>{c.mine ? <span>Você: </span> : null}<span translate="no">{c.last}</span></span></span>
           {c.unread > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{c.unread}</span>}
         </button>))}
@@ -145,7 +146,7 @@ function Conversa({ id, tick, onRead }: { id: string; tick: number; onRead: () =
     <header className="flex items-center gap-2 border-b border-stone-800 bg-stone-900 p-2">
       <button aria-label="Voltar para as conversas" onClick={() => openChat()} className="grid h-9 w-8 shrink-0 place-items-center rounded-lg text-xl text-stone-400 hover:bg-stone-800">‹</button>
       {t && <Foto w={t} size={34} />}
-      <div className="min-w-0 flex-1 leading-tight"><b className="block truncate text-sm">{t?.name ?? "Abrindo…"}</b>{t && <span className="block truncate text-[11px] text-stone-500">Kage {t.kage} · {COUNTRY_NAME[t.country]}</span>}</div>
+      <div className="min-w-0 flex-1 leading-tight"><b className="flex text-sm">{t ? <NomeVila name={t.name} id={t.id} /> : "Abrindo…"}</b>{t && <span className="block truncate text-[11px] text-stone-500">Kage {t.kage} · {COUNTRY_NAME[t.country]}</span>}</div>
       {t && <button onClick={() => (t.blocked ? bloquear(false) : setSure(true))} className="shrink-0 rounded-lg px-2 py-1 text-[11px] text-stone-500 hover:bg-stone-800 hover:text-stone-200">{t.blocked ? "Desbloquear" : "Bloquear"}</button>}
       <Fechar />
     </header>

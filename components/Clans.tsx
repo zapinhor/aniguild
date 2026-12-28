@@ -1,5 +1,6 @@
 "use client";
 // Bairros dos clãs, painel de cada clã (moradores, cônjuges e árvore) e a fundação de clãs novos.
+import { NomeVila } from "@/components/Selo";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { rpc } from "@/lib/supabase";
@@ -114,7 +115,7 @@ function NoMundo({ c, me, onOpen }: { c: Clan; me: string; onOpen: (id: number) 
   const { data } = useRpc<Mundo>("kv_clan_people", { p_clan: c.id });
   if (!data) return <p className="text-sm text-stone-500">Carregando…</p>;
   if (!data.length) return <p className="text-sm text-stone-500">Ninguém deste clã está vivo hoje.</p>;
-  return <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">{data.map((v) => <section key={v.id} data-cla-vila><h3 className="mb-1.5 flex items-center gap-2 text-sm"><VillageCrest flag={v.flag} size={24} /><b className="min-w-0 truncate">{v.name}</b><span className="shrink-0 text-xs text-stone-400">{v.n} {v.n === 1 ? "morador" : "moradores"}{v.id === me ? " · sua vila" : ""}</span></h3>
+  return <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">{data.map((v) => <section key={v.id} data-cla-vila><h3 className="mb-1.5 flex items-center gap-2 text-sm"><VillageCrest flag={v.flag} size={24} /><b className="flex min-w-0"><NomeVila name={v.name} id={v.id} /></b><span className="shrink-0 text-xs text-stone-400">{v.n} {v.n === 1 ? "morador" : "moradores"}{v.id === me ? " · sua vila" : ""}</span></h3>
     <div className="grid gap-1.5 sm:grid-cols-2">{v.list.map((r) => { const meu = v.id === me, corpo = <><Avatar r={r} clan={c} size={38} country={v.country} /><span className="min-w-0"><b className="block truncate text-sm">{r.name}</b><span className="block truncate text-[11px] text-stone-400">{Math.floor(age(r))} anos · {r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · poder {r.power}</span><span className="flex flex-wrap gap-1"><PurityTag r={r} /><DoteTag d={r.dote} /></span></span></>, cl = "flex min-w-0 items-center gap-2 rounded-xl border border-stone-800 bg-stone-900/60 p-1.5 text-left";
       return meu ? <button key={r.id} onClick={() => onOpen(r.id)} className={`${cl} hover:border-stone-600`}>{corpo}</button> : <div key={r.id} className={cl}>{corpo}</div>; })}</div></section>)}</div>;
 }

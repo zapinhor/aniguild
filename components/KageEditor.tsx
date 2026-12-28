@@ -7,7 +7,7 @@ import { Modal } from "./ui";
 import { LAND } from "./VillageScene";
 import { CORES, PECAS, SUGERE, lookInicial, lookNovo, type KageCor, type KageLook, type KagePeca } from "@/lib/kage";
 import { mudouFoto, useTemFoto } from "@/lib/fotos";
-import { nomeCos, olhoUrl, type Passe } from "@/lib/passe";
+import { OLHOS, nomeCos, olhoUrl, type Passe } from "@/lib/passe";
 import { useRpc } from "./useRpc";
 import type { Resident } from "@/lib/kv";
 
@@ -19,7 +19,7 @@ const DUAS = new Set(["roupa-monge", "roupa-manto", "roupa-armadura", "roupa-col
 const NADA: string[] = [];
 export function KageEditor(p: { r: Resident; country: string; onClose: () => void }) {
   const { state } = useGame();
-  return state?.passe ? <ComPasse {...p} /> : <Editor {...p} meus={NADA} />;
+  return state?.passe || state?.apoio ? <ComPasse {...p} /> : <Editor {...p} meus={NADA} />;
 }
 function ComPasse(p: { r: Resident; country: string; onClose: () => void }) { const { data } = useRpc<Passe>("kv_passe"); return <Editor {...p} meus={data?.tem ?? NADA} />; }
 function Editor({ r, country, onClose, meus }: { r: Resident; country: string; onClose: () => void; meus: string[] }) {
@@ -45,8 +45,8 @@ function Editor({ r, country, onClose, meus }: { r: Resident; country: string; o
   const Pecas = ({ k, t }: { k: KagePeca; t: string }) => <div><div className="mb-1.5 text-xs font-bold text-stone-400">{t}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">{[...meus.filter((c) => c.startsWith(`peca:${k}-`)).map((c) => [c.slice(6 + k.length), nomeCos(c)]), ...Object.entries(PECAS[k])].map(([v, n]) =>
     <button key={v} type="button" data-peca={`${k}-${v}`} aria-pressed={l[k] === v} onClick={() => troca(k, v)} className={`min-w-0 overflow-hidden rounded-lg border-2 text-[10px] leading-tight ${l[k] === v ? "border-orange-400 bg-orange-950/40 text-orange-100" : "border-stone-800 text-stone-400 hover:border-stone-600"}`}>
       <span className="block aspect-square w-full overflow-hidden"><span className="block h-full w-full" style={ZOOM[k]}><KageFace look={{ ...l, ...(k === "frente" || k === "tras" ? { chapeu: "sem", ...(k === "tras" ? { frente: l.frente } : {}) } : {}), ...(l[k] === v ? {} : SUGERE[`${k}-${v}`]), [k]: v }} /></span></span><span className="block truncate px-1 py-1">{n}</span></button>)}</div></div>;
-  const olhos = meus.filter((c) => c.startsWith("olho:")).map((c) => c.slice(5)), dois = l.padrao2 !== undefined, apoia = !!state?.apoio?.on;
-  const Olhos = (k: "padrao" | "padrao2") => <div data-olhos={k}><div className="mb-1.5 text-xs font-bold text-stone-400">{k === "padrao2" ? "Olho direito" : dois ? "Olho esquerdo" : "Seus olhos do guarda-roupa"}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2">{olhos.map((x) => { const on = l[k] === `p-${x}`; return (
+  const apoia = !!state?.apoio?.on, olhos = apoia ? Object.keys(OLHOS) : [...new Set([...meus.filter((c) => c.startsWith("olho:")).map((c) => c.slice(5)), ...[r.look?.padrao, r.look?.padrao2].filter((x) => x?.startsWith("p-")).map((x) => x!.slice(2))])], dois = l.padrao2 !== undefined;
+  const Olhos = (k: "padrao" | "padrao2") => <div data-olhos={k}><div className="mb-1.5 text-xs font-bold text-stone-400">{k === "padrao2" ? "Olho direito" : dois ? "Olho esquerdo" : apoia ? "Olhos especiais do apoio" : "Seus olhos do guarda-roupa"}</div><div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2">{olhos.map((x) => { const on = l[k] === `p-${x}`; return (
     <button key={x} type="button" data-olho={x} aria-pressed={on} title={nomeCos(`olho:${x}`)} onClick={() => setL((o) => ({ ...o, [k]: on && k === "padrao" ? "normal" : `p-${x}` }))} className={`min-w-0 rounded-lg border-2 p-1 text-[10px] leading-tight ${on ? "border-orange-400 bg-orange-950/40 text-orange-100" : "border-stone-800 text-stone-400 hover:border-stone-600"}`}><img src={olhoUrl(x)} alt="" className="mx-auto h-10 w-10" /><span className="mt-1 block truncate">{nomeCos(`olho:${x}`)}</span></button>); })}</div>
     {k === "padrao" && olhos.length > 1 && <label className="mt-2 flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" data-dois-olhos disabled={!apoia} checked={dois} onChange={(e) => setL((o) => { const { padrao2: _, ...n } = o; return e.target.checked ? { ...n, padrao2: `p-${olhos.find((x) => `p-${x}` !== o.padrao) ?? olhos[0]}` } : n; })} />Um olho especial de cada lado{!apoia && <span className="text-stone-500">(para apoiadores)</span>}</label>}
     {k === "padrao" && dois && <div className="mt-3">{Olhos("padrao2")}</div>}</div>;

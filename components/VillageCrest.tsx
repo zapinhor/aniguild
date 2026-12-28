@@ -5,6 +5,7 @@ import { KANJI, Kj, SHAPES, petal } from "./Crest";
 import { logoStore } from "@/lib/logos";
 import { CATS, ENFEITE, metalDe, tituloDe, type Premio } from "@/lib/premios";
 import type { Flag, VCrest } from "@/lib/kv";
+import { NomeVila } from "./Selo";
 import { Aura, FX_COR, MOLDURA_COR, MolduraPasse, Tira, TituloPasse, useGif } from "./Cosmeticos";
 
 /* ---------- peças ---------- */
@@ -136,15 +137,19 @@ export function Titulo({ p, className = "", inteiro }: { p?: Premio | string | n
   return <span data-titulo title={`${p[2]}º em ${CATS[p[1]].nome} na Temporada ${p[0]}`} className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold leading-tight ${className}`} style={{ color: a, borderColor: b, background: `linear-gradient(90deg, ${c}99, #0c0a09cc)` }}>
     <svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden className="shrink-0"><path d={ENFEITE[p[1]]} fill={CATS[p[1]].cor} fillRule="evenodd" /></svg><span className={inteiro ? "whitespace-normal" : "truncate"}>{t}</span></span>;
 }
+// brilho dourado no mapa para a vila de quem apoia
+const Destaque = ({ x, y, r }: { x: number; y: number; r: number }) => <g data-destaque-mapa transform={`translate(${x} ${y}) scale(${r / 50})`} className="kv-destaque">
+  <g className="kv-cx-gira" style={{ animationDuration: "26s", transformOrigin: "0 0" }}>{Array.from({ length: 16 }, (_, i) => <path key={i} transform={`rotate(${i * 22.5})`} d={i % 2 ? "M-6 -56 L0 -84 L6 -56Z" : "M-8 -56 L0 -106 L8 -56Z"} fill="#fbbf24" fillOpacity=".85" stroke="#7c2d12" strokeOpacity=".55" strokeWidth="1.6" />)}</g>
+  <circle r="66" fill="none" stroke="#fde68a" strokeWidth="5" /><circle r="70" fill="none" stroke="#92400e" strokeWidth="2.500" /></g>;
 // a mesma marca dentro de outro desenho (mapa)
 export function CrestMark({ flag, x, y, r }: { flag: Flag; x: number; y: number; r: number }) {
   const url = useVillageLogo(flag);
-  return <g style={{ pointerEvents: "none" }}><circle cx={x} cy={y} r={r * 1.08} fill="#fff7e0" stroke={flagColor(flag)} strokeWidth={r * 0.2} />{(flag.cos?.m || flag.cos?.ml) && <circle cx={x} cy={y} r={r * 1.24} fill="none" stroke={flag.cos.m ? metalDe(flag.cos.m)[1] : MOLDURA_COR[flag.cos.ml!]} strokeWidth={r * 0.13} />}
+  return <g style={{ pointerEvents: "none" }}>{flag.cos?.ap ? <Destaque x={x} y={y} r={r} /> : null}<circle cx={x} cy={y} r={r * 1.08} fill="#fff7e0" stroke={flagColor(flag)} strokeWidth={r * 0.2} />{(flag.cos?.m || flag.cos?.ml) && <circle cx={x} cy={y} r={r * 1.24} fill="none" stroke={flag.cos.m ? metalDe(flag.cos.m)[1] : MOLDURA_COR[flag.cos.ml!]} strokeWidth={r * 0.13} />}
     {url ? <image href={url} x={x - r * 0.8} y={y - r * 0.8} width={r * 1.6} height={r * 1.6} /> : <svg x={x - r * 0.86} y={y - r * 0.86} width={r * 1.72} height={r * 1.72} viewBox="0 0 100 100"><VBuilt c={flag.crest ?? autoCrest(flag)} /></svg>}</g>;
 }
 // nome da vila com o logo e a cor dela
 export function VillageName({ flag, name, size = 14, className = "" }: { flag: Flag; name: string; size?: number; className?: string }) {
-  return <span className={`inline-flex min-w-0 max-w-full items-center gap-1 ${className}`}><VillageCrest flag={flag} size={size} /><span className="truncate" style={{ color: flagColor(flag) }}>{name}</span></span>;
+  return <span className={`inline-flex min-w-0 max-w-full items-center gap-1 ${className}`}><VillageCrest flag={flag} size={size} /><NomeVila name={name} id={flag.id} cos={flag.cos} style={{ color: flagColor(flag) }} /></span>;
 }
 
 /* ---------- Exame Chunin: de que vila é cada ninja ---------- */

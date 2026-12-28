@@ -1,4 +1,7 @@
 "use client";
+import { CartaoVisitas } from "./ApoioArte";
+import { useRpc } from "./useRpc";
+import type { Cartao } from "@/lib/apoio";
 import { openChat } from "@/lib/chat";
 import { useState } from "react";
 import Link from "next/link";
@@ -14,7 +17,7 @@ export type MapRegion = {
   id: number; x: number; y: number; country: string; kind: string; name: string; owner_alliance: number | null; alliance_tag: string | null;
   village: { id: string; name: string; kage: string; torre: number; prestige: number; status: string; alliance: string | null; ally: boolean; friend: boolean; protected: boolean; traitor: boolean; flag?: Flag } | null;
 };
-export type Visit = {
+export type Visit = { cartao?: boolean | null;
   id: string; name: string; country: string; kage: string; status: string; prestige: number; approval: number; titles: string[]; torre: number;
   alliance: { id: number; name: string; tag: string } | null; traitor: boolean; created_at: string; buildings: Record<string, number>; population: number;
   residents: { id: number; name: string; sex: "M" | "F"; age: number; clan_id: number | null; kekkei: string | null; power: number; image: string | null; look?: KageLook | null; is_legend: boolean; is_kage: boolean; single: boolean; role: string; job: string | null; rank: number; tier: number; char_id: number | null; generation: number }[];
@@ -25,6 +28,8 @@ type Res = Visit["residents"][number];
 const RESIDENT_ROLE = (r: Res) => r.is_kage ? "Kage" : r.age < 16 ? (r.role === "ninja" ? (r.rank < 0 ? "Estudante" : rankName(r.rank)) : "Criança") : r.role === "ninja" ? rankName(r.rank) : r.job ? JOB_LABEL[r.job] ?? r.job : "Desocupado";
 
 // Visita a uma vila: resumo, moradores, quem trabalha em quê e os personagens do anime que moram lá
+/** Cartão de visitas de quem apoia: abre junto com a visita. */
+function CartaoDe({ id, vazio }: { id: string; vazio?: React.ReactNode }) { const s = useGame().state!, { data } = useRpc<Cartao | null>("kv_cartao", { p_village: id }); return data ? <CartaoVisitas c={data} clans={s.clans} vazio={vazio} /> : null; }
 export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onAction?: () => void }) {
   const { act } = useGame();
   const [tab, setTab] = useState<"resumo" | "moradores" | "trabalho" | "anime">("resumo");
@@ -47,9 +52,10 @@ export function VillageCard({ v, s, onAction }: { v: Visit; s: GameState; onActi
   const Stat = ({ l, x, c }: { l: string; x: React.ReactNode; c?: string }) => <div className="rounded-lg bg-stone-900 p-2 text-center"><div className="text-lg font-black tabular-nums" style={{ color: c }}>{x}</div><div className="text-[10px] text-stone-500">{l}</div></div>;
   return (
     <div className="space-y-3">
+      {v.cartao && <CartaoDe id={v.id} vazio={kage && <Avatar r={kage} clan={clan(kage.clan_id)} size={100} country={v.country} />} />}
       <div className={`flex items-center gap-3 text-sm text-stone-300 ${v.flag?.cos?.f || v.flag?.cos?.fu ? "rounded-xl border border-stone-700 p-2.5" : ""}`} style={fundoDe(v.flag?.cos)}>
-        {v.flag && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 bg-stone-950" style={{ borderColor: flagColor(v.flag) }}><VillageCrest flag={v.flag} size={44} name={v.name} /></span>}
-        {(v.avatar || kage) && <FotoPerfil src={v.avatar} cos={v.flag?.cos} size={56} className="mx-1" vazio={kage && <span className="grid h-full w-full place-items-center"><Avatar r={kage} clan={clan(kage.clan_id)} size={44} country={v.country} /></span>} />}
+        {!v.cartao && v.flag && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 bg-stone-950" style={{ borderColor: flagColor(v.flag) }}><VillageCrest flag={v.flag} size={44} name={v.name} /></span>}
+        {!v.cartao && (v.avatar || kage) && <FotoPerfil src={v.avatar} cos={v.flag?.cos} size={56} className="mx-1" vazio={kage && <span className="grid h-full w-full place-items-center"><Avatar r={kage} clan={clan(kage.clan_id)} size={44} country={v.country} /></span>} />}
         <div className="min-w-0"><Titulo p={v.flag?.cos?.t ?? v.flag?.cos?.ti} className="mb-0.5" /><div>Kage: <b>{v.kage}</b>{kage ? <span className="text-stone-500"> · personagem {kage.name}</span> : null}</div>
           <div className="text-xs text-stone-400">{COUNTRY_NAME[v.country]} · {KAGE_TITLES[v.torre] ?? "Vila"} (Torre {v.torre}) · prestígio {v.prestige}{v.alliance ? ` · [${v.alliance.tag}] ${v.alliance.name}` : ""}</div>
           {v.traitor && <div className="text-xs text-red-400">Traidora: quebrou um pacto</div>}
