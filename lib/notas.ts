@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.3.8", em: "2026-12-28T02:45:00Z", titulo: "Missões sem idade mínima", resumo: "Ninjas de qualquer idade podem ir em missões de todos os ranks.", partes: [
+  { v: "1.3.8", em: "2026-12-28T03:05:00Z", titulo: "Missões sem idade mínima", resumo: "Ninjas de qualquer idade podem ir em missões de todos os ranks.", partes: [
     { t: "Missões", icon: "missoes", l: [
       "Saiu a regra que deixava menores de 16 anos só nas missões rank D e C.",
       "As exigências de patente e de líder continuam as mesmas, e o risco de morte nas missões rank B, A e S também."] }] },
