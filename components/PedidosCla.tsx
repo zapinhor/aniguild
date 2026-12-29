@@ -1,5 +1,6 @@
 "use client";
 // Pedidos por clã: a vila diz qual clã procura, quantos, avulsos ou casal, o gênero e quanto paga. Quem tem alguém assim oferece e quem pediu confirma.
+import { TextoClas } from "./NomeCla";
 import { useMemo, useState } from "react";
 import { CamposTermos, TERMOS, limpos, textoTermos, totalRyo, valorItens, type Termos } from "./Contraproposta";
 import { useSearch } from "./Finder";
@@ -97,7 +98,7 @@ function Oferecer({ a, presos, onClose, done }: { a: Ask; presos: number[]; onCl
   const enviar = async () => { setBusy(true); const r = await act<string>("kv_pact_ask_give", { p_id: a.id, p_res: sel.map((x) => x.id) }); setBusy(false); if (r === null) return;
     if (r === "negada") toast(`${sel[0].name} não quis ir embora por esse valor. Tente outra pessoa, ou de novo amanhã.`, "err"); else toast(`Oferta enviada para ${a.name}.`, "ok"); done(); };
   return <Modal open wide onClose={onClose} title={`Oferecer para ${a.name}`}><div className="space-y-3 text-sm">
-    <p className="text-stone-400">Procura {quem(a.n, a.couple, a.sex)} do clã {clan?.name} e paga {fmt(a.ryo)} ryō por {a.couple ? "casal" : "pessoa"}. Você recebe {fmt(Math.floor(a.ryo * 0.95))} depois da taxa de 5%.{a.couple ? " Escolha dois casados entre si, ou um homem e uma mulher solteiros." : ""}</p>
+    <p className="text-stone-400"><TextoClas t={`Procura ${quem(a.n, a.couple, a.sex)} do clã ${clan?.name} e paga ${fmt(a.ryo)} ryō por ${a.couple ? "casal" : "pessoa"}. Você recebe ${fmt(Math.floor(a.ryo * 0.95))} depois da taxa de 5%.${a.couple ? " Escolha dois casados entre si, ou um homem e uma mulher solteiros." : ""}`} /></p>
     {!data ? <p className="text-stone-500">Carregando moradores…</p> : <>{f.box}<div className="max-h-[46vh] space-y-1.5 overflow-y-auto pr-1">{f.shown.map((l) => { const on = l.every((r) => sel.some((x) => x.id === r.id)) && (l.length === 2 || !casados), ch = Math.round(chance(l[0], vale === Infinity ? l[0].worth : vale) * 100); return (
       <button key={l.map((r) => r.id).join("-")} data-dar aria-pressed={on} onClick={() => pick(l)} className={`flex w-full flex-wrap items-center gap-2 rounded-lg border p-2 ${on ? "border-orange-500 bg-orange-950/40" : "border-stone-800 hover:bg-stone-800"}`}>
         {l.map((r, i) => <span key={r.id} className="contents">{i > 0 && <span className="text-pink-400">♥</span>}<Pessoa p={r} country={data.country} sub={!a.couple && r.mate ? casado(r) : undefined} /></span>)}

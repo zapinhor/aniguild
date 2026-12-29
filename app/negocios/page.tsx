@@ -1,5 +1,6 @@
 "use client";
 // Negócios entre vilas: pedir por clã, contratar, trocar, emprestar ninja, casal de puro sangue e resgate de prisioneiros.
+import { NomeCla } from "@/components/NomeCla";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Contraproposta, textoTermos, type Itens } from "@/components/Contraproposta";
@@ -170,7 +171,7 @@ function Fora({ d, reload }: { d: Data; reload: () => void }) {
       {box("Prisioneiros na sua vila", "O dono pode pagar o resgate a qualquer momento. Você escolhe o preço, da metade ao dobro do valor, ou solta sem cobrar.", d.held, "fica de vez em", (r) => <><input type="number" aria-label={`Resgate de ${r.name}`} value={price[r.id] ?? r.price} onChange={(e) => setPrice({ ...price, [r.id]: +e.target.value })} className="w-24 rounded-lg border border-stone-700 bg-stone-900 p-1 text-sm" /><button className="btn btn-sm" onClick={async () => { if (await act("kv_ransom_set", { p_id: r.id, p_price: price[r.id] ?? r.price }, "Preço do resgate atualizado.") !== null) reload(); }}>Pedir</button><button className="btn-ghost btn-sm" onClick={async () => { if (confirm(`Soltar ${r.name} sem cobrar?`) && await act("kv_ransom_set", { p_id: r.id, p_price: 0 }, `${r.name} foi solto.`) !== null) reload(); }}>Soltar</button></>)}
       {box("Emprestados a outras vilas", "Voltam sozinhos quando o prazo acaba.", d.lent, "volta em", () => <Icon name="clock" size={14} />)}
       {box("Emprestados para você", "Podem ir em missões, exames e aulas, mas não casam nem viram Kage.", d.borrowed, "vai embora em", () => <Icon name="clock" size={14} />)}
-      {d.districts.length > 0 && <section className="panel lg:col-span-2"><h2 className="mb-2 font-bold">Bairros fundados por casais de fora</h2><div className="grid gap-2 sm:grid-cols-2">{d.districts.map((x) => { const c = state!.clans.find((k) => k.id === x.clan_id); return <div key={x.clan_id} className="rounded-xl border border-stone-800 p-2.5 text-sm"><b style={{ color: c?.color }}>Bairro {c?.name}</b><p className="text-xs text-stone-400">{x.founders}, vindos de {x.from}. Hoje moram {x.n} do clã.</p></div>; })}</div></section>}
+      {d.districts.length > 0 && <section className="panel lg:col-span-2"><h2 className="mb-2 font-bold">Bairros fundados por casais de fora</h2><div className="grid gap-2 sm:grid-cols-2">{d.districts.map((x) => { const c = state!.clans.find((k) => k.id === x.clan_id); return <div key={x.clan_id} className="rounded-xl border border-stone-800 p-2.5 text-sm"><b style={{ color: c?.color }}><NomeCla c={c}>{`Bairro ${c?.name}`}</NomeCla></b><p className="text-xs text-stone-400">{x.founders}, vindos de {x.from}. Hoje moram {x.n} do clã.</p></div>; })}</div></section>}
     </div>
   );
 }

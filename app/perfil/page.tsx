@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "@/components/NomeCla";
 import { NomeVila } from "@/components/Selo";
 import { FaixaViva } from "@/components/Vivos";
 import { useMemo, useState } from "react";
@@ -104,7 +105,7 @@ export default function Perfil() {
           {!k ? <p className="text-sm text-stone-500">Sua vila está sem Kage no momento.</p> : <>
             <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
               <b className="text-lg">{k.name}</b>
-              <span className="text-stone-400">{rankName(Number(k.rank))} · {Math.floor(Number(k.age))} anos{k.clan ? ` · clã ${k.clan}` : ""}</span>
+              <span className="text-stone-400"><TextoClas t={`${rankName(Number(k.rank))} · ${Math.floor(Number(k.age))} anos${k.clan ? ` · clã ${k.clan}` : ""}`} /></span>
               <span className="ml-auto flex items-center gap-1 font-bold text-red-300"><Icon name="sword" size={14} />{fmt(Number(k.power))} de poder</span>
             </div>
             {k.kekkei && <div className="text-xs text-fuchsia-300">Kekkei genkai: {k.kekkei}</div>}

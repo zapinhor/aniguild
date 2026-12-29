@@ -1,5 +1,6 @@
 "use client";
 // Capas e cartão de visitas de quem apoia.
+import { NomeCla } from "./NomeCla";
 import type { CSSProperties, ReactNode } from "react";
 import { FotoPerfil, folgaAura } from "./Cosmeticos";
 import { Icon } from "./Icon";
@@ -53,7 +54,7 @@ export function CartaoVisitas({ c, clans, vazio }: { c: Cartao; clans: Clan[]; v
           {!!d.t?.length && <div className="mt-2 flex flex-wrap gap-1.5" data-cartao-titulos>{d.t.map((t, i) => <Titulo key={i} p={t} />)}</div>}</div>
       </div>
       {(ninja || r) && <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {ninja && <div data-cartao-ninja className="flex items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/75 p-2"><Cara p={ninja} clans={clans} className="h-16 w-16 shrink-0 rounded-lg" /><div className="min-w-0 text-xs text-stone-300"><b className="block truncate text-sm text-stone-50">{ninja.name}</b>{roleLabel(comoMorador(ninja))}{clan && <span style={{ color: clan.color }}> · {clan.name}</span>}<b className="block text-orange-300">poder {fmt(ninja.power)}</b></div></div>}
+        {ninja && <div data-cartao-ninja className="flex items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/75 p-2"><Cara p={ninja} clans={clans} className="h-16 w-16 shrink-0 rounded-lg" /><div className="min-w-0 text-xs text-stone-300"><b className="block truncate text-sm text-stone-50">{ninja.name}</b>{roleLabel(comoMorador(ninja))}{clan && <span style={{ color: clan.color }}> · <NomeCla c={clan} /></span>}<b className="block text-orange-300">poder {fmt(ninja.power)}</b></div></div>}
         {r && cat && <div data-cartao-ranking className="flex items-center gap-3 rounded-xl border bg-stone-950/75 p-2" style={{ borderColor: `${cat.cor}88` }}><span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg font-ninja text-2xl" style={{ color: cat.cor, background: `${cat.cor}1f` }}>{r[0]}º</span><div className="min-w-0 text-xs text-stone-300"><b className="block truncate text-sm text-stone-50">{cat.nome}</b>entre {r[1]} vila{r[1] > 1 ? "s" : ""}</div></div>}
       </div>}
       {!!infos.length && <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" data-cartao-infos>{infos.map((k) => <div key={k} className="min-w-0 rounded-lg border border-stone-700/80 bg-stone-950/75 px-2 py-1.5"><dt className="flex items-center gap-1 truncate text-[10px] text-stone-400"><Icon name={INFOS[k][1]} size={11} className="shrink-0" />{INFOS[k][0]}</dt><dd className="truncate text-sm font-bold tabular-nums">{infoTexto(k, c.nums[k])}</dd></div>)}</dl>}

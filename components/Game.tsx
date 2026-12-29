@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "./NomeCla";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { PREVIA, rpc, supabase } from "@/lib/supabase";
@@ -190,7 +191,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} role={t.go ? "button" : "status"} onClick={t.go ? () => { t.go!(); setToasts((x) => x.filter((y) => y.id !== t.id)); } : undefined} className={`kv-pop pointer-events-auto max-w-md [overflow-wrap:anywhere] ${t.go ? "cursor-pointer hover:border-orange-600" : ""} rounded-xl border px-4 py-2 text-sm shadow-xl backdrop-blur ${
             t.tone === "err" ? "border-red-800 bg-red-950/90 text-red-100" : t.tone === "ok" ? "border-emerald-800 bg-emerald-950/90 text-emerald-100" : "border-stone-700 bg-stone-900/95 text-stone-100"}`}>
-            <span className="mr-2 inline-block align-[-2px]" aria-hidden>{t.icon ? <Icon name={t.icon} size={15} /> : t.tone === "err" ? "✕" : t.tone === "ok" ? "✓" : "✦"}</span>{t.text}
+            <span className="mr-2 inline-block align-[-2px]" aria-hidden>{t.icon ? <Icon name={t.icon} size={15} /> : t.tone === "err" ? "✕" : t.tone === "ok" ? "✓" : "✦"}</span><TextoClas t={t.text} />
           </div>
         ))}
       </div>

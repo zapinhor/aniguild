@@ -27,6 +27,7 @@ import { AreaTabs, Etiqueta } from "./AreaTabs";
 import { RaidPopup } from "./RaidPopup";
 import { Fora } from "./Fora";
 import { FotoGrande } from "./FotoGrande";
+import { JanelaCla } from "./JanelaCla";
 import { Evolucao } from "./Evolucao";
 import { TrocaIdioma } from "./Idioma";
 import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
@@ -150,6 +151,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <main className="mx-auto max-w-6xl p-3 md:p-6">{PREVIA && <Previa />}<AreaTabs />{children}</main>
       <FotoGrande />
+      <JanelaCla />
       <Tutorial />
       <KageClanStart />
       <ChatDock />

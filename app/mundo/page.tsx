@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "@/components/NomeCla";
 import Link from "next/link";
 import { useState } from "react";
 import { useGame, useNow } from "@/components/Game";
@@ -72,7 +73,7 @@ export default function Mundo() {
             return (
               <li key={f.id} className="panel flex gap-3 p-3 text-sm">
                 <span className={c}><Icon name={ic} /></span>
-                <span className="flex-1">{f.text}</span>
+                <span className="flex-1"><TextoClas t={f.text} /></span>
                 <span className="shrink-0 text-[11px] text-stone-600">{ago(f.at, now)}</span>
               </li>
             );

@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "@/components/NomeCla";
 import { useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
 import { PurityTag } from "@/components/Clans";
@@ -74,11 +75,11 @@ export default function Casamentos() {
               <Person r={a} clan={clan(a.clan_id)} /><span className="text-pink-400">♥</span><Person r={b} clan={clan(b.clan_id)} />
             </div>
             <div className="text-xs sm:w-64">
-              <div className={p.tone > 0 ? "text-emerald-300" : p.tone < -1 ? "text-red-400" : p.tone < 0 ? "text-amber-300" : "text-stone-300"}>{p.effect}</div>
+              <div className={p.tone > 0 ? "text-emerald-300" : p.tone < -1 ? "text-red-400" : p.tone < 0 ? "text-amber-300" : "text-stone-300"}><TextoClas t={p.effect} /></div>
               {p.kk && <div className="text-amber-200/80">✦ {p.kk}</div>}
               <GenesFilhos a={a} b={b} consang={p.inb} />
               {p.same && <div style={{ color: STAGES[stageOf(p.pure)].color }}>Filhos com {p.pure}% de pureza ({STAGES[stageOf(p.pure)].label.toLowerCase()}), nascem com até {STAGES[stageOf(p.pure)].cap} por atributo</div>}
-              {p.cross && <div className="text-fuchsia-300">{MUTATION * 100}% de chance de mutação por filho ({p.mix ? `clã ${p.mix.name}` : "clã novo"})</div>}
+              {p.cross && <div className="text-fuchsia-300"><TextoClas t={`${MUTATION * 100}% de chance de mutação por filho (${p.mix ? `clã ${p.mix.name}` : "clã novo"})`} /></div>}
               {p.related && p.inb < 2 && <div className="text-orange-300">São parentes distantes</div>}
               {p.inb >= 2 && <div className="text-orange-300">Consanguinidade nível {p.inb}: risco de filhos doentes</div>}
               <div className="mt-1 flex gap-1.5 text-[10px] text-stone-400">{ATTRS.map((k) => <span key={k}>{ATTR_SHORT[k]} <b className="text-stone-200">~{p.child[k]}</b></span>)}</div>

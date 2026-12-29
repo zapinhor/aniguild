@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "./NomeCla";
 import { useEffect, useState } from "react";
 import { TrocaIdioma } from "./Idioma";
 import { Logo } from "./Logo";
@@ -51,7 +52,7 @@ export function Found({ fallen }: { fallen: Fallen | null }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/70 p-3">{L.logo ? <span className="relative grid h-14 w-14 shrink-0 place-items-center"><img src={L.logo} alt="" className={info.cos?.m ? "h-10 w-10 object-contain" : "h-14 w-14 object-contain"} />{info.cos?.m && <Moldura p={info.cos.m} />}</span> : <VillageCrest flag={{ id: L.vid, crest: L.crest, color: L.color, cos: info.cos }} size={56} />}<div className="min-w-0"><b className="block truncate">{L.name}</b><span className="block text-xs text-stone-400">nome, logo e cor guardados</span></div></div>
               {L.keep && <div data-legado-fica className="flex items-center gap-3 rounded-xl border border-emerald-800 bg-emerald-950/30 p-3"><span className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-emerald-600 bg-stone-900">{L.keep.photo ? <img src={L.keep.photo} alt="" className="h-full w-full object-cover" /> : <NinjaFace p={{ id: L.keep.id, sex: L.keep.sex, age: L.keep.age, clan: L.keep.clan, kekkei: L.keep.kekkei }} />}</span>
-                <div className="min-w-0"><b className="block truncate">{L.keep.name}</b><span className="block text-xs text-stone-300">{L.keep.rank >= 0 ? rankName(L.keep.rank) : `${L.keep.age} anos`}{L.keep.clan ? ` · clã ${L.keep.clan}` : ""}</span><span className="flex items-center gap-1 text-xs font-bold text-red-300"><Icon name="sword" size={12} />{fmt(L.keep.power)} de poder</span></div></div>}
+                <div className="min-w-0"><b className="block truncate">{L.keep.name}</b><span className="block text-xs text-stone-300"><TextoClas t={`${L.keep.rank >= 0 ? rankName(L.keep.rank) : `${L.keep.age} anos`}${L.keep.clan ? ` · clã ${L.keep.clan}` : ""}`} /></span><span className="flex items-center gap-1 text-xs font-bold text-red-300"><Icon name="sword" size={12} />{fmt(L.keep.power)} de poder</span></div></div>}
             </div>
             {info.premios.length > 0 && <div><div className="mb-1.5 text-xs font-bold text-amber-200">Seus prêmios da Temporada 0</div><div className="flex flex-wrap gap-1.5">{info.premios.filter((p) => CATS[p.cat]).map((p) => <Titulo key={p.s + p.cat} p={[p.s, p.cat, p.place] as Premio} />)}</div><p className="mt-1.5 text-xs text-stone-500">Depois de fundar, escolha no Perfil o título, a moldura e o fundo que quer usar.</p></div>}
           </section>

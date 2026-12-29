@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "@/components/NomeCla";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame, useNow } from "@/components/Game";
@@ -184,7 +185,7 @@ export default function Vila() {
           {s.log.map((l) => (
             <li key={l.id} className="flex gap-2">
               <span className="w-16 shrink-0 text-[11px] leading-5 text-stone-600">{ago(l.at, now)}</span>
-              <span className={l.kind === "morte" || l.kind === "desercao" || l.kind === "golpe" ? "text-red-300" : l.kind === "nascimento" ? "text-pink-200" : l.kind === "casamento" ? "text-amber-200" : "text-stone-300"}>{l.text}</span>
+              <span className={l.kind === "morte" || l.kind === "desercao" || l.kind === "golpe" ? "text-red-300" : l.kind === "nascimento" ? "text-pink-200" : l.kind === "casamento" ? "text-amber-200" : "text-stone-300"}><TextoClas t={l.text} /></span>
             </li>
           ))}
         </ul>

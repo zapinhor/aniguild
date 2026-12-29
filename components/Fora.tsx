@@ -1,5 +1,6 @@
 "use client";
 // "Enquanto você esteve fora": o que a vila ganhou, o que aconteceu e o que espera uma decisão.
+import { TextoClas } from "./NomeCla";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { rpc } from "@/lib/supabase";
@@ -52,7 +53,7 @@ export function Fora() {
         {espera.length > 0 && <div><h3 className="mb-1.5 text-sm font-bold text-amber-200">Espera a sua decisão</h3>
           <div className="grid gap-1.5 sm:grid-cols-2">{espera.map(([, h, i, l]) => <Link key={l} href={h} onClick={fecharVolta} className="flex items-center gap-2 rounded-lg border border-amber-900/70 bg-amber-950/30 px-3 py-2 text-sm hover:border-amber-600"><Icon name={i} size={16} className="text-amber-300" />{l}<span className="ml-auto text-stone-500">→</span></Link>)}</div></div>}
         {r.top.length > 0 && <div><h3 className="mb-1.5 text-sm font-bold">O que aconteceu</h3>
-          <div className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pr-1 text-xs">{r.top.map((l, i) => <div key={i} className="flex gap-2 rounded-lg bg-stone-950 p-2"><Icon name={AVISOS[avisoDe(l.kind)].icon} size={14} className="mt-0.5 shrink-0 text-orange-300" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{l.text}</span><span className="shrink-0 text-stone-600">{ago(l.at, now)}</span></div>)}</div></div>}
+          <div className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pr-1 text-xs">{r.top.map((l, i) => <div key={i} className="flex gap-2 rounded-lg bg-stone-950 p-2"><Icon name={AVISOS[avisoDe(l.kind)].icon} size={14} className="mt-0.5 shrink-0 text-orange-300" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><TextoClas t={l.text} /></span><span className="shrink-0 text-stone-600">{ago(l.at, now)}</span></div>)}</div></div>}
         <button className="btn w-full" onClick={fecharVolta}>Continuar</button>
       </div>
     </Modal>

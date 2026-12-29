@@ -1,5 +1,6 @@
 "use client";
 // Rankings: um pódio e uma lista para cada assunto, com a logo, a cor e o Kage de cada vila em destaque.
+import { NomeCla } from "@/components/NomeCla";
 import { NomeVila } from "@/components/Selo";
 import { LOC } from "@/lib/idioma";
 import { useEffect, useMemo, useState } from "react";
@@ -80,7 +81,7 @@ export default function Ranking() {
           <div className="flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red-950 text-orange-300"><Icon name={r.icon} size={24} /></span><div className="min-w-0"><h2 className="text-lg font-bold leading-tight">{r.nome}</h2><p className="text-sm text-stone-400">{r.de}</p></div></div>
           {r.filtros && <div className="flex flex-wrap gap-1.5">{r.filtros.map(([k, l]) => <button key={k} data-filtro={k || "todos"} aria-pressed={f === k} onClick={() => setF(k)} className={`chip ${f === k ? "chip-on" : ""}`}>{l}</button>)}</div>}
           <PremiosDoRanking cat={id} />
-          {!data ? <p className="text-stone-500">Carregando…</p> : id === "puros" ? <Puros d={data} me={me} clans={state!.clans} /> : id === "linhagens" ? <Linhagens l={velho?.lineages ?? []} vs={data.villages} me={me} /> : id === "aliancas" ? <Aliancas l={velho?.alliances ?? []} />
+          {!data ? <p className="text-stone-500">Carregando…</p> : id === "puros" ? <Puros d={data} me={me} clans={state!.clans} /> : id === "linhagens" ? <Linhagens clans={state!.clans} l={velho?.lineages ?? []} vs={data.villages} me={me} /> : id === "aliancas" ? <Aliancas l={velho?.alliances ?? []} />
             : !lista.some((x) => x.n > 0) ? <p className="panel text-sm text-stone-400">Nenhuma vila marcou aqui ainda. A primeira a conseguir assume o topo.</p>
             : <Vilas key={id + f} l={lista} r={r} f={f} me={me} clans={state!.clans} />}
           {data && <p className="text-xs text-stone-500">Atualizado {ago(data.at, now)}. Os totais contam desde {new Date(data.since).toLocaleDateString(LOC, { day: "numeric", month: "long" })}, início do jogo.</p>}
@@ -151,11 +152,11 @@ function Puros({ d, me, clans }: { d: Data; me: string; clans: Clan[] }) {
     {!f.shown.length && <p className="text-sm text-stone-500">Nenhum ninja encontrado entre os 60 mais puros.</p>}</>);
 }
 
-function Linhagens({ l, vs, me }: { l: Velho["lineages"]; vs: V[]; me: string }) {
+function Linhagens({ l, vs, me, clans }: { l: Velho["lineages"]; vs: V[]; me: string; clans: Clan[] }) {
   return <div className="space-y-1.5">{l.map((x, i) => { const v = vs.find((y) => y.name === x.village), cor = v ? flagColor(v.flag) : x.color; return (
     <div key={i} className="flex items-center gap-3 rounded-xl border border-l-4 p-2.5 text-sm" style={{ borderColor: `${cor}55`, borderLeftColor: cor, backgroundImage: `linear-gradient(90deg, ${cor}30, transparent 65%)` }}>
       <span className="w-6 text-center text-base font-black" style={{ color: MEDALHA[i] ?? "#a8a29e" }}>{i + 1}</span>{v && <VillageCrest flag={v.flag} size={36} />}
-      <span className="min-w-0 flex-1"><b className="block truncate">{x.clan}</b><span className="block truncate text-xs text-stone-400">{x.village}{v?.id === me ? " (sua vila)" : ""} · {x.n} membros</span></span>
+      <span className="min-w-0 flex-1"><b className="block truncate"><NomeCla c={clans.find((c) => c.name === x.clan)}>{x.clan}</NomeCla></b><span className="block truncate text-xs text-stone-400">{x.village}{v?.id === me ? " (sua vila)" : ""} · {x.n} membros</span></span>
       <span className="text-right"><b className="text-lg tabular-nums text-amber-200">{fmt(x.avg)}</b><span className="block text-xs text-stone-500">poder médio</span></span></div>); })}{!l.length && <p className="text-sm text-stone-500">Nenhuma linhagem ainda.</p>}</div>;
 }
 function Aliancas({ l }: { l: Velho["alliances"] }) {

@@ -1,4 +1,5 @@
 "use client";
+import { NomeCla } from "@/components/NomeCla";
 import { NomeVila } from "@/components/Selo";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/Game";
@@ -145,7 +146,7 @@ function LandPanel({ land, regions, s, onVillage, onExplore }: { land: Land; reg
           <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold"><Icon name="casamentos" size={15} />Clãs só daqui</h3>
           {clans.length === 0 ? <p className="text-xs text-stone-500">Nenhum clã ninja nasceu aqui.</p> : (
             <div className="flex flex-wrap gap-1">{clans.map(({ n, c }) => (
-              <span key={n} title={c?.kekkei ? `${c.kekkei}: ${c.kekkei_desc ?? ""}` : "clã do anime"} className="rounded px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: (c?.color ?? "#888") + "22", color: c?.color ?? "#bbb" }}>{n}{c?.kekkei ? ` · ${c.kekkei}` : ""}</span>
+              <span key={n} title={c?.kekkei ? `${c.kekkei}: ${c.kekkei_desc ?? ""}` : "clã do anime"} className="rounded px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: (c?.color ?? "#888") + "22", color: c?.color ?? "#bbb" }}><NomeCla c={c}>{n}</NomeCla>{c?.kekkei ? ` · ${c.kekkei}` : ""}</span>
             ))}</div>
           )}
         </section>

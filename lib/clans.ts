@@ -45,3 +45,6 @@ export const CLAN_KANJI: Record<string, string> = {
   Ringo: "牙", Rokusho: "緑", Shimura: "根", Shirakumo: "雲", Suikazan: "鮫", Tatami: "畳", Tazuna: "橋", Terumi: "照", Tobitake: "飛", Touji: "水", Tsuchi: "鈴", Tsuchigumo: "蜘", Tsurugi: "剣", Umino: "海", Utatane: "歌", Uzuki: "卯",
   Wasabi: "走", Yakushi: "薬", Yamashiro: "烏", Yotsuki: "夜", Yuuhi: "夕", Kurama: "幻", "Clã de Juugo": "呪", Kamizuru: "蜂",
 };
+
+// "Clã Uchiha", mas "Clã de Juugo" e "Irmãos Honrados" já dizem o que são
+export const tituloCla = (n: string) => (/^(Clã|Família|Irmãos)/.test(n) ? n : `Clã ${n}`);

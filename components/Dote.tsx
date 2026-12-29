@@ -1,5 +1,6 @@
 "use client";
 // O poder dos clãs criados: o desenho do olho ou da marca, o manto, a etiqueta, a abertura e o painel da ficha.
+import { TextoClas } from "./NomeCla";
 import { useId } from "react";
 import { FORMAS, MANTO_NOME, NIVEL, RITUAL_RYO, TIPOS, barra, clanDoPoder, ritualTrava, temManto, temSilhueta, tracoDe, type Desenho, type Dote, type Poder, type Tipo } from "@/lib/dote";
 import { ago, fmt, type Clan, type Resident } from "@/lib/kv";
@@ -103,7 +104,7 @@ export function DotePainel({ r, meu }: { r: Resident; meu: boolean }) {
   return (
     <section data-dote-painel={d.s} className="mt-3 rounded-lg border p-3" style={{ borderColor: `${p.cor}66`, background: `linear-gradient(135deg, ${p.cor}22, #0c0a09 65%)` }}>
       <div className="flex items-center gap-3"><PoderArte clan={c} size={56} gira={d.s > 0} apagado={!d.s} />
-        <div className="min-w-0 flex-1 leading-tight"><b className="block" style={{ color: cor }}>{nome}</b><span className="text-xs text-stone-400">Clã {c.name} · {TIPOS[p.t].nome} · <b className="text-stone-200">{NIVEL[d.s]}</b></span>
+        <div className="min-w-0 flex-1 leading-tight"><b className="block" style={{ color: cor }}>{nome}</b><span className="text-xs text-stone-400"><TextoClas t={`Clã ${c.name} · ${TIPOS[p.t].nome} · `} /><b className="text-stone-200">{NIVEL[d.s]}</b></span>
           {ganha.length > 0 && <span className="mt-0.5 block text-xs text-stone-300">{ganha.map(([n, l], i) => <span key={l}>{i > 0 && " · "}<b className={(l === "de descanso" ? n < 0 : n > 0) ? "text-emerald-300" : "text-red-300"}>{sinal(n)}%</b> {l}</span>)}</span>}</div>
         {d.s === 2 && temSilhueta(p.t, p.tr) && p.m && <MantoArte m={p.m} cor={p.mc} className="h-16 w-20" />}{p.t === "arma" && d.s > 0 && <ArmaArte a={p.v} cor={p.cor} className="h-14 w-16" />}</div>
       {p.d && <p className="mt-2 text-xs italic text-stone-300" translate="no">“{p.d}”</p>}

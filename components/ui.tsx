@@ -8,6 +8,7 @@ import type { Emotion } from "@/lib/mood";
 import { useEffect, useRef, useState } from "react";
 import { useFinder } from "./Finder";
 import { useGame } from "./Game";
+import { NomeCla } from "./NomeCla";
 import type { Olho } from "@/lib/olho";
 import { OlhoTag } from "./Olho";
 import { FRAG_COR } from "@/lib/guerra";
@@ -35,7 +36,7 @@ export function ClanTag({ clan, kekkei: k1, kekkei2: k2, olho, id }: { clan?: Cl
   if (!clan && !kekkei && !olho) return <span className="text-[11px] text-stone-600">sem clã</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-[11px]">
-      {clan && <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold" style={{ background: clan.color + "22", color: clan.color }}><Crest clan={clan} size={13} />{clan.name}</span>}
+      {clan && <NomeCla c={clan} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold hover:underline" style={{ background: clan.color + "22", color: clan.color }}><Crest clan={clan} size={13} />{clan.name}</NomeCla>}
       {kekkei && <span className={`rounded px-1.5 py-0.5 ${clan?.custom ? "bg-fuchsia-900/50 text-fuchsia-200" : "bg-amber-900/40 text-amber-200"}`}>✦ {kekkei}</span>}
       {kekkei2 && <span title="Segunda habilidade herdada" className="rounded bg-sky-900/40 px-1.5 py-0.5 text-sky-200">✦ {kekkei2}</span>}
       <OlhoTag o={olho} id={id} />
