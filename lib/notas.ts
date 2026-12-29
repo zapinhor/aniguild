@@ -1,6 +1,10 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.4.1", em: "2026-12-29T09:48:00Z", titulo: "Voltar mais rápido de uma queda", resumo: "Se o servidor não responder, o jogo não fica mais parado esperando.", partes: [
+    { t: "Conexão", icon: "clock", l: [
+      "Quando um pedido se perde no caminho até o servidor, o jogo desiste dele em 20 segundos e tenta de novo.",
+      "A tela de espera ganhou o botão Tentar agora e volta sozinha quando a sua internet retorna."] }] },
   { v: "1.4.0", em: "2026-12-29T06:07:00Z", titulo: "A história de cada clã", resumo: "Toque no nome de qualquer clã para conhecer a origem dele.", partes: [
     { t: "Clãs", icon: "lendario", l: [
       "O nome do clã agora abre a ficha dele em qualquer tela: moradores, notícias, rankings, negócios, casamentos, exames e avisos.",

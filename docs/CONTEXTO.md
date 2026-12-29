@@ -632,6 +632,8 @@ No ar para todos desde a versão 1.4.0 (29/12/2026). Não mexe no banco.
 
 ## 46. Quando o servidor não responde
 
+O limite de 20 segundos e o botão Tentar agora estão no ar desde a versão 1.4.1 (29/12/2026). Não mexe no banco.
+
 - **Três causas diferentes, com o mesmo aviso na tela.** Para separar, olhar nos registros de borda do Supabase (`edge_logs`) o tempo total (`response.origin_time`) contra o tempo no banco (`x_envoy_upstream_service_time`):
   - total alto e banco baixo, ou status 520/522: o pedido se perdeu no caminho entre a rede e o Supabase. Costuma pegar só quem passa por aquela rota (29/12, 9h18 UTC: uma conta parada, as outras normais);
   - banco alto e status 500 (`57014`): o banco passou do limite de 8 segundos;
