@@ -617,3 +617,13 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Perigo de cada ninja** (`kv_mission_harm`): quando dá errado, o risco de ferimento e de morte usa o poder do ninja contra a parte dele (um quarto da dificuldade). Até a parte dele, risco de antes. Com 2 vezes cai para um terço, com 5 vezes ou mais é zero.
 - **Medido em cópia:** equipe de 1 forte e 3 fracos contra rank B: na falha o forte se fere 7,5% (era 51%) e cada fraco 54% (era 50%).
 - As migrações 0119 a 0121 continuam fora do ar. A 0122 não depende delas: antes ou depois, o resultado é o mesmo. Expedições e emboscadas não mudam.
+
+## 45. Nome de clã clicável, com a origem no anime
+
+- **O que faz:** o nome de um clã, em qualquer tela, abre a ficha dele por cima do que estiver aberto, sem disparar o cartão, botão ou link onde o nome está.
+- **Peças:** `lib/cla.ts` (qual clã está aberto, com volta ao anterior), `components/NomeCla.tsx` (`NomeCla` para um nome solto, `TextoClas` para uma frase inteira) e `components/JanelaCla.tsx` (janela única, montada no Shell). A janela usa o mesmo `ClanPanel` da página de clãs e só é baixada, junto com as leituras `kv_clan_page` e `kv_codex`, quando alguém abre o primeiro clã.
+- **Quadro** (`components/SobreCla.tsx`): de onde vem, personagem conhecido e diferencial. Os textos dos 83 clãs estão em `lib/clas-anime.ts`, conferidos na Narutopedia. Cada um diz se o clã é do mangá, dos livros, só do anime, só dos jogos ou se no anime é apenas um sobrenome. Clã criado por mutação mostra a mistura, a primeira pessoa e o poder.
+- **Killer Bee e os Yotsuki:** no anime só Kiyoi tem esse sobrenome. A ficha diz que Killer Bee é do clã neste jogo.
+- **Ao escrever uma frase com nome de clã, use `TextoClas` com a frase inteira.** A tradução junta cada frase num texto só (`scripts/i18n/fundir.cjs`); um elemento no meio dela parte o texto e o inglês sai pela metade. `TextoClas` traduz primeiro e liga os nomes depois.
+- **Notícias do banco:** só viram ligação os nomes escritos como clã ("clã Uchiha", "mistura de X e Y", "sangue X e Y", "que os X"), porque Yuki, Kaguya e Haruno também são nomes de gente.
+- **Clã novo no banco:** acrescentar o texto dele em `lib/clas-anime.ts` e em `public/i18n/en.json`. Sem isso a ficha abre normalmente, só sem o quadro.
