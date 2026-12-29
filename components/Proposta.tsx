@@ -1,5 +1,6 @@
 "use client";
 // Ficha de uma proposta de casamento entre vilas: os dois noivos, de que vila são, o que muda ao aceitar e o que pode sair nos filhos (mesmas contas de kv_birth).
+import { TextoClas } from "./NomeCla";
 import { Crest } from "./Crest";
 import { PurityTag } from "./Clans";
 import { GeneTag } from "./Genes";
@@ -86,8 +87,8 @@ export function PropostaFicha({ id, onClose, answer }: { id: number; onClose: ()
 
         <section className="rounded-xl border border-stone-800 bg-stone-900/50 p-3"><h3 className="text-sm font-bold">Como podem ser os filhos</h3><p className="mb-2 text-[11px] text-stone-500">Chances de cada filho, sorteadas no nascimento.</p>
           <div className="space-y-2">{out.map((x) => <div key={x.t + (x.kk ?? "")} data-saida><div className="flex items-center gap-2 text-sm">{x.clan ? <Crest clan={x.clan} size={22} /> : <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-xs" style={{ background: x.cor + "33", color: x.cor }}>✦</span>}
-            <span className="min-w-0 flex-1">{x.t}{x.kk && <span className="text-amber-200"> · ✦ {x.kk}</span>}</span><b className="tabular-nums">{Math.round(x.p * 100)}%</b></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full" style={{ width: `${x.p * 100}%`, background: x.cor }} /></div></div>)}</div>
-          {ja && <p className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/20 p-2 text-xs text-fuchsia-100">Esta mistura já criou o clã {ja.name}: se houver mutação, a criança nasce dele.</p>}
+            <span className="min-w-0 flex-1"><TextoClas t={x.t} />{x.kk && <span className="text-amber-200"> · ✦ {x.kk}</span>}</span><b className="tabular-nums">{Math.round(x.p * 100)}%</b></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-800"><div className="h-full rounded-full" style={{ width: `${x.p * 100}%`, background: x.cor }} /></div></div>)}</div>
+          {ja && <p className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/20 p-2 text-xs text-fuchsia-100"><TextoClas t={`Esta mistura já criou o clã ${ja.name}: se houver mutação, a criança nasce dele.`} /></p>}
           {novas.length > 0 && <div className="mt-3 rounded-lg border border-fuchsia-900/60 bg-fuchsia-950/20 p-2"><div className="mb-1 text-xs font-bold text-fuchsia-200">Esta mistura ainda não foi descoberta. A primeira mutação cria um clã novo com uma destas essências:</div><div className="grid gap-1 text-xs sm:grid-cols-2">{novas.map((m) => <div key={m.k} className="flex gap-1.5"><b className="w-9 shrink-0 tabular-nums text-fuchsia-300">{Math.round(m.w * 100)}%</b><span>{ess(m.ea)} + {ess(m.eb)}</span></div>)}</div></div>}
           {same && <p className="mt-2 text-xs" style={{ color: st.color }}>Mesmo clã: filhos com {pur}% de pureza (linhagem {st.label.toLowerCase()}), nascem com até {st.cap} em cada atributo.</p>}
           <div className="mt-3 text-xs text-stone-400">Atributos ao nascer, do menor ao maior:</div>

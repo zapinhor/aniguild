@@ -1,6 +1,11 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.4.0", em: "2026-12-29T06:07:00Z", titulo: "A história de cada clã", resumo: "Toque no nome de qualquer clã para conhecer a origem dele.", partes: [
+    { t: "Clãs", icon: "lendario", l: [
+      "O nome do clã agora abre a ficha dele em qualquer tela: moradores, notícias, rankings, negócios, casamentos, exames e avisos.",
+      "A ficha conta de onde o clã vem no anime, mostra um personagem conhecido e diz o que ele tem de diferente. São 83 clãs.",
+      "Nos clãs criados por mutação, a ficha mostra a mistura e a primeira pessoa. Toque num dos clãs de origem para ver a história dele."] }] },
   { v: "1.3.9", em: "2026-12-28T18:39:00Z", titulo: "Força nas missões", resumo: "Quanto mais forte a equipe, maior a chance, até o sucesso certo.", partes: [
     { t: "Missões", icon: "missoes", l: [
       "Saiu o limite de 85%. Com o poder igual à dificuldade a chance continua em 75%; com 1,5 vez a dificuldade vai a 94%, e com 2,5 vezes o sucesso é certo.",

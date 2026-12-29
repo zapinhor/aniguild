@@ -1,6 +1,7 @@
 "use client";
 // Sino de avisos. Não consulta o servidor por conta própria: usa o registro que a leitura normal da vila já traz.
 // O tempo real vem de um sinal vazio mandado pelo banco; cada sinal só adianta essa mesma leitura, com intervalo mínimo e teto.
+import { TextoClas } from "./NomeCla";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -86,7 +87,7 @@ function Painel({ log, marca, fundo, fechar }: { log: LogEntry[]; marca: number;
         {lista.map((l) => { const a = avisoDe(l.kind), novo = l.id > marca, neg = l.kind === "negocio"; return (
           <Link key={l.id} href={destino(l)} onClick={fechar} data-aviso={l.kind} className={`flex gap-2.5 rounded-lg border-l-2 p-2 hover:bg-stone-900 ${novo ? "bg-stone-900/80" : ""} ${neg ? "border-amber-500" : novo ? "border-orange-600" : "border-transparent"}`}>
             <Icon name={AVISOS[a].icon} size={17} className={`mt-0.5 shrink-0 ${neg ? "text-amber-300" : a === "morte" || a === "guerra" ? "text-red-400" : "text-orange-300"}`} />
-            <span className="min-w-0 flex-1"><span className={`block [overflow-wrap:anywhere] ${novo ? "text-stone-100" : "text-stone-300"}`}>{l.text}</span><span className="text-[11px] text-stone-500">{AVISOS[a].nome} · {ago(l.at, now)}</span></span>
+            <span className="min-w-0 flex-1"><span className={`block [overflow-wrap:anywhere] ${novo ? "text-stone-100" : "text-stone-300"}`}><TextoClas t={l.text} /></span><span className="text-[11px] text-stone-500">{AVISOS[a].nome} · {ago(l.at, now)}</span></span>
           </Link>); })}
         {!lista.length && <p className="p-4 text-center text-stone-500">{fim ? "Nada por aqui ainda." : "Nada nos avisos mais recentes."}</p>}
         {!fim && fundo > 0 && <button data-sino-mais disabled={busca} onClick={mais} className="btn-ghost btn-sm w-full">{busca ? "Buscando…" : "Ver mais antigas"}</button>}

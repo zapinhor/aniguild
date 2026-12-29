@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { rpc } from "@/lib/supabase";
-import { FAIXAS, STAGES, faixa, stageOf, type Codex, type Gene } from "@/lib/clans";
+import { verCla } from "@/lib/cla";
+import { FAIXAS, STAGES, faixa, stageOf, tituloCla, type Codex, type Gene } from "@/lib/clans";
 import { GENE_PURO } from "@/lib/genes";
 import { ATTR_LABEL, COUNTRIES, EV_PURO, age, evMult, rankName, type Clan, type Country, type Crest as C, type Flag, type Resident } from "@/lib/kv";
 import { Built, Crest, FRAMES, SYMBOLS, shrink } from "./Crest";
@@ -14,6 +15,8 @@ import { doCla } from "./Genes";
 import { semPoder } from "@/lib/dote";
 import { useRpc } from "./useRpc";
 import { DoteTag } from "./Dote";
+import { NomeCla } from "./NomeCla";
+import { SobreCla } from "./SobreCla";
 import { PoderDoCla } from "./DoteEditor";
 import { Avatar, Modal } from "./ui";
 import { VillageCrest } from "./VillageCrest";
@@ -40,7 +43,7 @@ export function RaridadeClas({ odds, open }: { odds: number[]; open?: (id: numbe
   const list = s.clans.filter((c) => !c.custom && (c.rarity ?? 0) > 0 && (!c.country || c.country === s.village.country));
   return <div data-raridade className="space-y-2.5">{[4, 3, 2, 1].map((g) => { const f = FAIXAS[g - 1], l = list.filter((c) => c.grade === g); if (!l.length) return null; return <div key={g}>
     <div className="mb-1 flex items-baseline justify-between text-sm"><b style={{ color: f.c }}>{f.l}</b><span className="tabular-nums"><b>{pct(odds[g - 1])}</b>{l.length > 1 && <span className="ml-1 text-[11px] text-stone-500">{pct(odds[g - 1] / l.length)} cada</span>}</span></div>
-    <div className="flex flex-wrap gap-1.5">{l.map((c) => { const in_ = <><Crest clan={c} size={18} />{c.name}</>, cl = "inline-flex items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1 text-xs"; return open ? <button key={c.id} onClick={() => open(c.id)} className={`${cl} hover:border-stone-600`} style={{ color: c.color }}>{in_}</button> : <span key={c.id} className={cl} style={{ color: c.color }}>{in_}</span>; })}</div></div>; })}</div>;
+    <div className="flex flex-wrap gap-1.5">{l.map((c) => { const in_ = <><Crest clan={c} size={18} />{c.name}</>, cl = "inline-flex items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950/60 px-2 py-1 text-xs"; return <button key={c.id} type="button" onClick={() => (open ?? verCla)(c.id)} className={`${cl} hover:border-stone-600`} style={{ color: c.color }}>{in_}</button>; })}</div></div>; })}</div>;
 }
 
 // a divisão dos clãs do anime entre os países nesta temporada (kv_clan_draw)
@@ -49,7 +52,7 @@ export function DivisaoClas({ n, open }: { n: number; open: (id: number) => void
   const Lista = ({ de }: { de: Clan[] }) => { const some = de.filter((c) => !(c.rarity ?? 0)); return <>
     <div className="mt-2 space-y-1.5">{[4, 3, 2, 1].map((g) => { const l = de.filter((c) => c.grade === g && (c.rarity ?? 0) > 0); if (!l.length) return null; const f = FAIXAS[g - 1]; return <div key={g}><span className="text-[11px] font-bold uppercase" style={{ color: f.c }}>{f.l}</span>
       <div className="flex flex-wrap gap-1">{l.map((c) => <button key={c.id} onClick={() => open(c.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950/60 px-2 text-xs hover:border-stone-600" style={{ color: c.color }}><Crest clan={c} size={16} />{c.name}</button>)}</div></div>; })}</div>
-    {some.length > 0 && <p className="mt-2 text-[11px] leading-snug text-stone-500"><b>Só com personagens do anime:</b> <span>{some.map((c) => c.name).join(", ")}</span></p>}</>; };
+    {some.length > 0 && <p className="mt-2 text-[11px] leading-snug text-stone-500"><b>Só com personagens do anime:</b> <span>{some.map((c, i) => <span key={c.id}>{i > 0 && ", "}<NomeCla c={c} /></span>)}</span></p>}</>; };
   return <section data-divisao className="mt-5"><h2 className="text-lg font-bold">Clãs por país na Temporada {n}</h2><p className="mb-3 text-sm text-stone-400">Todo país tem o mesmo número de clãs de cada raridade. Cada temporada traz um sorteio novo.</p>
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {paises.map((p) => <section key={p} data-pais={p} className="panel" style={p === meu ? { borderColor: COUNTRIES[p].color } : {}}><h3 className="font-bold" style={{ color: COUNTRIES[p].color }}>{COUNTRIES[p].name}{p === meu && <span className="ml-1.5 text-xs font-normal text-stone-400">seu país</span>}</h3><Lista de={todos.filter((c) => c.country === p)} /></section>)}
@@ -119,7 +122,7 @@ function NoMundo({ c, me, onOpen }: { c: Clan; me: string; onOpen: (id: number) 
       return meu ? <button key={r.id} onClick={() => onOpen(r.id)} className={`${cl} hover:border-stone-600`}>{corpo}</button> : <div key={r.id} className={cl}>{corpo}</div>; })}</div></section>)}</div>;
 }
 
-export function ClanPanel({ id, onClose, mundo, poder }: { id: number; onClose: () => void; mundo?: boolean; poder?: boolean }) {
+export function ClanPanel({ id, onClose, mundo, poder, volta }: { id: number; onClose: () => void; mundo?: boolean; poder?: boolean; volta?: () => void }) {
   const { state } = useGame(), s = state!, c = s.clans.find((x) => x.id === id), codex = useCodex(), gene = codex?.clans.find((g) => g.id === id);
   const { data: page } = useRpc<{ image: string | null; world: number; top: { village: string; n: number; purity: number }[] }>("kv_clan_page", { p_clan: id });
   const [who, setWho] = useState<number | null>(null), [tab, setTab] = useState<"mundo" | "gente" | "poder" | "sangue">(poder ? "poder" : mundo ? "mundo" : "gente"), [edit, setEdit] = useState(false), [lim, setLim] = useState(40);
@@ -128,17 +131,18 @@ export function ClanPanel({ id, onClose, mundo, poder }: { id: number; onClose: 
   const done = new Set<number>(), rows = members.flatMap((r) => { if (done.has(r.id)) return []; const m = r.spouse_id ? by.get(r.spouse_id) ?? null : null; done.add(r.id); if (m) done.add(m.id); return [{ r, m }]; });
   const fc = useSearch(rows, s.clans, ({ r, m }) => m ? [r, m] : [r]);
   if (!c) return null;
-  const chip = (r: Resident) => <button key={r.id} onClick={() => setWho(r.id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left hover:bg-stone-800"><Avatar r={r} clan={clan(r.clan_id)} size={38} /><span className="min-w-0"><b className="block truncate text-sm">{r.name}</b><span className="block truncate text-[11px] text-stone-400">{Math.floor(age(r))} anos · {r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · poder {r.power}</span>{r.clan_id === id ? <span className="flex flex-wrap gap-1"><PurityTag r={r} /><DoteTag d={r.dote} /></span> : <span className="text-[11px] font-semibold" style={{ color: clan(r.clan_id)?.color ?? "#a8a29e" }}>{clan(r.clan_id)?.name ?? "sem clã"}</span>}</span></button>;
+  const chip = (r: Resident) => <button key={r.id} onClick={() => setWho(r.id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left hover:bg-stone-800"><Avatar r={r} clan={clan(r.clan_id)} size={38} /><span className="min-w-0"><b className="block truncate text-sm">{r.name}</b><span className="block truncate text-[11px] text-stone-400">{Math.floor(age(r))} anos · {r.is_kage ? "Kage" : r.role === "ninja" ? rankName(r.rank) : "civil"} · poder {r.power}</span>{r.clan_id === id ? <span className="flex flex-wrap gap-1"><PurityTag r={r} /><DoteTag d={r.dote} /></span> : <span className="text-[11px] font-semibold" style={{ color: clan(r.clan_id)?.color ?? "#a8a29e" }}><NomeCla c={clan(r.clan_id)}>{clan(r.clan_id)?.name ?? "sem clã"}</NomeCla></span>}</span></button>;
   return (
-    <Modal open wide onClose={onClose} title={c.custom && !c.named ? `Clã ${c.name} (sem nome oficial)` : `Clã ${c.name}`}>
+    <Modal open wide onClose={onClose} title={c.custom && !c.named ? `Clã ${c.name} (sem nome oficial)` : tituloCla(c.name)}>
+      {volta && <button data-volta-cla className="btn-ghost btn-sm mb-2" onClick={volta}>← Clã anterior</button>}
       <div className="relative mb-3 overflow-hidden rounded-xl border p-3" style={{ borderColor: c.color + "66", background: `radial-gradient(circle at 12% 30%, ${c.color}33, #0c0a09 70%)` }}>
         {page?.image && <img src={page.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />}
         <div className="relative flex items-center gap-3"><Crest clan={c} size={76} /><div className="min-w-0"><div className="font-bold" style={{ color: c.color }}>{c.kekkei ?? gene?.gift ?? "Herança do clã"} <FaixaTag c={c} />{!c.kekkei && <span className="ml-1 text-xs font-normal text-stone-400">desperta com 60% de pureza</span>}</div>
-          {c.poder?.d ? tab !== "poder" && <p className="text-xs text-stone-300" translate="no">{c.poder.d}</p> : c.kekkei_desc && <p className="text-xs text-stone-300">{c.kekkei_desc}</p>}
+          {!c.custom && c.kekkei_desc && <p className="text-xs text-stone-300">{c.kekkei_desc}</p>}
           <p className="mt-1 text-xs text-stone-400">Aqui: {members.length} · No mundo: {page?.world ?? "…"} · Forte em {ATTR_LABEL[c.specialty]}{c.kekkei_attr && c.kekkei_attr !== c.specialty ? ` e ${ATTR_LABEL[c.kekkei_attr]}` : ""}</p>
-          {c.genes && <p className="text-xs text-stone-400">Genes de quem é do clã: <span className="text-stone-200">{doCla(c)}</span>{evMult(c) > 1 && <> · treino <span className="text-stone-200">+{Math.round((evMult(c) - 1) * 100)}%</span></>}{!c.custom && !c.rarity && " · só chega com um personagem do anime"}</p>}
-          {c.custom && gene && <p className="text-xs text-fuchsia-200">Mutação de {clan(c.parent_a ?? null)?.name} e {clan(c.parent_b ?? null)?.name}. Primeira pessoa: {gene.founder}, em {gene.village}.</p>}</div></div>
+          {c.genes && <p className="text-xs text-stone-400">Genes de quem é do clã: <span className="text-stone-200">{doCla(c)}</span>{evMult(c) > 1 && <> · treino <span className="text-stone-200">+{Math.round((evMult(c) - 1) * 100)}%</span></>}{!c.custom && !c.rarity && " · só chega com um personagem do anime"}</p>}</div></div>
       </div>
+      {!sel && !edit && tab !== "poder" && <SobreCla c={c} gene={codex ? gene ?? null : undefined} />}
       {sel ? <><div className="mb-2 flex items-center gap-2"><button className="btn-ghost btn-sm" onClick={() => setWho(null)}>← Voltar ao clã</button><b className="truncate">{sel.name}</b><PurityTag r={sel} /></div><FamilyTree id={sel.id} clan={clan} onOpen={(x) => { if (by.has(x)) setWho(x); }} /></>
         : <><div className="mb-3 flex flex-wrap gap-1.5">{([...(c.custom ? [["mundo", `No mundo (${page?.world ?? "…"})`] as const] : []), ["gente", c.custom ? `Na sua vila (${members.length})` : `Moradores (${members.length})`] as const, ...(c.custom ? [["poder", "Poder do clã"] as const] : []), ["sangue", "Sangue e golpes"] as const]).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? "chip-on" : ""}`}>{l}</button>)}{(s.village.master || (c.mine && c.named)) && <button className="chip" onClick={() => setEdit(!edit)}>{edit ? "Fechar edição" : "Trocar logo e imagem"}</button>}</div>
           {edit && <div className="mb-3"><ClanForm clan={c} onDone={() => setEdit(false)} /></div>}

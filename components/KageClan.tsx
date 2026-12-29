@@ -1,5 +1,7 @@
 "use client";
 // Roleta do clã do Kage: 3 clãs do jogo todo, escolhe 1. Quem sorteia é o banco (kv_kage_clan_roll); aqui só giramos os rolos até o resultado.
+import { tituloCla } from "@/lib/clans";
+import { NomeCla } from "./NomeCla";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGame } from "./Game";
 import { Crest, temSimbolo } from "./Crest";
@@ -33,7 +35,7 @@ function Carta({ c, i, on, off, fim, onClick }: { c: Clan; i: number; on: boolea
       className={`kv-cla-carta relative flex min-w-0 items-center gap-3 rounded-2xl border-2 p-3 text-left sm:flex-col sm:gap-2 sm:p-4 sm:text-center ${on ? "kv-cla-on" : off ? "opacity-45 saturate-50" : ""}`}>
       <span className="kv-cla-halo relative grid h-20 w-20 shrink-0 place-items-center sm:h-32 sm:w-32 [&>*]:!h-full [&>*]:!w-full"><Crest clan={c} size={128} /></span>
       <span className="min-w-0 flex-1 space-y-1 sm:w-full">
-        <b className="block text-lg leading-tight sm:text-xl">{/^(Clã|Família|Irmãos)/.test(c.name) ? c.name : `Clã ${c.name}`}</b>
+        <b className="block text-lg leading-tight sm:text-xl"><NomeCla c={c}>{tituloCla(c.name)}</NomeCla></b>
         <span className="block text-xs text-stone-400">Especialidade: <b style={{ color: ATTR_COLOR[c.specialty] }}>{ATTR_LABEL[c.specialty]}</b></span>
         {c.kekkei ? <span className="block rounded-lg bg-amber-950/70 px-2 py-1 text-xs text-amber-100"><b className="text-amber-300">✦ {c.kekkei}</b>{c.kekkei_desc && <span className="mt-0.5 block text-[11px] leading-snug text-amber-100/80">{c.kekkei_desc}</span>}</span>
           : <span className="block text-[11px] text-stone-500">Sem kekkei genkai</span>}
@@ -89,7 +91,7 @@ export function KageClanRoleta({ onClose, novo }: { onClose: () => void; novo?: 
 
         {fase === "fim" && dono && <div className="kv-reveal space-y-3" style={{ "--cor": dono.color } as React.CSSProperties}>
           <div className="kv-cla-halo kv-cla-fim mx-auto grid h-44 w-44 place-items-center sm:h-56 sm:w-56 [&>*]:!h-full [&>*]:!w-full"><Crest clan={dono} size={224} /></div>
-          <div className="text-xl"><b>{k.name}</b> agora é do clã <b style={{ color: "#fcd34d" }}>{dono.name}</b>{dono.kekkei && <> e despertou <b className="text-amber-300">{dono.kekkei}</b></>}.</div>
+          <div className="text-xl"><b>{k.name}</b> agora é do clã <b style={{ color: "#fcd34d" }}><NomeCla c={dono} /></b>{dono.kekkei && <> e despertou <b className="text-amber-300">{dono.kekkei}</b></>}.</div>
           <button className="btn px-8 py-3 text-lg" onClick={onClose}>Continuar</button></div>}
         {fase !== "gira" && fase !== "fim" && <button className="text-sm text-stone-400 underline-offset-2 hover:text-stone-200 hover:underline" onClick={onClose}>Decidir depois</button>}
       </div>

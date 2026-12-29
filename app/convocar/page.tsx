@@ -1,4 +1,6 @@
 "use client";
+import { NomeCla } from "@/components/NomeCla";
+import { tituloCla } from "@/lib/clans";
 import Link from "next/link";
 import { useState } from "react";
 import { FaixaTag, RaridadeClas } from "@/components/Clans";
@@ -68,10 +70,10 @@ export default function Convocar() {
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">{muitos.map((g, i) => { const c = TIERS[g.level]?.color ?? TIER[g.tier].c; return (
                 <button key={g.id} onClick={() => setGot(g)} className="kv-sobe flex flex-col items-center gap-1 rounded-xl border bg-stone-950/60 p-2.5 hover:brightness-125" style={{ animationDelay: `${0.15 + i * 0.12}s`, borderColor: c + "88", boxShadow: g.tier !== "comum" ? `0 0 18px ${c}44` : undefined }}>
                   <Avatar r={{ ...g, is_kage: false, tier: g.level }} clan={s.clans.find((x) => x.name === g.clan) ?? null} size={56} country={s.village.country} />
-                  <b className="w-full truncate text-sm">{g.name}</b><span className="text-[10px] font-bold uppercase" style={{ color: c }}>{TIERS[g.level]?.label ?? (g.tier === "comum" ? "Habilidoso" : g.tier === "raro" ? "Prodígio" : "Do anime")}</span><span className="text-[11px] text-stone-400">{g.clan ?? "sem clã"} · poder {g.power}</span></button>); })}</div>
+                  <b className="w-full truncate text-sm">{g.name}</b><span className="text-[10px] font-bold uppercase" style={{ color: c }}>{TIERS[g.level]?.label ?? (g.tier === "comum" ? "Habilidoso" : g.tier === "raro" ? "Prodígio" : "Do anime")}</span><span className="text-[11px] text-stone-400"><NomeCla c={s.clans.find((x) => x.name === g.clan)}>{g.clan ?? "sem clã"}</NomeCla> · poder {g.power}</span></button>); })}</div>
               <p className="mt-2 text-xs text-stone-500">Toque em um ninja para ver os atributos.</p>
               <div className="mt-3 flex flex-wrap justify-center gap-2"><Link href="/moradores/" className="btn-ghost">Ver moradores</Link><button className="btn" onClick={() => { setMuitos([]); setPhase("idle"); }}>Continuar</button></div></div></>}
-          {phase === "reveal" && got && muitos.length > 0 && <Modal open onClose={() => setGot(null)} title={got.name}><div className="flex flex-col items-center gap-3 text-center"><Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={96} country={s.village.country} /><div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{clan && <> <FaixaTag c={clan} /></>}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
+          {phase === "reveal" && got && muitos.length > 0 && <Modal open onClose={() => setGot(null)} title={got.name}><div className="flex flex-col items-center gap-3 text-center"><Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={96} country={s.village.country} /><div className="text-sm text-stone-400">{got.clan ? <NomeCla c={clan}>{tituloCla(got.clan)}</NomeCla> : "Sem clã"}{clan && <> <FaixaTag c={clan} /></>}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
             <div className="grid w-full grid-cols-6 gap-1">{ATTRS.map((a) => <div key={a} className="rounded-lg bg-stone-900 py-1 text-center"><div className="text-[9px] text-stone-500">{ATTR_SHORT[a]}</div><div className="font-bold tabular-nums" style={{ color: ATTR_COLOR[a] }}>{got.attrs[a]}</div></div>)}</div>
             <div className="flex flex-wrap justify-center gap-1"><SpecTag r={got} /><Traits traits={got.traits} /></div><p className="text-xs text-stone-400">{got.role === "civil" ? "Não é ninja: chega pronto para trabalhar." : got.student ? "Entrou como estudante da academia." : "Já chega pronto para missões."}</p></div></Modal>}
           {phase === "reveal" && got && muitos.length === 0 && (
@@ -83,7 +85,7 @@ export default function Convocar() {
                   <Avatar r={{ ...got, is_kage: false, tier: got.level }} clan={clan} size={120} country={s.village.country} />
                 </div>
                 <div className="text-2xl font-black">{got.name}</div>
-                <div className="text-sm text-stone-400">{got.clan ? `Clã ${got.clan}` : "Sem clã"}{clan && <> <FaixaTag c={clan} /></>}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
+                <div className="text-sm text-stone-400">{got.clan ? <NomeCla c={clan}>{tituloCla(got.clan)}</NomeCla> : "Sem clã"}{clan && <> <FaixaTag c={clan} /></>}{got.kekkei ? ` · ✦ ${got.kekkei}` : ""} · poder {got.power}</div>
                 <div className="grid w-full grid-cols-6 gap-1">
                   {ATTRS.map((a) => (
                     <div key={a} className="rounded-lg bg-stone-950 py-1 text-center">

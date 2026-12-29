@@ -1,4 +1,5 @@
 "use client";
+import { TextoClas } from "./NomeCla";
 import { useGame, useNow } from "./Game";
 import { Icon } from "./Icon";
 import { Item } from "./ui";
@@ -37,7 +38,7 @@ export function Pedidos() {
         const i = data?.items[c.id], costs = Object.entries(i?.costs ?? {}), falta = costs.some(([k, q]) => stock(s.village, k) < q);
         return (
           <div key={c.id} className="kv-pop rounded-xl border border-stone-700 bg-stone-950 p-3">
-            <div className="flex items-start gap-3"><p className="flex-1 text-sm">{c.text}</p><span className="shrink-0 text-[11px] text-stone-500">{until(c.expires_at, now)}</span></div>
+            <div className="flex items-start gap-3"><p className="flex-1 text-sm"><TextoClas t={c.text} /></p><span className="shrink-0 text-[11px] text-stone-500">{until(c.expires_at, now)}</span></div>
             {i && <div className="mt-2 grid gap-2 sm:grid-cols-2"><Efeito l={i.yes} sim /><Efeito l={i.no} /></div>}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button className="btn btn-sm" disabled={falta} title={falta ? "Faltam recursos" : undefined} onClick={() => responder(c.id, true)}>Atender{costs.map(([k, q]) => <span key={k} className="ml-1.5"><Item k={k} q={q} need={q} s={s} /></span>)}</button>

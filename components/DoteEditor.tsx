@@ -1,5 +1,6 @@
 "use client";
 // Montar o poder do clã criado, no estilo dos traços do Project Zomboid: tipo, aparência, despertar, benefícios (custam pontos) e malefícios (devolvem pontos).
+import { TextoClas } from "./NomeCla";
 import { useState } from "react";
 import { CENTROS, ESTILO, ESTILOS, FORMAS, MANTO_NOME, MAX_BENS, MAX_MALES, PECAS, TIPOS, TRACOS, novoPoder, pontos, sorteia, temManto, temSilhueta, tracoTrava, type Desenho, type Forma, type Poder, type Tipo } from "@/lib/dote";
 import { until, type Clan } from "@/lib/kv";
@@ -40,7 +41,7 @@ export function DoteEditor({ clan, onDone }: { clan: Clan; onDone?: () => void }
     <div data-dote-editor className="space-y-4 rounded-xl border border-fuchsia-900 bg-fuchsia-950/20 p-3">
       <div className="flex flex-col items-center gap-3 rounded-xl p-3 sm:flex-row" style={{ background: `radial-gradient(circle at 20% 50%, ${p.cor}44, #0c0a09 70%)` }}>
         <span className="grid h-32 w-32 shrink-0 place-items-center">{arte(124, true)}</span>
-        <div className="min-w-0 flex-1 text-center sm:text-left"><b className="font-ninja block text-lg" style={{ color: cor }}>{clan.kekkei}</b><p className="text-xs text-stone-300">Clã {clan.name} · {TIPOS[p.t].nome} · desperta: {FORMAS[p.f].nome.toLowerCase()}</p>
+        <div className="min-w-0 flex-1 text-center sm:text-left"><b className="font-ninja block text-lg" style={{ color: cor }}>{clan.kekkei}</b><p className="text-xs text-stone-300"><TextoClas t={`Clã ${clan.name} · ${TIPOS[p.t].nome} · desperta: ${FORMAS[p.f].nome.toLowerCase()}`} /></p>
           <p className="mt-1 text-xs text-stone-400">{p.g1.trim() || "Técnica do despertar"} · {p.g2.trim() || "técnica suprema"}</p></div>
         {sil && p.m ? <MantoArte m={p.m} cor={p.mc} vivo className="h-32 w-40 shrink-0" /> : p.t === "arma" ? <ArmaArte a={p.v} cor={p.cor} className="h-28 w-32 shrink-0" /> : null}</div>
       {soVisual ? <p className="text-xs text-amber-200">Como Mestre, você só ajusta o que aparece para todos: descrição, desenho e imagem.</p>
