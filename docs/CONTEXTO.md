@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 28/12/2026, com o banco na migração **0122** (as 0119 a 0121 ainda não foram aplicadas). Feito lendo o repositório inteiro (121 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 29/12/2026, com o banco na migração **0122** (as 0119 a 0121 ainda não foram aplicadas). Feito lendo o repositório inteiro (121 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -619,6 +619,8 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - As migrações 0119 a 0121 continuam fora do ar. A 0122 não depende delas: antes ou depois, o resultado é o mesmo. Expedições e emboscadas não mudam.
 
 ## 45. Nome de clã clicável, com a origem no anime
+
+No ar para todos desde a versão 1.4.0 (29/12/2026). Não mexe no banco.
 
 - **O que faz:** o nome de um clã, em qualquer tela, abre a ficha dele por cima do que estiver aberto, sem disparar o cartão, botão ou link onde o nome está.
 - **Peças:** `lib/cla.ts` (qual clã está aberto, com volta ao anterior), `components/NomeCla.tsx` (`NomeCla` para um nome solto, `TextoClas` para uma frase inteira) e `components/JanelaCla.tsx` (janela única, montada no Shell). A janela usa o mesmo `ClanPanel` da página de clãs e só é baixada, junto com as leituras `kv_clan_page` e `kv_codex`, quando alguém abre o primeiro clã.
