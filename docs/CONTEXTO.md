@@ -629,3 +629,12 @@ No ar para todos desde a versão 1.4.0 (29/12/2026). Não mexe no banco.
 - **Ao escrever uma frase com nome de clã, use `TextoClas` com a frase inteira.** A tradução junta cada frase num texto só (`scripts/i18n/fundir.cjs`); um elemento no meio dela parte o texto e o inglês sai pela metade. `TextoClas` traduz primeiro e liga os nomes depois.
 - **Notícias do banco:** só viram ligação os nomes escritos como clã ("clã Uchiha", "mistura de X e Y", "sangue X e Y", "que os X"), porque Yuki, Kaguya e Haruno também são nomes de gente.
 - **Clã novo no banco:** acrescentar o texto dele em `lib/clas-anime.ts` e em `public/i18n/en.json`. Sem isso a ficha abre normalmente, só sem o quadro.
+
+## 46. Quando o servidor não responde
+
+- **Três causas diferentes, com o mesmo aviso na tela.** Para separar, olhar nos registros de borda do Supabase (`edge_logs`) o tempo total (`response.origin_time`) contra o tempo no banco (`x_envoy_upstream_service_time`):
+  - total alto e banco baixo, ou status 520/522: o pedido se perdeu no caminho entre a rede e o Supabase. Costuma pegar só quem passa por aquela rota (29/12, 9h18 UTC: uma conta parada, as outras normais);
+  - banco alto e status 500 (`57014`): o banco passou do limite de 8 segundos;
+  - nenhum registro da conta: o pedido nem saiu da rede do jogador.
+- **Banco sem fôlego:** se rotinas mínimas do `pg_cron` (normalmente 0,01 s) levam 2 a 3 s e começam segundos atrasadas, é a máquina do plano gratuito, que é dividida, e não uma consulta do jogo. Aconteceu em 29/12 às 1h55 e das 3h00 às 3h05 UTC.
+- **No navegador:** `kv_state` tem limite de 20 segundos (`LIMITE` em `components/Game.tsx`), acima do tempo em que o banco desiste sozinho, para não repetir pedido que ainda está rodando. As novas tentativas esperam 2, 4, 8… até 30 segundos. `tentar()` larga o pedido preso e pergunta de novo; é usado pelo botão da tela de espera e quando a internet volta (evento `online`).

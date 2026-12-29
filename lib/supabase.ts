@@ -20,9 +20,11 @@ export function supabase(): SupabaseClient {
 export const PREVIA = !!process.env.NEXT_PUBLIC_PREVIA;
 export const DEMOROU = "O servidor demorou para responder. Tente de novo.";
 /** Chama uma RPC do jogo e devolve o dado ou lança a mensagem de erro em português vinda do banco. */
-async function servidor<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
+async function servidor<T = unknown>(fn: string, args?: Record<string, unknown>, corte?: AbortSignal): Promise<T> {
   for (let i = 0; ; i++) {
-    const { data, error } = await supabase().rpc(fn, args ?? {});
+    const q = supabase().rpc(fn, args ?? {});
+    // com corte, quem chamou desiste na hora, mesmo que o pedido esteja preso no caminho até o servidor
+    const { data, error } = await (corte ? Promise.race([q.abortSignal(corte), new Promise<never>((_, nao) => { const f = () => nao(new Error(DEMOROU)); if (corte.aborted) f(); else corte.addEventListener("abort", f, { once: true }); })]) : q);
     if (!error) return data as T;
     // disputa entre dois pedidos ao mesmo tempo: o banco desfez este por inteiro, então repetir é seguro
     if (i < 3 && error.code === "40P01") { await new Promise((r) => setTimeout(r, 150 + Math.random() * 400 * (i + 1))); continue; }
@@ -30,4 +32,4 @@ async function servidor<T = unknown>(fn: string, args?: Record<string, unknown>)
     throw new Error(error.message);
   }
 }
-export const rpc: typeof servidor = PREVIA ? async <T,>(fn: string, args?: Record<string, unknown>) => (await import("./previa")).chama(fn, args ?? {}, servidor) as Promise<T> : servidor;
+export const rpc: typeof servidor = PREVIA ? async <T,>(fn: string, args?: Record<string, unknown>, corte?: AbortSignal) => (await import("./previa")).chama(fn, args ?? {}, corte && fn === "kv_state" ? (f, a) => servidor(f, a, corte) : servidor) as Promise<T> : servidor;
