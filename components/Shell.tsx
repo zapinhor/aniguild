@@ -33,8 +33,24 @@ import { VolumeAvisos, VolumeBotao } from "./VolumeAvisos";
 import { COUNTRIES, KAGE_TITLES, fmt, happyColor, novaVila, until } from "@/lib/kv";
 
 
+/** Tela antes da vila aparecer. Se demorar, diz o que houve e deixa tentar na hora. */
+function Espera({ offline, tentar }: { offline: boolean; tentar: () => void }) {
+  const [seg, setSeg] = useState(0), [ate, setAte] = useState(0);
+  useEffect(() => { const t = setInterval(() => setSeg((s) => s + 1), 1000); return () => clearInterval(t); }, []);
+  if (!offline && seg < 8) return <div className="grid min-h-screen place-items-center px-6 text-center text-stone-500">Carregando a vila…</div>;
+  return (
+    <div className="grid min-h-screen place-items-center px-6 text-center" role="status">
+      <div className="max-w-md space-y-3">
+        <p className="text-stone-300">{offline ? "O servidor está demorando para responder. Sua vila está salva; tentando de novo…" : "Está demorando mais que o normal. Sua vila está salva."}</p>
+        {seg >= 25 && <p className="text-sm text-stone-500">Se continuar, a falha pode estar no caminho até o servidor. Confira a internet ou troque de rede, do Wi-Fi para os dados do celular.</p>}
+        <button className="btn" disabled={seg < ate} onClick={() => { setAte(seg + 4); tentar(); }}>Tentar agora</button>
+      </div>
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { session, ready, state, fallen, loaded, offline } = useGame();
+  const { session, ready, state, fallen, loaded, offline, tentar } = useGame();
   const now = useNow();
   const path = usePathname();
   const router = useRouter();
@@ -47,7 +63,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (ready && !session && !onLogin) router.replace("/login/"); }, [ready, session, onLogin, router]);
 
   if (onLogin) return <>{children}</>;
-  if (!ready || !session || !loaded) return <div className="grid min-h-screen place-items-center px-6 text-center text-stone-500">{offline ? "O servidor está demorando para responder. Sua vila está salva; tentando de novo…" : "Carregando a vila…"}</div>;
+  if (!ready || !session || !loaded) return <Espera offline={offline} tentar={tentar} />;
   if (!state) return <Found fallen={fallen} />;
 
   const v = state.village;
