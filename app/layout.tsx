@@ -3,6 +3,7 @@ import "./globals.css";
 import { GameProvider } from "@/components/Game";
 import { Shell } from "@/components/Shell";
 import { Idioma } from "@/components/Idioma";
+import { Fechado } from "@/components/Fechado";
 import { inicio } from "@/lib/idioma";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -32,9 +33,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Idioma />
-        <GameProvider>
-          <Shell>{children}</Shell>
-        </GameProvider>
+        <Fechado>
+          <GameProvider>
+            <Shell>{children}</Shell>
+          </GameProvider>
+        </Fechado>
       </body>
     </html>
   );
