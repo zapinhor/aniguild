@@ -7,6 +7,10 @@ import "./fechado.css";
 
 const RESET = Date.UTC(2027, 0, 1, 3), IMG = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/arte/fundos/reset.webp`;
 const DURA = 6200, MONTA = 2600;   // a abertura inteira, e quando o jogo começa a carregar por baixo dela
+const VISTA = "kv-abertura-1", PRAZO = 30 * 86400000;   // quem não estava no site na virada vê a abertura uma vez, na primeira visita dentro de 30 dias
+const vista = () => { try { return !!localStorage.getItem(VISTA); } catch { return true; } };
+// quem chega pelo link do e-mail (entrar, trocar a senha) vai direto: a página precisa ler o endereço na hora
+const porLink = () => /\/nova-senha/.test(location.pathname) || /access_token|error_code|type=/.test(location.hash) || /[?&]code=/.test(location.search);
 type Fase = "fechado" | "abrindo" | "aberto";
 type Abertura = { fechado: boolean; fim: string | null; agora: string };
 const naTela = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -14,11 +18,11 @@ const naTela = typeof window === "undefined" ? useEffect : useLayoutEffect;
 export function Fechado({ children }: { children: React.ReactNode }) {
   const [fase, setFase] = useState<Fase | null>(null), [monta, setMonta] = useState(false);
   naTela(() => {
-    setFase(Date.now() < RESET ? "fechado" : "aberto");
+    const passou = Date.now() - RESET; setFase(passou < 0 || (passou < PRAZO && !vista() && !porLink()) ? "fechado" : "aberto");
     const f = () => setFase((x) => (x === "abrindo" ? x : "fechado")); window.addEventListener(FECHOU, f); return () => window.removeEventListener(FECHOU, f);
   }, []);
-  // com o relógio do aparelho atrasado, a página pode começar fechada depois da hora: aí entra direto, sem a cena
-  const abre = useCallback((cena: boolean) => setFase(cena ? "abrindo" : "aberto"), []);
+  // a cena toca uma vez por navegador, e só quando a temporada virou de verdade
+  const abre = useCallback((virou: boolean) => { const cena = virou && !vista() && !porLink(); if (cena) try { localStorage.setItem(VISTA, "1"); } catch { /* sem memória no navegador */ } setFase(cena ? "abrindo" : "aberto"); }, []);
   useEffect(() => {
     if (fase !== "abrindo") { setMonta(false); return; }
     const a = setTimeout(() => setMonta(true), MONTA), b = setTimeout(() => setFase("aberto"), DURA); return () => { clearTimeout(a); clearTimeout(b); };
@@ -27,7 +31,7 @@ export function Fechado({ children }: { children: React.ReactNode }) {
   return <>{(fase === "aberto" || monta) && children}{fase !== "aberto" && <Contagem abrindo={fase === "abrindo"} abre={abre} />}</>;
 }
 
-function Contagem({ abrindo, abre }: { abrindo: boolean; abre: (cena: boolean) => void }) {
+function Contagem({ abrindo, abre }: { abrindo: boolean; abre: (virou: boolean) => void }) {
   const [agora, setAgora] = useState(() => Date.now()), [fim, setFim] = useState(RESET), dif = useRef(0), falta = Math.max(0, Math.ceil((fim - agora) / 1000)), zero = falta === 0;
   useEffect(() => { const t = setInterval(() => setAgora(Date.now() + dif.current), 250); return () => clearInterval(t); }, []);
   useEffect(() => { const o = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden"; return () => { document.documentElement.style.overflow = o; }; }, []);
@@ -41,7 +45,7 @@ function Contagem({ abrindo, abre }: { abrindo: boolean; abre: (cena: boolean) =
       try {
         const { data } = await supabase().rpc("kv_abertura").abortSignal(corte.signal), r = data as Abertura | null;
         if (!vivo) return;
-        if (r) { foi = true; dif.current = Date.parse(r.agora) - (i + Date.now()) / 2; if (r.fim) setFim(Date.parse(r.fim)); if (!r.fechado) return abre(zerou.current && Date.now() + dif.current - RESET < 3600000); }
+        if (r) { foi = true; dif.current = Date.parse(r.agora) - (i + Date.now()) / 2; if (r.fim) setFim(Date.parse(r.fim)); if (!r.fechado) { if (document.visibilityState === "visible") abre(!r.fim); return; } }   // aba escondida: espera a pessoa voltar para tocar a abertura
       } catch { /* sem resposta: a contagem segue pelo relógio do aparelho */ } finally { clearTimeout(lim); }
       if (vivo) t = setTimeout(pergunta, zerou.current ? (n++ < 20 ? 2500 : 8000) + Math.random() * 1500 : foi ? 300000 : 20000 + Math.random() * 10000);
     };

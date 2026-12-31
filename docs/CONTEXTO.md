@@ -642,9 +642,11 @@ O limite de 20 segundos e o botão Tentar agora estão no ar desde a versão 1.4
 - **No navegador:** `kv_state` tem limite de 20 segundos (`LIMITE` em `components/Game.tsx`), acima do tempo em que o banco desiste sozinho, para não repetir pedido que ainda está rodando. As novas tentativas esperam 2, 4, 8… até 30 segundos. `tentar()` larga o pedido preso e pergunta de novo; é usado pelo botão da tela de espera e quando a internet volta (evento `online`).
 
 ## 47. Jogo fechado até o reset (migração 0123)
+No ar e fechado desde 31/12/2026 às 18h33 de Brasília.
 Pedido em 31/12/2026: ninguém joga até a virada para a Temporada 1.
 - **Quem fecha é o banco.** Enquanto `kv_config.fechado` for igual à `temporada` atual, `kv_porta` (chamada pela API antes de cada pedido, `pgrst.db_pre_request`) recusa tudo com 403 e código `KVFEC`. Passam só `kv_abertura` (a pergunta da contagem) e o servidor dos avisos do celular.
 - **Abre sozinho:** o reset troca a temporada e a porta abre na mesma transação. Para abrir antes: `delete from kv_config where key = 'fechado'`. Para fechar: inserir a linha com o número da temporada atual.
 - **O mundo para junto:** as rotinas do `pg_cron` só rodam com `not kv_fechado()`. Missões, exames, raids e negócios esperam, e quem foi escolhido para ficar chega ao reset como estava. Os avisos do celular continuam saindo.
 - **Tela** (`components/Fechado.tsx`, `fechado.css`, imagem `arte/fundos/reset.webp`): cobre o site todo, inclusive login e `/previa/`, sem carregar o jogo. A hora vem do servidor. No zero ela pergunta a cada poucos segundos se abriu; quando abre, a cena racha, aparece "Temporada 1" e o jogo já carrega por baixo. Uma aba aberta antes cai nela ao receber `KVFEC`.
-- **Depois da virada** o site abre direto, sem perguntar nada. O componente pode sair do `app/layout.tsx` ou ficar para o próximo reset (trocar a data `RESET`).
+- **Quem não estava no site na virada** vê a abertura uma vez por navegador, na primeira visita dentro de 30 dias (`kv-abertura-1` no `localStorage`). Aba escondida espera a pessoa voltar, e link de e-mail (`/nova-senha/`) entra direto.
+- **Nas visitas seguintes** o site abre direto, sem perguntar nada. O componente pode sair do `app/layout.tsx` ou ficar para o próximo reset (trocar a data `RESET`).
