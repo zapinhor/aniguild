@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { FECHOU, supabase } from "@/lib/supabase";
 import "./fechado.css";
 
-const RESET = Date.UTC(2027, 0, 1, 3), IMG = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/arte/fundos/reset.webp`;
+const RESET = Date.UTC(2027, 0, 1, 3), IMG = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/arte/fundos/reset.webp?v=2`;
 const DURA = 6200, MONTA = 2600;   // a abertura inteira, e quando o jogo começa a carregar por baixo dela
 const VISTA = "kv-abertura-1", PRAZO = 30 * 86400000;   // quem não estava no site na virada vê a abertura uma vez, na primeira visita dentro de 30 dias
 const vista = () => { try { return !!localStorage.getItem(VISTA); } catch { return true; } };
