@@ -642,7 +642,7 @@ O limite de 20 segundos e o botão Tentar agora estão no ar desde a versão 1.4
 - **No navegador:** `kv_state` tem limite de 20 segundos (`LIMITE` em `components/Game.tsx`), acima do tempo em que o banco desiste sozinho, para não repetir pedido que ainda está rodando. As novas tentativas esperam 2, 4, 8… até 30 segundos. `tentar()` larga o pedido preso e pergunta de novo; é usado pelo botão da tela de espera e quando a internet volta (evento `online`).
 
 ## 47. Jogo fechado até o reset (migração 0123)
-No ar e fechado desde 31/12/2026 às 18h33 de Brasília.
+No ar e fechado de 31/12/2026 às 18h33 até 01/01/2027 à 0h00 de Brasília. O reset rodou na hora, em 9,8 s, e a Temporada 1 abriu: 10 vilas guardadas, 57 prêmios e os 8 escolhidos idênticos à cópia em `kv_temporada0`.
 Pedido em 31/12/2026: ninguém joga até a virada para a Temporada 1.
 - **Quem fecha é o banco.** Enquanto `kv_config.fechado` for igual à `temporada` atual, `kv_porta` (chamada pela API antes de cada pedido, `pgrst.db_pre_request`) recusa tudo com 403 e código `KVFEC`. Passam só `kv_abertura` (a pergunta da contagem) e o servidor dos avisos do celular.
 - **Abre sozinho:** o reset troca a temporada e a porta abre na mesma transação. Para abrir antes: `delete from kv_config where key = 'fechado'`. Para fechar: inserir a linha com o número da temporada atual.
