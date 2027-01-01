@@ -2,7 +2,7 @@
 import { TextoClas } from "./NomeCla";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { PREVIA, rpc, supabase } from "@/lib/supabase";
+import { rpc, supabase } from "@/lib/supabase";
 import type { Fallen, GameState } from "@/lib/kv";
 import { remonta, type Leve, type Memoria } from "@/lib/estado";
 import { guardaTecnicas } from "@/lib/dote";
@@ -68,18 +68,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     try {
       let r = await le({ ...(memoria.current?.have as object | undefined), p: 1 });
       if (who.current !== me) return;
-      if (PREVIA && !r.village) return location.replace("/");
       if (!r.village) { memoria.current = null; setState(null); setFallen(r.fallen ?? null); }
       else {
         let tudo = remonta(memoria.current, r);
         if (!tudo) { r = await le({}); if (who.current !== me) return; tudo = remonta(null, r); }
         if (!tudo) throw new Error("Leitura incompleta da vila.");
-        memoria.current = tudo.memoria; const s = PREVIA ? await (await import("@/lib/previa")).veste(tudo.state) : tudo.state;
-        if (!s) return location.replace("/");   // a prévia é só da vila convidada
-        if (who.current !== me) return;
+        memoria.current = tudo.memoria; const s = tudo.state;
         // voltou depois de um tempo fora (fechou o jogo ou só deixou a aba em segundo plano): mostra o resumo no lugar dos avisos soltos
         let voltou = false;
-        if (!PREVIA && document.visibilityState === "visible") {
+        if (document.visibilityState === "visible") {
           const antes = lerFoto(s.village.id);
           voltou = !!antes && Date.now() - antes.at >= FORA_MIN;
           if (voltou) setVolta((v) => ({ antes: v?.antes ?? antes!, at: Date.now() }));
@@ -141,7 +138,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [refresh, toast]);
 
   useEffect(() => {
-    supabase().auth.getSession().then(({ data }) => { if (PREVIA && !data.session) return location.replace("/"); setSession(data.session); setReady(true); });
+    supabase().auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
     const { data } = supabase().auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);

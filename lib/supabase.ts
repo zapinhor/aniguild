@@ -16,13 +16,11 @@ export function supabase(): SupabaseClient {
   return client;
 }
 
-/** Site de /previa/: mostra o passe e os cosméticos antes da hora, só para uma vila (lib/previa). */
-export const PREVIA = !!process.env.NEXT_PUBLIC_PREVIA;
 export const DEMOROU = "O servidor demorou para responder. Tente de novo.";
 /** Aviso na janela de que o servidor está fechado até o reset (components/Fechado). */
 export const FECHOU = "kv-fechado";
 /** Chama uma RPC do jogo e devolve o dado ou lança a mensagem de erro em português vinda do banco. */
-async function servidor<T = unknown>(fn: string, args?: Record<string, unknown>, corte?: AbortSignal): Promise<T> {
+export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>, corte?: AbortSignal): Promise<T> {
   for (let i = 0; ; i++) {
     const q = supabase().rpc(fn, args ?? {});
     // com corte, quem chamou desiste na hora, mesmo que o pedido esteja preso no caminho até o servidor
@@ -35,4 +33,3 @@ async function servidor<T = unknown>(fn: string, args?: Record<string, unknown>,
     throw new Error(error.message);
   }
 }
-export const rpc: typeof servidor = PREVIA ? async <T,>(fn: string, args?: Record<string, unknown>, corte?: AbortSignal) => (await import("./previa")).chama(fn, args ?? {}, corte && fn === "kv_state" ? (f, a) => servidor(f, a, corte) : servidor) as Promise<T> : servidor;

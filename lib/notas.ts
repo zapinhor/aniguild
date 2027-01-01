@@ -1,6 +1,20 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.5.0", em: "2027-01-01T04:00:00Z", titulo: "Passe de batalha e apoio ao jogo", resumo: "A Temporada 1 ganhou um passe com 125 níveis, e agora dá para apoiar o KageVillage.", partes: [
+    { t: "Passe de batalha", icon: "passe", l: [
+      "O passe vale até o fim da Temporada 1. Você sobe de nível recebendo as metas do dia e completando os 7 desafios da semana.",
+      "A trilha gratuita dá recompensa a cada 3 níveis. A trilha paga dá em todos, e quem abre no meio da temporada leva também o que já passou.",
+      "Tem ryō, pergaminhos, recursos, relíquias, cosméticos do Kage e da vila e 127 skins de personagens do anime. Skin não muda a força.",
+      "No nível 125 está uma metade de Kurama, que dá força a um ninja seu. Ela é dividida por igual entre todos que chegarem lá."] },
+    { t: "Apoie aqui", icon: "lendario", l: [
+      "Quem apoia leva 20% menos tempo em missões, expedições, obras, treinos e viagens, e os ninjas descansam na metade do tempo.",
+      "Exames, raids, invasões, leilões e a Grande Guerra têm hora marcada e não mudam para ninguém.",
+      "O apoio também libera o selo ao lado do nome da vila, o cartão de visitas, os 28 olhos do Kage e 50 cosméticos próprios. Dá para experimentar todos antes."] },
+    { t: "Como abrir", icon: "codigo", l: [
+      "A venda da trilha paga e do apoio ainda não começou. Por enquanto, os dois só abrem com um código."] },
+    { t: "Para todos", icon: "camera", l: [
+      "Cada vila pode ter até 5 moradores com foto escolhida, ou 10 se for apoiadora. Quem já passou disso não perde nenhuma foto."] }] },
   { v: "1.4.1", em: "2026-12-29T09:48:00Z", titulo: "Voltar mais rápido de uma queda", resumo: "Se o servidor não responder, o jogo não fica mais parado esperando.", partes: [
     { t: "Conexão", icon: "clock", l: [
       "Quando um pedido se perde no caminho até o servidor, o jogo desiste dele em 20 segundos e tenta de novo.",

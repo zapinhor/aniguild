@@ -6,7 +6,6 @@ import { useGame } from "./Game";
 import { useRpc } from "./useRpc";
 import { EN } from "@/lib/idioma";
 import { ago } from "@/lib/kv";
-import { PREVIA } from "@/lib/supabase";
 
 type Item = "apoio" | "passe" | "pacote" | "apoio_pix" | "mes_pix" | "pacote_pix";   // _pix: pagamento único, vale 1 mês
 type Loja = { itens: Partial<Record<Item, { centavos: number; renova?: number; link: string; teste?: boolean }>>; assina?: { item: Item; centavos: number; status: "ativa" | "falhou" | "cancelada"; ate?: string; portal?: string }; pagos?: { item: Item; centavos: number; status: string; at: string }[]; revisar?: { id: string; item: Item; centavos: number; why: string; at: string; vila?: string }[] };
@@ -25,10 +24,9 @@ export function useLoja(onMuda: () => void) {
 }
 type Ler = ReturnType<typeof useLoja>;
 function Pagar({ item, loja: { data, espera, abre }, txt, nota, fraco }: { item: Item; loja: Ler; txt: string; nota: string; fraco?: boolean }) {
-  const x = data!.itens[item]!, { act } = useGame();
-  const simula = (e: React.MouseEvent) => { e.preventDefault(); void act("kv_previa_compra", { p_item: item }, "Compra simulada: nada foi cobrado."); };
+  const x = data!.itens[item]!;
   return <div data-comprar={item} className="flex flex-col gap-1.5 max-sm:w-full sm:max-w-80 sm:items-end sm:text-right">
-    <a href={x.link} target="_blank" rel="noopener noreferrer" className={`${fraco ? "btn-ghost" : "btn"} text-center max-sm:w-full`} onClick={PREVIA ? simula : abre}>{txt}</a>
+    <a href={x.link} target="_blank" rel="noopener noreferrer" className={`${fraco ? "btn-ghost" : "btn"} text-center max-sm:w-full`} onClick={abre}>{txt}</a>
     <span className="text-xs text-stone-400">{espera ? "Esperando o Stripe confirmar o pagamento…" : nota}</span>
     {x.teste && <span className="rounded bg-sky-900 px-2 py-0.5 text-xs text-sky-100">Venda fechada: só a administração vê este botão</span>}
   </div>;
@@ -37,7 +35,7 @@ function Pagar({ item, loja: { data, espera, abre }, txt, nota, fraco }: { item:
 export function Comprar({ item, on, loja }: { item: "apoio" | "passe"; on?: boolean; loja: Ler }) {
   const i = loja.data?.itens; if (!i) return null;
   const pix = i.mes_pix ? "mes_pix" : "apoio_pix", x = i[item], m = item === "apoio" ? i[pix] : undefined;
-  if (!x && !m) return on ? null : <Link href="/codigos/" className="btn max-sm:w-full">Usar um código</Link>;
+  if (!x && !m) return on ? null : <div data-venda-fechada className="flex flex-col gap-1.5 max-sm:w-full sm:max-w-72 sm:items-end sm:text-right"><Link href="/codigos/" className="btn text-center max-sm:w-full">Usar um código</Link><span className="text-xs text-stone-400">A venda ainda não abriu. Por enquanto, só com código.</span></div>;
   const botaoPix = m && <Pagar key="pix" item={pix} loja={loja} fraco={!!x && pix === "apoio_pix"} txt={on ? `Mais 1 mês no Pix por ${real(m.centavos)}` : `1 mês no Pix por ${real(m.centavos)}`} nota={pix === "mes_pix" ? "Preço do pacote, para quem paga antes de o apoio acabar." : "Não renova sozinho. O jogo avisa quando estiver acabando."} />;
   const botao = x && (item === "passe" ? <Pagar key="passe" item={item} loja={loja} txt={`Abrir a trilha paga por ${real(x.centavos)}`} nota="Pagamento único, vale até o fim desta temporada. Cartão ou Pix." /> : <Pagar key="cartao" item={item} loja={loja} fraco={pix === "mes_pix"} txt={`Apoiar por ${real(x.centavos)} por mês`} nota={on ? "Cobrado todo mês no cartão, até você cancelar. Os dias que você já tem continuam valendo." : "Cobrado todo mês no cartão, até você cancelar."} />);
   return <div className="flex flex-col gap-3 max-sm:w-full sm:items-end">
