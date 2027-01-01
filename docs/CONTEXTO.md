@@ -112,8 +112,9 @@ O menu mora em `lib/nav.ts`. Os selos (números e "AO VIVO") saem da função `s
 ## 5. Tempo e relógios do servidor
 
 - **Idade:** até os 12 anos passam 4 anos por dia real; dos 12 aos 25, 2 por dia; depois, 1 por dia (`kv_age`). Personagens do anime têm idade fixa e não morrem de velhice. Vida: 60 a 90 anos.
-- **Gravidez:** 6 horas. Fertilidade dos 18 aos 40 anos, até 4 filhos por mulher.
-- **Vila nova:** produção até 2× na primeira semana, 7 dias de proteção (acaba se a vila atacar) e viajantes a cada 30 minutos, com o intervalo dobrando a cada dia até 3 horas.
+- **Gravidez:** 40% de chance por dia real (`birth_chance_year`, kv_0126; eram 85%) e 6 horas de gestação. Fertilidade dos 18 aos 40 anos, até 4 filhos por mulher.
+- **Viajantes:** uma leva de 2 a 5 a cada 2 horas, em toda vila (`traveler_minutes` e `traveler_hours`, kv_0126), até 10 na fila. A primeira chega 1 minuto depois de fundar.
+- **Vila nova:** produção até 2× na primeira semana e 7 dias de proteção (acaba se a vila atacar).
 
 | Relógio (pg_cron) | Quando | O que faz |
 |---|---|---|

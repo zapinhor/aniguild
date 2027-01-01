@@ -100,7 +100,7 @@ export default function Casamentos() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-400 xl:block xl:text-right">
                   {f.children}/{s.config.max_children} filhos
                   <div>{f.pregnant_until ? <span className="text-pink-300">nasce em {until(f.pregnant_until, now)}</span>
-                    : age(f) < 18 ? "jovem demais" : age(f) > 40 ? "não terão mais filhos" : f.children >= (s.config.max_children ?? 4) ? "família completa" : `${Math.round((s.config.birth_chance_year ?? 0.85) * 100)}%/ano de chance`}</div>
+                    : age(f) < 18 ? "jovem demais" : age(f) > 40 ? "não terão mais filhos" : f.children >= (s.config.max_children ?? 4) ? "família completa" : `${Math.round((s.config.birth_chance_year ?? 0.4) * 100)}% de chance por dia`}</div>
                   <button data-separar className="btn-ghost btn-sm ml-auto xl:mt-1" onClick={() => { if (confirm(`Separar ${m.name} e ${f.name}? Os dois ficam tristes (−10 de felicidade${m.clan_id && m.clan_id === f.clan_id ? ", e −5 em todo o clã" : ""}) e podem casar de novo com outras pessoas.${f.pregnant_until ? " O bebê que está a caminho nasce normalmente." : ""}`)) act("kv_separate", { p_a: m.id, p_b: f.id }, `${m.name} e ${f.name} se separaram.`); }}>Separar</button>
                 </div>
               </div>

@@ -148,7 +148,7 @@ export default function Vila() {
             <h2 className="flex items-center gap-2 font-bold"><Icon name="traveler" />Entrada da vila</h2>
             <span className="text-xs text-stone-500">próxima leva em {until(v.next_traveler_at, now)}</span>
           </div>
-          {travelers.length === 0 && <p className="text-sm text-stone-500">Ninguém esperando. Viajantes chegam em levas de 2 a 5 (até {s.config.traveler_queue ?? 10} na fila); no começo a cada 30 minutos, depois mais espaçado.</p>}
+          {travelers.length === 0 && <p className="text-sm text-stone-500">Ninguém esperando. Viajantes chegam em levas de 2 a 5 (até {s.config.traveler_queue ?? 10} na fila), a cada {s.config.traveler_hours ?? 2} horas.</p>}
           <div className={`rounded-lg px-3 py-2 text-xs ${room <= 0 ? "border border-red-800 bg-red-950/40 text-red-200" : "bg-stone-900 text-stone-400"}`}>
             {room > 0 ? <>Vagas livres: <b className="text-emerald-300">{room}</b></> : <>A vila está cheia ({living.length}/{living.length + room}). <Link href="/construcoes/" className="font-bold underline">Construa mais casas</Link> para receber moradores.</>}
           </div>

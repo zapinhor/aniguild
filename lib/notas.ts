@@ -1,6 +1,12 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.5.4", em: "2027-01-01T05:30:00Z", titulo: "O povo cresce mais devagar", resumo: "Nascem menos bebês por dia, e os viajantes chegam à vila a cada 2 horas.", partes: [
+    { t: "Nascimentos", icon: "baby", l: [
+      "A chance de gravidez de cada casal caiu de 85% para 40% por dia. Em média, um casal tem um filho a cada 2 dias, e não mais a cada 19 horas.",
+      "O limite de 4 filhos por casal e as 6 horas de gestação continuam iguais. Quem já está grávida não é afetada."] },
+    { t: "Viajantes", icon: "traveler", l: [
+      "As levas de 2 a 5 viajantes agora chegam a cada 2 horas, em toda vila e em qualquer dia. Antes eram 30 minutos no primeiro dia, e o intervalo crescia até 3 horas."] }] },
   { v: "1.5.3", em: "2027-01-01T04:48:00Z", titulo: "Personalização grátis no Perfil", resumo: "São 39 itens que todo jogador já pode usar, sem passe nem apoio. E o cartão de visitas agora também é montado no Perfil.", partes: [
     { t: "De graça para todos", icon: "lendario", l: [
       "Cor do nome da vila: 8 cores, que aparecem no ranking, no mapa, na visita à vila e no seu perfil.",
