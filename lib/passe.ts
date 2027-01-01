@@ -1,4 +1,5 @@
 // Passe de batalha: nomes e tipos. O servidor guarda só códigos ("olho:itachi", "aura:fogo"); o desenho de cada um fica em components/Cosmeticos.
+import { NOMES_GRATIS, TITULOS_GRATIS } from "./gratis";
 import skins from "./skins.json";
 
 export type Rec = { k: "cos" | "skin" | "kurama" | "ryo" | "perg" | "prest" | "item" | "rel"; c?: string; q?: number; t?: number };
@@ -32,6 +33,7 @@ const PECA: Record<string, string> = { ...PECA_APOIO,
 export const TITULOS: Record<string, [string, string, string]> = {   // nome, cor clara e cor da borda
   nunca: ["Nunca Desiste", "#fed7aa", "#c2410c"], andarilho: ["Andarilho das Cinco Nações", "#bbf7d0", "#15803d"], yin: ["Guardião da Raposa", "#fecaca", "#b91c1c"], sapos: ["Sábio dos Sapos", "#fde68a", "#b45309"],
   herdeiro: ["Herdeiro do Sharingan", "#fca5a5", "#dc2626"], rinnegan: ["Portador do Rinnegan", "#ddd6fe", "#7c3aed"], seis: ["Vontade dos Seis Caminhos", "#fef9c3", "#eab308"],
+  ...TITULOS_GRATIS,
 };
 const N: Record<string, Record<string, string>> = {
   aura: { folhas: "Folhas da vila", areia: "Areia", petalas: "Pétalas", sombras: "Sombras", fogo: "Fogo", raio: "Raios", susanoo: "Susanoo", kurama: "Chakra de Kurama", seis: "Seis Caminhos" },
@@ -44,11 +46,11 @@ const N: Record<string, Record<string, string>> = {
   monte: { pedra: "Rostos de pedra", bronze: "Rostos de bronze", ouro: "Rostos de ouro", cristal: "Rostos de cristal" },
   gif: { perfil: "Gif na foto de perfil", cla: "Gif na logo do clã", kekkei: "Gif na kekkei genkai", vila: "Gif na logo da vila" },
 };
-export const TIPO: Record<string, string> = { olho: "Olhos do Kage", peca: "Roupa do Kage", titulo: "Título", aura: "Aura do Kage", borda: "Borda da foto", foto: "Foto animada", fundo: "Fundo do cartão", cena: "Cena da vila", moldura: "Moldura da logo", fx: "Efeito da logo", monte: "Monumento dos Kages", gif: "Gif seu", skin: "Skin" };
+export const TIPO: Record<string, string> = { cor: "Cor do nome da vila", olho: "Olhos do Kage", peca: "Roupa do Kage", titulo: "Título", aura: "Aura do Kage", borda: "Borda da foto", foto: "Efeito da foto", fundo: "Fundo do cartão", cena: "Cena da vila", moldura: "Moldura da logo", fx: "Efeito da logo", monte: "Monumento dos Kages", gif: "Gif seu", skin: "Skin" };
 export const partes = (c: string): [string, string] => { const i = c.indexOf(":"); return [c.slice(0, i), c.slice(i + 1)]; };
 export function nomeCos(c: string): string {
   const [t, x] = partes(c);
-  return t === "olho" ? OLHOS[x] ?? x : t === "peca" ? PECA[x] ?? x : t === "titulo" ? TITULOS[x]?.[0] ?? x : t === "skin" ? SKINS[x]?.[1] ?? x : N[t]?.[x] ?? x;
+  return t === "olho" ? OLHOS[x] ?? x : t === "peca" ? PECA[x] ?? x : t === "titulo" ? TITULOS[x]?.[0] ?? x : t === "skin" ? SKINS[x]?.[1] ?? x : N[t]?.[x] ?? NOMES_GRATIS[t]?.[x] ?? x;
 }
 export const RECURSO: Record<string, [string, string]> = { ryo: ["ryō", "ryo"], perg: ["pergaminhos", "scroll"], prest: ["prestígio", "lendario"], food: ["comida", "food"], wood: ["madeira", "wood"], stone: ["pedra", "stone"] };
 export const METADE: Record<string, string> = { yin: "Metade Yin de Kurama", yang: "Metade Yang de Kurama" };

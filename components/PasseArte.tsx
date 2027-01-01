@@ -11,6 +11,7 @@ import { Esculpido } from "./VillageScene";
 import { Rosto } from "./ui";
 import { SUGERE, lookInicial, lookNovo, type KageLook } from "@/lib/kage";
 import { fmt, type GameState } from "@/lib/kv";
+import { CORES } from "@/lib/gratis";
 import { METADE, RECURSO, TIPO, nomeCos, olhoUrl, partes, skinUrl, type Rec, type Rosto5 } from "@/lib/passe";
 import { VILA } from "@/lib/vila";
 
@@ -23,7 +24,8 @@ export function useModelo(s: GameState): KageLook {
 export const CosArte = memo(function CosArte({ c, size = 72, rosto }: { c: string; size?: number; rosto?: Rosto5 }) {
   const { state } = useGame(), s = state!, v = s.village, [t, x] = partes(c), look = useModelo(s), kage = s.residents.find((r) => r.is_kage);
   const vila = { ...v, cos: {} }, foto = <FotoPerfil src={v.avatar} cos={{ [t === "aura" ? "au" : t === "borda" ? "bo" : "fo"]: x }} className={c === "aura:susanoo" ? "mt-6" : ""} size={Math.round(size * (t === "aura" ? 0.62 : 0.82))} vazio={kage ? <Rosto r={kage} /> : null} />;
-  const miolo = t === "olho" ? <img src={olhoUrl(x)} alt="" loading="lazy" className="drop-shadow-[0_3px_6px_#000a]" style={{ width: size * 0.78, height: size * 0.78 }} />
+  const miolo = t === "cor" ? <b translate="no" className="line-clamp-2 w-full break-words px-1 text-center text-base leading-snug" style={{ color: CORES[x]?.[1] }}>{v.name}</b>
+    : t === "olho" ? <img src={olhoUrl(x)} alt="" loading="lazy" className="drop-shadow-[0_3px_6px_#000a]" style={{ width: size * 0.78, height: size * 0.78 }} />
     : t === "peca" ? (() => { const i = x.indexOf("-"), k = x.slice(0, i), p = x.slice(i + 1); return <span className="block overflow-hidden rounded-lg" style={{ width: size * 0.94, height: size * 0.94 }}><KageFace look={{ ...look, ...SUGERE[x], [k]: p }} /></span>; })()
     : t === "aura" || t === "borda" || t === "foto" ? foto
     : t === "titulo" ? <Titulo p={x} className={size < 90 ? "!whitespace-normal !rounded-lg text-center !text-[10px] [&>span]:!whitespace-normal" : "!text-sm"} />

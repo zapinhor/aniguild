@@ -1,6 +1,15 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.5.3", em: "2027-01-01T04:48:00Z", titulo: "Personalização grátis no Perfil", resumo: "São 39 itens que todo jogador já pode usar, sem passe nem apoio. E o cartão de visitas agora também é montado no Perfil.", partes: [
+    { t: "De graça para todos", icon: "lendario", l: [
+      "Cor do nome da vila: 8 cores, que aparecem no ranking, no mapa, na visita à vila e no seu perfil.",
+      "Foto de perfil: 6 bordas, 4 auras de chakra e 3 efeitos.",
+      "Também entraram 6 fundos, 8 títulos e 4 molduras para a logo da vila.",
+      "Tudo fica em Perfil, na área Personalizar, com a etiqueta De graça."] },
+    { t: "Cartão de visitas", icon: "scroll", l: [
+      "Em Personalizar, a aba Cartão de visitas tem capa, foto, títulos, ninja e ranking em destaque e as informações, com a prévia junto.",
+      "Qualquer jogador pode montar e ver como fica. Salvar e mostrar aos outros continua sendo de quem apoia."] }] },
   { v: "1.5.2", em: "2027-01-01T04:25:00Z", titulo: "A venda do passe e do apoio abriu", resumo: "Agora dá para abrir a trilha paga do passe e apoiar o jogo com cartão ou Pix, sem precisar de código.", partes: [
     { t: "Preços", icon: "ryo", l: [
       "Trilha paga do passe: R$ 10,00 uma vez, e vale até o fim da Temporada 1.",

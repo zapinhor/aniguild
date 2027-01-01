@@ -1,8 +1,8 @@
 // Títulos e cosméticos de fim de temporada: os 3 primeiros de cada ranking levam para sempre.
 // O servidor guarda só [temporada, categoria, posição]; nomes, cores e desenhos ficam aqui.
 export type Premio = [number, string, number];
-// t, m e f são prêmios de ranking; o resto são códigos do guarda-roupa do passe (título, moldura, fundo, efeito da logo, borda, aura e efeito da foto, cena, monumento) e as versões dos gifs
-export type Cos = { t?: Premio; m?: Premio; f?: Premio; ti?: string; ml?: string; fu?: string; fx?: string; bo?: string; au?: string; fo?: string; ce?: string; mo?: string; gv?: string; gp?: string;
+// t, m e f são prêmios de ranking; o resto são códigos do guarda-roupa do passe (título, moldura, fundo, efeito da logo, borda, aura e efeito da foto, cena, monumento) as versões dos gifs e a cor do nome (nc, grátis)
+export type Cos = { t?: Premio; m?: Premio; f?: Premio; ti?: string; ml?: string; fu?: string; fx?: string; bo?: string; au?: string; fo?: string; ce?: string; mo?: string; nc?: string; gv?: string; gp?: string;
   ap?: number; nm?: string; bv?: string; fv?: string };   // só de quem apoia: marca, estilo do nome, borda viva e fundo vivo
 type Cat = { nome: string; icon: string; cor: string; titulos: [string, string, string] };
 export const CATS: Record<string, Cat> = {

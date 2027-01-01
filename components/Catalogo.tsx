@@ -11,6 +11,7 @@ import { NomeEstilo, Selo } from "./Selo";
 import { FundoVivo } from "./Vivos";
 import { Rosto } from "./ui";
 import { EXCL, type Pessoa } from "@/lib/apoio";
+import { GRATIS } from "@/lib/gratis";
 import { fmt } from "@/lib/kv";
 import { METADE, OLHOS, RECURSO, SKINS, TIPO, nomeCos, partes, type Passe, type Rec } from "@/lib/passe";
 
@@ -34,7 +35,7 @@ export const ExclArte = memo(function ExclArte({ t, c, size = 76 }: { t: string;
 export const EXCL_NOME: Record<string, [string, string]> = { nm: ["Estilo do nome da vila", "Aparece em ranking, exame, conversa, raid e perfil."], bv: ["Bordas vivas da foto", "Molduras que se mexem em volta da sua foto."], fv: ["Fundos vivos", "Atrás do perfil e do cartão de visitas."], cp: ["Capas do cartão de visitas", "Mostram até 6 pessoas da sua vila."], pc: ["Roupas do Kage", "Para vestir em Meu Kage. Mesmo sem apoio depois, a roupa que ele já usa continua."] };
 
 type Item = { k: string; g: string; o: Origem; n?: number; nome: string; tem: boolean; arte: React.ReactNode; extra?: string };
-const ORDEM = ["olho", "peca", "aura", "borda", "foto", "titulo", "fundo", "cena", "monte", "moldura", "fx", "gif", "skin"];
+const ORDEM = ["cor", "olho", "peca", "aura", "borda", "foto", "titulo", "fundo", "cena", "monte", "moldura", "fx", "gif", "skin"];
 export function Catalogo({ d }: { d: Passe | null }) {
   const { state } = useGame(), apoia = !!state!.apoio?.on, [f, setF] = useState<"tudo" | Origem | "tenho" | "falta">("tudo");
   const { itens, soma } = useMemo(() => {
@@ -46,6 +47,7 @@ export function Catalogo({ d }: { d: Passe | null }) {
       else { const k = r.k === "item" ? `item:${r.c}` : r.k === "rel" || r.k === "skin" ? `${r.k}:${r.t}` : r.k, a = soma[t].get(k); soma[t].set(k, { ...r, q: (a?.q ?? 0) + (r.q ?? 1) }); }
     }
     for (const c of tem) if (!vistos.has(c) && !c.startsWith("skin:")) l.push({ k: c, g: partes(c)[0], o: "passe", nome: nomeCos(c), tem: true, arte: <CosArte c={c} size={76} />, extra: "de outra temporada" });
+    for (const c of GRATIS) l.push({ k: c, g: partes(c)[0], o: "gratis", nome: nomeCos(c), tem: true, arte: <CosArte c={c} size={76} /> });
     if (state!.apoio) {
       for (const x of Object.keys(OLHOS)) if (!vistos.has(`olho:${x}`) && !tem.has(`olho:${x}`)) l.push({ k: `a:${x}`, g: "olho", o: "apoio", nome: OLHOS[x], tem: apoia, arte: <CosArte c={`olho:${x}`} size={76} /> });
       for (const [g, m] of Object.entries(EXCL)) for (const [c, nome] of Object.entries(m)) l.push({ k: `${g}:${c}`, g, o: "apoio", nome, tem: apoia, arte: <ExclArte t={g} c={c} /> });
@@ -54,14 +56,14 @@ export function Catalogo({ d }: { d: Passe | null }) {
   }, [d, apoia, state!.apoio === undefined]);   // eslint-disable-line react-hooks/exhaustive-deps
   const vale = (i: Item) => f === "tudo" || (f === "tenho" ? i.tem : f === "falta" ? !i.tem : i.o === f), n = (o: Origem) => itens.filter((i) => i.o === o).length;
   const grupos = [...Object.keys(EXCL), ...ORDEM, "kurama"].map((g) => [g, itens.filter((i) => i.g === g && vale(i))] as const).filter(([, l]) => l.length);
-  const chips: [typeof f, string][] = [["tudo", `Tudo (${itens.length})`], ["passe", `Passe gratuito (${n("passe")})`], ["pago", `Passe pago (${n("pago")})`], ...(state!.apoio ? [["apoio", `Apoiador (${n("apoio")})`] as [typeof f, string]] : []), ["tenho", `Já tenho (${itens.filter((i) => i.tem).length})`], ["falta", "Falta"]];
+  const chips: [typeof f, string][] = [["tudo", `Tudo (${itens.length})`], ["gratis", `De graça (${n("gratis")})`], ["passe", `Passe gratuito (${n("passe")})`], ["pago", `Passe pago (${n("pago")})`], ...(state!.apoio ? [["apoio", `Apoiador (${n("apoio")})`] as [typeof f, string]] : []), ["tenho", `Já tenho (${itens.filter((i) => i.tem).length})`], ["falta", "Falta"]];
   return <div className="space-y-4" data-catalogo>
     <section className="panel space-y-2 text-sm"><h2 className="font-bold">De onde vem cada coisa</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">{([["gratis", <>Aparência do Kage, logo da vila e prêmios de ranking. Todo mundo tem, sem passe. <Link href="/kage/?editar=1" className="underline">Vestir o Kage</Link> · <Link href="/perfil/#logo" className="underline">Fazer a logo</Link></>], ["passe", "Jogando, uma recompensa a cada 3 níveis, até o 125."], ["pago", "Uma recompensa em todos os níveis, além das gratuitas."], ["apoio", "Libera tudo na hora, enquanto o apoio estiver valendo."]] as [Origem, React.ReactNode][]).filter(([o]) => o !== "apoio" || state!.apoio).map(([o, t]) => <li key={o} className="flex items-start gap-2"><Etiqueta o={o} className="mt-0.5 shrink-0" /><span className="text-stone-300">{t}</span></li>)}</ul></section>
+      <ul className="grid gap-2 sm:grid-cols-2">{([["gratis", <>Cores do nome, bordas, auras, fundos, títulos e molduras, mais a aparência do Kage, a logo da vila e os prêmios de ranking. Todo mundo tem, sem passe. <Link href="/perfil/#personalizar" className="underline">Personalizar</Link> · <Link href="/kage/?editar=1" className="underline">Vestir o Kage</Link> · <Link href="/perfil/#logo" className="underline">Fazer a logo</Link></>], ["passe", "Jogando, uma recompensa a cada 3 níveis, até o 125."], ["pago", "Uma recompensa em todos os níveis, além das gratuitas."], ["apoio", "Libera tudo na hora, enquanto o apoio estiver valendo."]] as [Origem, React.ReactNode][]).filter(([o]) => o !== "apoio" || state!.apoio).map(([o, t]) => <li key={o} className="flex items-start gap-2"><Etiqueta o={o} className="mt-0.5 shrink-0" /><span className="text-stone-300">{t}</span></li>)}</ul></section>
     <div className="flex flex-wrap gap-1.5" data-filtros>{chips.map(([k, t]) => <button key={k} data-filtro={k} className={`chip ${f === k ? "chip-on" : ""}`} aria-pressed={f === k} onClick={() => setF(k)}>{t}</button>)}</div>
     {!d?.niveis && <p className="text-xs text-stone-500">As recompensas do passe aparecem aqui quando a temporada dele estiver aberta.</p>}
     {grupos.map(([g, l]) => <section key={g} className="panel" data-grupo-cat={g}><h2 className="font-bold">{EXCL_NOME[g]?.[0] ?? (g === "kurama" ? "Kurama dividida em duas" : TIPO[g])} <span className="text-xs font-normal text-stone-500">{l.filter((i) => i.tem).length} de {l.length}</span></h2>{(EXCL_NOME[g]?.[1] || g === "olho" && state!.apoio) && <p className="text-xs text-stone-400">{EXCL_NOME[g]?.[1] ?? "Os olhos do passe são seus para sempre. Quem apoia usa todos enquanto o apoio valer, até um diferente de cada lado."}</p>}
-      <div className={`mt-2 grid gap-2 ${g === "nm" || g === "fv" || g === "cp" ? "grid-cols-[repeat(auto-fill,minmax(150px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(116px,1fr))]"}`}>{l.map((i) => <div key={i.k} data-item={i.k} data-tem={i.tem} className={`relative flex min-w-0 flex-col items-center gap-1.5 overflow-hidden rounded-xl border-2 bg-stone-950 p-2 text-center text-[11px] leading-tight [contain-intrinsic-size:auto_140px] [content-visibility:auto] ${i.tem ? "border-emerald-700" : "border-stone-800"}`}>
+      <div className={`mt-2 grid gap-2 ${g === "nm" || g === "cor" || g === "fv" || g === "cp" ? "grid-cols-[repeat(auto-fill,minmax(150px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(116px,1fr))]"}`}>{l.map((i) => <div key={i.k} data-item={i.k} data-tem={i.tem} className={`relative flex min-w-0 flex-col items-center gap-1.5 overflow-hidden rounded-xl border-2 bg-stone-950 p-2 text-center text-[11px] leading-tight [contain-intrinsic-size:auto_140px] [content-visibility:auto] ${i.tem ? "border-emerald-700" : "border-stone-800"}`}>
         <span className="grid w-full flex-1 place-items-center">{i.arte}</span>{g !== "titulo" && <b className="line-clamp-2">{i.nome}</b>}<Etiqueta o={i.o} n={i.n} />{i.extra && <span className="text-[10px] text-stone-500">{i.extra}</span>}
         <span className={`absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full ${i.tem ? "bg-emerald-600 text-white" : "bg-stone-900/90 text-stone-400"}`} title={i.tem ? "Você tem" : "Ainda não liberado"}><Icon name={i.tem ? "check" : "lock"} size={11} /></span></div>)}</div></section>)}
     {(f === "tudo" || f === "passe" || f === "pago") && d?.niveis && <section className="panel" data-grupo-cat="recursos"><h2 className="font-bold">Recursos do passe inteiro</h2><p className="text-xs text-stone-400">A soma de todos os níveis de cada trilha.</p>
