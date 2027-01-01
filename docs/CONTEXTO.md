@@ -590,14 +590,14 @@ Benefícios de quem apoia o jogo. **No ar desde 01/01/2027**, na versão 1.5.0. 
 - **Selo:** um caractere (U+E900) de uma fonte própria. `lib/selos.ts` o coloca depois do nome da vila em qualquer texto da tela; onde o nome tem lugar próprio, use `NomeVila` de `components/Selo.tsx`, senão o corte do texto esconde o selo. A lista de quem apoia vem de `kv_selos` e só é lida de novo quando a versão muda. Nomes de vila de uma palavra comum não ganham selo em texto corrido (`public/i18n/palavras.json`, gerado por `scripts/selo/palavras.py`).
 - **Quem aprova imagens:** a conta mestre. Para outra conta aprovar também, incluir em `kv_staff` por SQL (fora do repositório).
 
-## 42. Pagamentos com o Stripe (migração 0121, venda fechada)
-**O banco está no ar com a venda fechada** (`kv_loja.venda = false`), até o segredo do webhook da conta real ser guardado no Supabase. A conta real do Stripe existe desde 01/01/2027, com cartão e Pix. Links de pagamento do Stripe, além do código. Apoio: R$ 15,00 por mês. Passe: R$ 10,00 uma vez, vale a temporada. Pacote: R$ 11,90 por mês (preço de lançamento, "para os primeiros apoiadores"), e a trilha paga é a da temporada da compra; o preço cheio planejado é R$ 19,90 no primeiro mês. No cartão renova sozinho; no Pix paga-se um mês por vez, pelos mesmos preços. Passo a passo em `docs/STRIPE.md`.
+## 42. Pagamentos com o Stripe (migração 0121, venda aberta)
+**A venda está aberta desde 01/01/2027** (`kv_loja.venda = true`, versão 1.5.2), com o webhook da conta real conferido por um aviso de teste. A conta real do Stripe existe desde 01/01/2027, com cartão e Pix. Links de pagamento do Stripe, além do código. Apoio: R$ 15,00 por mês. Passe: R$ 10,00 uma vez, vale a temporada. Pacote: R$ 11,90 por mês (preço de lançamento, "para os primeiros apoiadores"), e a trilha paga é a da temporada da compra; o preço cheio planejado é R$ 19,90 no primeiro mês. No cartão renova sozinho; no Pix paga-se um mês por vez, pelos mesmos preços. Passo a passo em `docs/STRIPE.md`.
 
 - **Caminho:** `components/Comprar.tsx` abre o link com `client_reference_id=<item>_<conta>`; o Stripe avisa `supabase/functions/kv-stripe`, que confere a assinatura e chama `kv_pago` (compra), `kv_renova` (mês seguinte), `kv_assina_muda` (cartão recusado, cancelada, encerrada), `kv_fatura` (liga cobrança e fatura) ou `kv_estorno`. Só o papel do servidor pode chamar essas funções. O item vem do metadado `jogo` do link, não do navegador.
 - **Banco:** `kv_loja` (links, preços, venda aberta, portal), `kv_assinas`, `kv_pagos` e `kv_faturas`, sem dados pessoais. As quatro sobrevivem ao recomeço da temporada. `kv_loja_tela` é a única função que o jogador chama.
 - **Pix de mês em mês:** itens `apoio_pix`, `pacote_pix` e `mes_pix`, sem assinatura. `kv_pix_pacote` decide quem paga R$ 11,90. `kv_apoio_avisa` roda uma vez por dia e avisa quem está a até 3 dias do fim. Cada item abre ou fecha a venda sozinho em `kv_loja`.
 - **Cancelar:** pelo portal do Stripe, com o botão em `/apoie/`. Quem cancela segue apoiador até o fim do mês pago.
-- **Sem venda aberta** (como está hoje), a tela mostra só "Usar um código".
+- **Sem venda aberta**, a tela mostra só "Usar um código".
 
 ## 43. Menu do passe e do apoio
 

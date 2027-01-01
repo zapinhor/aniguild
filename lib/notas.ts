@@ -1,6 +1,14 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.5.2", em: "2027-01-01T04:25:00Z", titulo: "A venda do passe e do apoio abriu", resumo: "Agora dá para abrir a trilha paga do passe e apoiar o jogo com cartão ou Pix, sem precisar de código.", partes: [
+    { t: "Preços", icon: "ryo", l: [
+      "Trilha paga do passe: R$ 10,00 uma vez, e vale até o fim da Temporada 1.",
+      "Apoio ao jogo: R$ 15,00 por mês. No cartão renova sozinho até você cancelar. No Pix você paga um mês por vez.",
+      "Os dois juntos: R$ 11,90 por mês para os primeiros apoiadores, com a trilha paga desta temporada já incluída."] },
+    { t: "Pagamento e entrega", icon: "lendario", l: [
+      "O pagamento é feito na página do Stripe. O KageVillage não recebe nem guarda os dados do seu cartão.",
+      "A entrega é automática e aparece nos eventos da vila assim que o Stripe confirma. Para cancelar a assinatura, use o botão em Apoie aqui."] }] },
   { v: "1.5.1", em: "2027-01-01T04:05:00Z", titulo: "Personalizar direto no Perfil", resumo: "Os cosméticos de ranking, do passe e do apoio agora ficam juntos no Perfil, e os olhos especiais funcionam em mais formatos.", partes: [
     { t: "Perfil", icon: "lendario", l: [
       "Nome da vila, foto, fundo, título, logo, Kage e cena: tudo o que você pode usar está em Personalizar, com a origem de cada item.",

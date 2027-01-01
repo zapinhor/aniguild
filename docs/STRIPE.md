@@ -18,7 +18,7 @@ O jogador paga na página do Stripe e o Stripe avisa a função `kv-stripe`, que
 **Preço de lançamento:** desde 01/01/2027 (migração 0124) o pacote começa em R$ 11,90, e não em R$ 19,90, e a tela mostra "R$ 11,90 para os primeiros apoiadores". A frase aparece sozinha enquanto a primeira cobrança é igual à mensalidade e menor que o apoio avulso. Para acabar com o lançamento: criar outro preço e outro link no Stripe, trocar `link` e `centavos` em `kv_loja` e desativar o link antigo. Quem já assina continua em R$ 11,90.
 
 ## No painel do Stripe
-O ambiente de teste (ainda com o pacote a R$ 19,90) e a conta real já têm produtos, preços, os seis links e a página de cancelamento. Na conta real falta só o webhook. O que foi montado:
+O ambiente de teste (ainda com o pacote a R$ 19,90) e a conta real já têm produtos, preços, os seis links e a página de cancelamento. Na conta real o webhook também está pronto, com o segredo no Supabase. O que foi montado:
 
 1. **Conta:** pessoa física com CPF ou empresa com CNPJ, conta corrente no mesmo documento. Descreva o negócio como ele é.
 2. **Formas de pagamento:** cartão e Pix. Na conta real os dois estão ativos desde 01/01/2027. Se o Pix sair do ar, deixe os três itens com `_pix` com a venda fechada, e a tela mostra só o cartão.
@@ -32,7 +32,7 @@ O ambiente de teste (ainda com o pacote a R$ 19,90) e a conta real já têm prod
 6. **Webhook** (Workbench, aba Webhooks, criar destino de eventos):
    - Origem: a sua conta. Formato: **Snapshot** (o "Thin" não funciona aqui).
    - Endereço: `https://wnfolecgtgafkjbhhelf.supabase.co/functions/v1/kv-stripe`
-   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice_payment.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
+   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice_payment.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`. O da conta real tem também `product.updated`, que o servidor ignora: serve para testar a assinatura sem compra (mudar um metadado de um produto e ver resposta 200).
 
 ## No painel do Supabase
 Edge Functions, Secrets: guardar o segredo de assinatura do webhook (`whsec_...`) com o nome `STRIPE_WEBHOOK_SECRET_TESTE` (ambiente de teste) ou `STRIPE_WEBHOOK_SECRET` (real). Apague o de teste quando a venda abrir: com ele guardado, um pagamento de teste também libera a compra.
@@ -40,7 +40,7 @@ Edge Functions, Secrets: guardar o segredo de assinatura do webhook (`whsec_...`
 ## Para abrir a venda
 1. Feito em 01/01/2027: migrações 0119, 0120 e 0121 aplicadas, com os preços preenchidos e a venda fechada.
 2. Feito em 01/01/2027: função `kv-stripe` publicada com a verificação de JWT **desligada** (quem confere é a assinatura do Stripe).
-3. Pôr os links por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê os botões:
+3. Feito em 01/01/2027: links reais em `kv_loja`, webhook com os eventos da lista acima e venda aberta. Os passos abaixo valem para um ambiente novo ou para trocar os links. Pôr os links por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê os botões:
    `update kv_loja set link = '<link>' where item = 'apoio';` (e `'passe'`, `'pacote'`, `'apoio_pix'`, `'mes_pix'`, `'pacote_pix'`, `'portal'`)
 4. Testar com o cartão `4242 4242 4242 4242`, conferir a entrega, cancelar pelo portal e devolver o valor pelo painel.
 5. Apagar as compras de teste (`delete from kv_pagos where not real; delete from kv_assinas where not real;`), trocar pelos links reais, apagar o segredo de teste e abrir: `update kv_loja set venda = true where item <> 'portal';` (sem Pix na conta: `where item in ('apoio', 'passe', 'pacote')`)
