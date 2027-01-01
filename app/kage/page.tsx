@@ -35,8 +35,8 @@ export default function MeuKage() {
   const [tab, setTab] = useState<"treino" | "batalha" | "tecnicas">("treino");
   const [lv, setLv] = useState(1);
   const [rep, setRep] = useState<Report | null>(null);
-  const [visual, setVisual] = useState(false), [foto, setFoto] = useState(false);
-  useEffect(() => { if (new URLSearchParams(location.search).has("editar")) setVisual(true); }, []);
+  const [visual, setVisual] = useState<string | null>(null), [foto, setFoto] = useState(false);
+  useEffect(() => { setVisual(new URLSearchParams(location.search).get("editar")); }, []);
   const r = s.residents.find((x) => x.id === k?.id);
   const end = k?.act?.end;
   useEffect(() => { if (!end) return; const t = setTimeout(reload, Math.max(1000, new Date(end).getTime() - Date.now() + 1500)); return () => clearTimeout(t); }, [end, reload]);
@@ -63,8 +63,8 @@ export default function MeuKage() {
           <div className="panel space-y-3">
             <div className="flex items-center gap-3"><RetratoGrande r={r} clan={s.clans.find((c) => c.id === r.clan_id)} size={72} />
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><b className="text-lg leading-tight">{r.name}</b><TierTag r={r} /></div><div className="text-xs text-stone-400">{roleLabel(r)} · {Math.floor(r.age)} anos</div><ClanTag clan={s.clans.find((c) => c.id === r.clan_id)} kekkei={r.kekkei} olho={r.olho} id={r.id} /></div></div>
-            <div className="grid grid-cols-2 gap-2"><button className="btn-ghost btn-sm" onClick={() => setVisual(true)}>Mudar aparência</button><button className="btn-ghost btn-sm" onClick={() => setFoto(true)}><Icon name="camera" size={15} />Usar uma foto</button></div>
-            {visual && <KageEditor r={r} country={s.village.country} onClose={() => setVisual(false)} />}
+            <div className="grid grid-cols-2 gap-2"><button className="btn-ghost btn-sm" onClick={() => setVisual("cabelo")}>Mudar aparência</button><button className="btn-ghost btn-sm" onClick={() => setFoto(true)}><Icon name="camera" size={15} />Usar uma foto</button></div>
+            {visual && <KageEditor r={r} country={s.village.country} aba={visual} onClose={() => setVisual(null)} />}
             <Modal open={foto} onClose={() => setFoto(false)} title={`Fotos de ${r.name}`}><FotoMorador r={r} onDone={() => setFoto(false)} /></Modal>
             <div><div className="mb-1 flex justify-between text-xs"><b className="text-orange-300">Nível {k.level}</b><span className="tabular-nums text-stone-400">{k.level >= 30 ? "nível máximo" : `${fmt(k.xp - k.xp0)}/${fmt(k.xp1 - k.xp0)} XP`}</span></div><Bar value={k.xp - k.xp0} max={k.xp1 - k.xp0} color="#f97316" /></div>
             <div className="grid grid-cols-3 gap-2 text-center text-xs text-stone-500"><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-stone-100">{fmt(k.power)}</b>poder</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-emerald-300">{k.wins}</b>vitórias</div><div className="rounded-lg bg-stone-950 p-1.5"><b className="block text-base text-red-300">{k.losses}</b>derrotas</div></div>

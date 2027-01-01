@@ -1,6 +1,13 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
+  { v: "1.5.1", em: "2027-01-01T04:05:00Z", titulo: "Personalizar direto no Perfil", resumo: "Os cosméticos de ranking, do passe e do apoio agora ficam juntos no Perfil, e os olhos especiais funcionam em mais formatos.", partes: [
+    { t: "Perfil", icon: "lendario", l: [
+      "Nome da vila, foto, fundo, título, logo, Kage e cena: tudo o que você pode usar está em Personalizar, com a origem de cada item.",
+      "O que ainda não é seu também aparece ali. Toque para experimentar: só você vê a prévia."] },
+    { t: "Olhos do Kage", icon: "olho", l: [
+      "Os olhos do passe e do apoio não apareciam para quem usa o formato Raposa, Cansado ou Fechado. Agora a lista aparece sempre.",
+      "No Raposa e no Cansado, o olho especial acompanha a pálpebra. No Fechado, escolher um olho abre os olhos do Kage."] }] },
   { v: "1.5.0", em: "2027-01-01T03:30:00Z", titulo: "Passe de batalha e apoio ao jogo", resumo: "A Temporada 1 ganhou um passe com 125 níveis, e agora dá para apoiar o KageVillage.", partes: [
     { t: "Passe de batalha", icon: "passe", l: [
       "O passe vale até o fim da Temporada 1. Você sobe de nível recebendo as metas do dia e completando os 7 desafios da semana.",

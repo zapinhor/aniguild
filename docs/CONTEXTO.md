@@ -645,3 +645,13 @@ Pedido em 31/12/2026: ninguém joga até a virada para a Temporada 1.
 - **Tela** (`components/Fechado.tsx`, `fechado.css`, imagem `arte/fundos/reset.webp`): cobre o site todo, inclusive login e `/previa/`, sem carregar o jogo. A hora vem do servidor. No zero ela pergunta a cada poucos segundos se abriu; quando abre, a cena racha, aparece "Temporada 1" e o jogo já carrega por baixo. Uma aba aberta antes cai nela ao receber `KVFEC`.
 - **Quem não estava no site na virada** vê a abertura uma vez por navegador, na primeira visita dentro de 30 dias (`kv-abertura-1` no `localStorage`). Aba escondida espera a pessoa voltar, e link de e-mail (`/nova-senha/`) entra direto.
 - **Nas visitas seguintes** o site abre direto, sem perguntar nada. O componente pode sair do `app/layout.tsx` ou ficar para o próximo reset (trocar a data `RESET`).
+
+## 48. Personalizar no Perfil e olhos especiais em todos os formatos
+Versão 1.5.1 (01/01/2027). Não mexe no banco.
+- **`components/Personalizar.tsx`, em `/perfil/`:** junta num lugar só o que vem de ranking (`kv_set_cos`), do passe (`kv_wear`) e do apoio (`kv_apoio_usa`), em sete abas: nome da vila, foto, fundo, título, logo, Kage e vila. Substituiu a antiga lista de prêmios de ranking do Perfil.
+- **O que já é da vila** entra em uso no toque. **O que ainda não é** só aparece como prévia no cartão do próprio perfil (`Prova`), com aviso de onde vem. Cena da vila e monumento não têm prévia no cartão: a miniatura é a prévia.
+- **Um lugar, um item:** borda viva (`bv`) cobre a borda do passe (`bo`), então escolher uma do passe tira a viva. Título, moldura e fundo de ranking e do passe já se trocam no banco.
+- **Efeitos de clã e skins** continuam no guarda-roupa do passe. O envio de gif virou `components/Gifs.tsx`, usado nos dois lugares.
+- **Olhos do passe e do apoio:** antes o editor escondia a lista quando o formato do olho era Raposa, Cansado ou Fechado. Agora ela é a primeira coisa da aba Olhos, com os 28 olhos. Os que a vila não tem mostram o nível do passe ou "apoio", dá para experimentar, e o botão de salvar fica travado.
+- **Desenho (`components/KageFace.tsx`):** em Raposa e Cansado o olho especial é menor e recortado pela abertura (`ABERTO`, os mesmos traços de `scripts/arte-kage/pecas.mjs`), com a pálpebra redesenhada por cima. Em Fechado não aparece, e escolher um olho troca o formato para Firme.
+- **`/kage/?editar=olhos`** abre o editor direto na aba (também `roupa`, `cabeca`, `cabelo`, `rosto`, `extras`).

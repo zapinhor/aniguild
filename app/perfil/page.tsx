@@ -9,8 +9,8 @@ import { useRpc } from "@/components/useRpc";
 import { Modal } from "@/components/ui";
 import { VillageCrestEditor } from "@/components/VillageCrestEditor";
 import { AvisosCelular } from "@/components/AvisosCelular";
-import { MeusPremios } from "@/components/Premios";
-import { Titulo } from "@/components/VillageCrest";
+import { Personalizar, type Prova } from "@/components/Personalizar";
+import { Titulo, VillageCrest } from "@/components/VillageCrest";
 import { SonsAvisos } from "@/components/SonsAvisos";
 import { ATTRS, ATTR_COLOR, ATTR_LABEL, COUNTRIES, KAGE_TITLES, rankName, fmt, type Country } from "@/lib/kv";
 import { sfx } from "@/lib/sfx";
@@ -50,11 +50,11 @@ export default function Perfil() {
   const { act, state } = useGame();
   const torre = state?.buildings.torre?.level ?? 1;
   const { data: p, reload } = useRpc<Profile>("kv_profile");
-  const [pick, setPick] = useState(false);
+  const [pick, setPick] = useState(false), [prova, setProva] = useState<Prova>(null);
   if (!p) return <p className="text-stone-500">Carregando perfil…</p>;
   const st = p.stats; const tier = repTier(p.reputation);
   const k = p.kage;
-  const days = st.days ?? 0;
+  const days = st.days ?? 0, cos = prova ? { ...state?.village.cos, ...prova } : state?.village.cos;   // prova: o que a pessoa está experimentando em Personalizar
   const ok = st.missions_ok ?? 0, fail = st.missions_fail ?? 0;
 
   async function choose(c: Char) {
@@ -67,21 +67,21 @@ export default function Perfil() {
       <h1 className="h1">Perfil do Kage</h1>
       <p className="sub">Sua história no mundo ninja: o que você já fez, sua reputação e o seu Kage.</p>
 
-      <FaixaViva k={state?.village.cos?.fv} className="mb-4" style={fundoDe(state?.village.cos)}>
+      <FaixaViva id="cartao-perfil" k={cos?.fv} className="mb-4 scroll-mt-28" style={fundoDe(cos)}>
         <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-600/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-4">
           <button onClick={() => setPick(true)} className="group relative shrink-0" title="Trocar foto">
-            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={state?.village.cos} size={112} className={folgaAura(state?.village.cos?.au, "mx-2")} vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
+            <FotoPerfil src={p.avatar?.image} alt={p.avatar?.name} cos={cos} size={112} className={folgaAura(cos?.au, "mx-2")} vazio={<span className="grid h-full w-full place-items-center text-4xl font-black text-stone-600">?</span>} />
             <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:bg-orange-500">trocar foto</span>
           </button>
-          <div className={`min-w-0 flex-1 ${state?.village.cos?.au ? "basis-52" : ""}`}>
+          <div className={`min-w-0 flex-1 ${cos?.au ? "basis-52" : ""}`}>
             <div className="font-ninja text-2xl leading-tight">{p.username}</div>
             {p.avatar && <div className="text-xs text-stone-500">foto: {p.avatar.name}</div>}
-            <div className="mt-1 text-sm text-stone-300">Kage de <b className="inline-flex max-w-full align-bottom"><NomeVila name={p.village.name} id={state?.village.id} cos={state?.village.cos} /></b> <span className="text-xs text-stone-400">({KAGE_TITLES[torre] ?? "Vila"})</span>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-stone-300">{state && <VillageCrest flag={{ ...state.village, cos }} size={cos?.m || cos?.ml || cos?.fx ? 60 : 32} />}<span className="min-w-0">Kage de <b className="inline-flex max-w-full align-bottom"><NomeVila name={p.village.name} id={prova ? null : state?.village.id} cos={prova ? { ...cos, ap: prova.nm ? 1 : cos?.ap } : cos} /></b> <span className="text-xs text-stone-400">({KAGE_TITLES[torre] ?? "Vila"})</span>
               <span className="ml-1 text-xs" style={{ color: COUNTRIES[p.village.country]?.color }}>● {COUNTRIES[p.village.country]?.name}</span>
-              {p.village.alliance && <span className="ml-1 text-xs text-sky-300">[{p.village.alliance}]</span>}</div>
+              {p.village.alliance && <span className="ml-1 text-xs text-sky-300">[{p.village.alliance}]</span>}</span></div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Titulo p={state?.village.cos?.t ?? state?.village.cos?.ti} />
+              <Titulo p={cos?.t ?? cos?.ti} />
               {(p.village.titles ?? []).map((t) => <span key={t} className="rounded-full border border-amber-700 bg-amber-950/50 px-2 py-0.5 text-[11px] text-amber-200">{t}</span>)}
               <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">{days} dia(s) no comando</span>
               {p.rank_pos && <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] text-stone-300">#{p.rank_pos} no ranking</span>}
@@ -96,7 +96,7 @@ export default function Perfil() {
         </div>
       </FaixaViva>
 
-      {state && <MeusPremios />}
+      {state && <Personalizar setProva={setProva} onFoto={() => setPick(true)} />}
       {state && <VillageCrestEditor v={state.village} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">

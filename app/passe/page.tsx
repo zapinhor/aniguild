@@ -11,13 +11,13 @@ import { Crest } from "@/components/Crest";
 import { PoderArte } from "@/components/Dote";
 import { useSearch } from "@/components/Finder";
 import { useGame, useNow } from "@/components/Game";
+import { Gifs } from "@/components/Gifs";
 import { Icon } from "@/components/Icon";
 import { CosArte, MetadeArte, RecArte, RecNome, recTipo } from "@/components/PasseArte";
 import { Avatar, Bar, Modal, Rosto, Tabs } from "@/components/ui";
 import { useRpc } from "@/components/useRpc";
 import { Titulo, VillageCrest } from "@/components/VillageCrest";
 import { mudouSkin } from "@/lib/fotos";
-import { tiraDoGif } from "@/lib/gif";
 import { SKINS, nomeCos, partes, progresso, skinUrl, type Passe, type Rec } from "@/lib/passe";
 import type { Cos } from "@/lib/premios";
 import { fmt, roleLabel, until, type Clan, type Resident } from "@/lib/kv";
@@ -118,22 +118,12 @@ function GuardaRoupa({ d, reload }: { d: Passe; reload: () => void }) {
     <section className="panel" data-previa style={fundoDe(cos)}><div className="flex flex-wrap items-center gap-6 px-2 py-3"><FotoPerfil src={v.avatar} cos={cos} size={96} className={cos.au === "susanoo" ? folgaAura(cos.au) : ""} vazio={(() => { const k = s.residents.find((r) => r.is_kage); return k ? <Rosto r={k} /> : null; })()} /><VillageCrest flag={v} size={88} /><div className="min-w-0"><b className="flex min-w-0 text-xl"><NomeVila name={v.name} cos={v.cos} /></b><Titulo p={cos.t ?? cos.ti} /></div></div></section>
     {Object.entries(LUGAR).map(([t, [slot, nome]]) => tem(t).length > 0 && <section key={t} className="panel" data-lugar={t}><h2 className="mb-2 font-bold">{nome}</h2>{t === "monte" && <p className="mb-2 text-xs text-stone-400">Cada pessoa que assume o cargo de Kage ganha o rosto esculpido no morro da vila: quem fundou e as 3 mais recentes.</p>}
       <div className={grade}><Op on={!cos[slot]} c={`${t}:nada`} faz={() => usa(slot, null)}>Nenhum</Op>{tem(t).map((c) => <Op key={c} on={cos[slot] === partes(c)[1]} c={c} faz={() => usa(slot, c)}><CosArte c={c} size={76} rosto={d.monte[0]} />{t !== "titulo" && <span>{nomeCos(c)}</span>}</Op>)}</div></section>)}
-    {kage.length > 0 && <section className="panel" data-lugar="kage"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Olhos e roupas do Kage</h2><Link href="/kage/?editar=1" className="btn btn-sm">Vestir em Meu Kage</Link></div><div className={grade}>{kage.map((c) => <div key={c} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 bg-stone-950 p-2 text-center text-[11px] leading-tight"><CosArte c={c} size={68} /><span>{nomeCos(c)}</span></div>)}</div></section>}
-    <Gifs d={d} clas={clas} reload={reload} />
+    {kage.length > 0 && <section className="panel" data-lugar="kage"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Olhos e roupas do Kage</h2><Link href="/kage/?editar=olhos" className="btn btn-sm">Vestir em Meu Kage</Link></div><div className={grade}>{kage.map((c) => <div key={c} className="flex flex-col items-center gap-1 rounded-xl border border-stone-800 bg-stone-950 p-2 text-center text-[11px] leading-tight"><CosArte c={c} size={68} /><span>{nomeCos(c)}</span></div>)}</div></section>}
+    <Gifs tem={d.tem} clas={clas} reload={reload} />
     {tem("fx").length > 0 && <section className="panel" data-lugar="clas"><h2 className="font-bold">Efeitos nos seus clãs</h2>{!clas.length ? <p className="mt-1 text-xs text-stone-400">Quando você criar um clã por mutação, pode usar aqui os efeitos da logo no clã e na kekkei genkai dele.</p> : <div className="mt-2 space-y-3">{clas.map((c) => <div key={c.id} className="rounded-xl border border-stone-800 bg-stone-950 p-3"><b style={{ color: c.color }}><NomeCla c={c} /></b>{([["c", "Logo do clã"], ["k", "Kekkei genkai"]] as const).map(([k, l]) => (k === "c" || c.poder) && <div key={k} className="mt-2 flex flex-wrap items-center gap-2"><span className="flex w-36 items-center gap-2 text-xs text-stone-300">{k === "c" ? <Crest clan={c} size={44} /> : <PoderArte clan={c} size={40} />}{l}</span>
       <button className={`chip ${!c.fx?.[k] ? "chip-on" : ""}`} disabled={busy} onClick={() => usa(k, null, c.id)}>Nenhum</button>{tem("fx").map((f) => <button key={f} data-cla-fx={`${k}:${f}`} className={`chip ${c.fx?.[k] === partes(f)[1] ? "chip-on" : ""}`} disabled={busy} onClick={() => usa(k, f, c.id)}>{nomeCos(f)}</button>)}</div>)}</div>)}</div>}</section>}
     <Skins d={d} reload={reload} />
   </div>;
-}
-function Gifs({ d, clas, reload }: { d: Passe; clas: Clan[]; reload: () => void }) {
-  const { state, act, toast } = useGame(), v = state!.village, [busy, setBusy] = useState(false), tem = (k: string) => d.tem.includes(`gif:${k}`);
-  if (!["perfil", "cla", "kekkei", "vila"].some(tem)) return null;
-  const manda = async (kind: string, f: File | null, clan?: number) => { setBusy(true); try { const img = f ? await tiraDoGif(f, kind === "perfil" || kind === "kekkei") : null; if (await act("kv_anim_set", { p_kind: kind, p_img: img, ...(clan ? { p_clan: clan } : {}) }, f ? "Gif salvo." : "Gif tirado.") !== null) reload(); } catch (e) { toast((e as Error).message, "err"); } setBusy(false); };
-  const Linha = ({ kind, t, on, clan, children }: { kind: string; t: string; on: boolean; clan?: number; children: React.ReactNode }) => <div data-gif-lugar={kind} className="flex flex-wrap items-center gap-3 rounded-xl border border-stone-800 bg-stone-950 p-3"><span className="grid h-16 w-16 place-items-center">{children}</span><b className="min-w-0 flex-1 text-sm">{t}</b><label className={`btn btn-sm cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>{busy ? "Enviando…" : on ? "Trocar gif" : "Enviar gif"}<input type="file" accept="image/gif" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) manda(kind, f, clan); }} /></label>{on && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => manda(kind, null, clan)}>Tirar</button>}</div>;
-  return <section className="panel space-y-2" data-lugar="gif"><h2 className="font-bold">Seus gifs</h2><p className="text-xs text-stone-400">O jogo diminui o gif no seu aparelho antes de enviar. Todos os jogadores veem, então use só imagens que possam aparecer para qualquer pessoa.</p>
-    {tem("perfil") && <Linha kind="perfil" t="Foto de perfil" on={!!v.cos?.gp}><FotoPerfil src={v.avatar} cos={{ gp: v.cos?.gp }} size={60} /></Linha>}{tem("vila") && <Linha kind="vila" t="Logo da vila" on={!!v.cos?.gv}><VillageCrest flag={{ ...v, cos: { gv: v.cos?.gv } }} size={56} /></Linha>}
-    {clas.map((c) => <div key={c.id} className="space-y-2">{tem("cla") && <Linha kind="cla" clan={c.id} t={`Logo do clã ${c.name}`} on={!!c.fx?.cg}><Crest clan={c} size={52} /></Linha>}{tem("kekkei") && c.poder && <Linha kind="kekkei" clan={c.id} t={`Kekkei genkai de ${c.name}`} on={!!c.fx?.kg}><PoderArte clan={c} size={52} /></Linha>}</div>)}
-    {(tem("cla") || tem("kekkei")) && !clas.length && <p className="text-xs text-stone-500">O gif de clã aparece aqui quando você tiver um clã criado por mutação.</p>}</section>;
 }
 function Skins({ d, reload }: { d: Passe; reload: () => void }) {
   const { state, act } = useGame(), s = state!, [q, setQ] = useState(""), [so, setSo] = useState<"vila" | "minhas" | "todas">("vila"), [sel, setSel] = useState<string | null>(null), [busy, setBusy] = useState(false), [c1, c2] = d.escolhas ?? [0, 0];
