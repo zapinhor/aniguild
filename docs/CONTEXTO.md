@@ -1,6 +1,6 @@
 # KageVillage: contexto completo do jogo
 
-Retrato do jogo em 29/12/2026, com o banco na migração **0122** (as 0119 a 0121 ainda não foram aplicadas). Feito lendo o repositório inteiro (121 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
+Retrato do jogo em 01/01/2027, com o banco na migração **0123** e as 0119 a 0121 aplicadas depois dela (passe, apoio e pagamentos, no ar desde a abertura da Temporada 1). Feito lendo o repositório inteiro (121 migrações, 42 telas, 800 funções do banco) e as configurações do banco no ar.
 
 Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, como cada parte funciona e onde mexer, sem precisar reler tudo.
 
@@ -45,8 +45,8 @@ Para que serve: quem pegar este arquivo (pessoa ou IA) entende o que o jogo é, 
 37. [Oito Portões](#37-oito-portões-migração-0102)
 38. [Poder dos clãs criados](#38-poder-dos-clãs-criados-migração-0103)
 39. [Pacote da guerra](#39-pacote-da-guerra-migrações-0104-a-0109)
-40. [Passe de batalha](#40-passe-de-batalha-migração-0119-preparado-fora-do-ar)
-41. [Apoie aqui](#41-apoie-aqui-migração-0120-preparado-fora-do-ar)
+40. [Passe de batalha](#40-passe-de-batalha-migração-0119)
+41. [Apoie aqui](#41-apoie-aqui-migração-0120)
 
 ---
 
@@ -557,9 +557,9 @@ Publicado em 24/12/2026.
 - `/guerra/` (invadir, defesa e vigilância, saque, região, relatórios), `/terras/`, `/forja/`, `/raid/` e `/grande-guerra/`. Tipos e rótulos em `lib/guerra.ts`.
 - Fotos do anime em `public/arte/armas`, `public/arte/terras` e `public/arte/chefes`, com versão menor `-p.webp`.
 
-## 40. Passe de batalha (migração 0119, preparado, fora do ar)
+## 40. Passe de batalha (migração 0119)
 
-Feito para a Temporada 1. **Não está publicado:** a migração não foi aplicada no banco no ar e não há nota de atualização. Só funciona com `temporada >= 1`; a conta mestre não participa.
+**No ar desde 01/01/2027**, na versão 1.5.0. A trilha paga abre só por código enquanto a venda estiver fechada (seção 42). Só funciona com `temporada >= 1`; a conta mestre não participa.
 
 - **Pontos:** 30 por meta do dia recebida, mais 30 por receber as três, e 60 por desafio da semana (7 por jogador, de segunda a domingo, contados sozinhos). Do nível 1 ao 100 são 100 pontos por nível; do 101 ao 125, 160. Total de 14.000.
 - **Trilhas:** a gratuita dá recompensa a cada 3 níveis (e no 125); a paga, em todos. Quem abre a paga no meio leva o que já passou. Ela abre com um código de resgate do tipo `passe` ou por função interna. Também pode ser comprado pelo Stripe, quando a venda abrir (seção 42).
@@ -569,9 +569,9 @@ Feito para a Temporada 1. **Não está publicado:** a migração não foi aplica
 - **Fim da temporada:** o que faltou pegar é entregue sozinho. Os cosméticos ficam na conta.
 - **Tela:** `/passe/` (recompensas, desafios, guarda-roupa, Kurama e a lista de tudo que se desbloqueia).
 
-## 41. Apoie aqui (migração 0120, preparado, fora do ar)
+## 41. Apoie aqui (migração 0120)
 
-Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um código do tipo `apoio` (dias) ou pela função interna `kv_apoio_dar(conta, dias, via)`; 0 dias quer dizer sem prazo. Também pode ser comprado pelo Stripe, quando a venda abrir (seção 42).
+Benefícios de quem apoia o jogo. **No ar desde 01/01/2027**, na versão 1.5.0. O apoio abre com um código do tipo `apoio` (dias) ou pela função interna `kv_apoio_dar(conta, dias, via)`; 0 dias quer dizer sem prazo. Também pode ser comprado pelo Stripe, quando a venda abrir (seção 42).
 
 - **Tempo:** `kv_ritmo(vila)` devolve 0,8 para quem apoia e multiplica o tempo em 18 funções (missão, expedição, obra, forja, viagem, treino, ferimento, gravidez). O descanso cai pela metade. Exames, raids, invasões, leilões, Grande Guerra, chefe do país e o intervalo das missões não mudam. A tela usa `ritmo(s)` de `lib/apoio.ts` para mostrar o tempo certo.
 - **Convocação:** a cada 100, uma traz personagem do anime de nível raro ou melhor (`kv_villages.conv`).
@@ -588,10 +588,10 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Capa "Cena viva"** (`cena`): as pessoas flutuam dentro do fundo vivo escolhido.
 - **Cartão de visitas:** capa, foto, até 3 títulos, ninja, ranking e até 8 informações. Aparece na visita à vila.
 - **Selo:** um caractere (U+E900) de uma fonte própria. `lib/selos.ts` o coloca depois do nome da vila em qualquer texto da tela; onde o nome tem lugar próprio, use `NomeVila` de `components/Selo.tsx`, senão o corte do texto esconde o selo. A lista de quem apoia vem de `kv_selos` e só é lida de novo quando a versão muda. Nomes de vila de uma palavra comum não ganham selo em texto corrido (`public/i18n/palavras.json`, gerado por `scripts/selo/palavras.py`).
-- **Ao publicar:** aplicar 0119 e 0120, nessa ordem, incluir a conta de quem aprova em `kv_staff` por SQL (fora do repositório) e só então escrever a nota de atualização.
+- **Quem aprova imagens:** a conta mestre. Para outra conta aprovar também, incluir em `kv_staff` por SQL (fora do repositório).
 
-## 42. Pagamentos com o Stripe (migração 0121, preparado, fora do ar)
-**Não está publicado.** Links de pagamento do Stripe, além do código. Apoio: R$ 15,00 por mês. Passe: R$ 10,00 uma vez, vale a temporada. Pacote: R$ 19,90 e, do mês seguinte em diante, R$ 11,90 por mês só pelo apoio. No cartão renova sozinho; no Pix paga-se um mês por vez, pelos mesmos preços. Passo a passo em `docs/STRIPE.md`.
+## 42. Pagamentos com o Stripe (migração 0121, venda fechada)
+**O banco está no ar com a venda fechada** (`kv_loja.venda = false`), porque só a conta de teste do Stripe existe. Links de pagamento do Stripe, além do código. Apoio: R$ 15,00 por mês. Passe: R$ 10,00 uma vez, vale a temporada. Pacote: R$ 19,90 e, do mês seguinte em diante, R$ 11,90 por mês só pelo apoio. No cartão renova sozinho; no Pix paga-se um mês por vez, pelos mesmos preços. Passo a passo em `docs/STRIPE.md`.
 
 - **Caminho:** `components/Comprar.tsx` abre o link com `client_reference_id=<item>_<conta>`; o Stripe avisa `supabase/functions/kv-stripe`, que confere a assinatura e chama `kv_pago` (compra), `kv_renova` (mês seguinte), `kv_assina_muda` (cartão recusado, cancelada, encerrada), `kv_fatura` (liga cobrança e fatura) ou `kv_estorno`. Só o papel do servidor pode chamar essas funções. O item vem do metadado `jogo` do link, não do navegador.
 - **Banco:** `kv_loja` (links, preços, venda aberta, portal), `kv_assinas`, `kv_pagos` e `kv_faturas`, sem dados pessoais. As quatro sobrevivem ao recomeço da temporada. `kv_loja_tela` é a única função que o jogador chama.
@@ -599,16 +599,11 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Cancelar:** pelo portal do Stripe, com o botão em `/apoie/`. Quem cancela segue apoiador até o fim do mês pago.
 - **Sem venda aberta** (como está hoje), a tela mostra só "Usar um código".
 
-## 43. Prévia da Temporada 1 em /previa/ (no ar, só para uma vila)
+## 43. Menu do passe e do apoio
 
-- **O que é:** o mesmo site deste branch, montado uma segunda vez com `NEXT_PUBLIC_PREVIA` e servido em `/previa/`. Mostra passe, cosméticos, apoio e cartão antes da hora. O site dos outros jogadores e o banco no ar não mudam.
-- **Quem entra:** só a vila cujo id tem o SHA-256 igual ao de `NEXT_PUBLIC_PREVIA`. Qualquer outra conta, ou quem não entrou, volta para o jogo. A trava é do navegador: serve para não mostrar antes da hora, não para guardar segredo (o repositório é público). No reset de 1/1 a vila troca de id e a prévia se fecha sozinha.
-- **Como funciona:** `lib/previa.ts` fica entre a tela e o servidor (`rpc` em `lib/supabase.ts`). Leituras da lista `LE` vão ao jogo de verdade; as funções que ainda não existem no ar são respondidas no navegador e guardadas em `localStorage` (`kv-previa`); todo o resto é recusado com aviso. Os botões de compra simulam a compra, sem abrir o Stripe. Os avisos do celular ficam desligados ali, para não mexer nos de verdade.
+- A prévia que existia em `/previa/`, só para uma vila, foi retirada quando o passe entrou no ar.
 - **Menu:** Passe de batalha e Apoie aqui formam um grupo separado no fim do menu da esquerda (`Area.so` em `lib/nav.ts`, `data-grupo-extra` no `Shell.tsx`) e dois botões no topo do "Mais" no celular. Só aparecem quando o passe ou o apoio existem para aquela conta.
 - **Aura de Susanoo:** usa a imagem enviada pelo dono (`public/arte/auras/susanoo.webp`), atrás da foto. `folgaAura` abre espaço em volta; em fotos pequenas fica só o brilho verde.
-- **Barra do topo** (`components/Previa.tsx`): nível do passe, trilha paga, apoio e Recomeçar. `lib/previa.json` tem as recompensas e os desafios da 0119; se a 0119 mudar, exportar de novo.
-- **Onde é montada:** `.github/workflows/pages.yml` na `main`, com o commit do branch fixo. Para atualizar a prévia, trocar o commit ali.
-- **Tirar quando publicar o passe:** apagar `lib/previa.ts`, `lib/previa.json`, `components/Previa.tsx`, os usos de `PREVIA` (Shell, Game, Comprar, push, supabase, layout), as linhas em inglês da prévia e o passo do workflow.
 
 ## 44. Força nas missões (migração 0122)
 
@@ -616,7 +611,7 @@ Benefícios de quem apoia o jogo. **Não está publicado.** O apoio abre com um 
 - **Chance** (`kv_mission_curve`, igual a `chanceMissao` em `lib/kv.ts`): até 75% nada muda. Daí em diante continua subindo: 1,2 vez 86%, 1,5 vez 94%, 2 vezes 99% e sucesso certo a partir de umas 2,3 vezes. O que aparece como 100% não falha. A obra do país soma 5 pontos em vez de só subir o teto. Em nenhum ponto a chance fica menor do que era.
 - **Perigo de cada ninja** (`kv_mission_harm`): quando dá errado, o risco de ferimento e de morte usa o poder do ninja contra a parte dele (um quarto da dificuldade). Até a parte dele, risco de antes. Com 2 vezes cai para um terço, com 5 vezes ou mais é zero.
 - **Medido em cópia:** equipe de 1 forte e 3 fracos contra rank B: na falha o forte se fere 7,5% (era 51%) e cada fraco 54% (era 50%).
-- As migrações 0119 a 0121 continuam fora do ar. A 0122 não depende delas: antes ou depois, o resultado é o mesmo. Expedições e emboscadas não mudam.
+- A 0122 não depende das 0119 a 0121, aplicadas depois dela: antes ou depois, o resultado é o mesmo. Expedições e emboscadas não mudam.
 
 ## 45. Nome de clã clicável, com a origem no anime
 

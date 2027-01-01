@@ -1,4 +1,4 @@
-# Pagamentos com o Stripe (preparado, fora do ar)
+# Pagamentos com o Stripe (no ar, com a venda fechada)
 
 O jogador paga na página do Stripe e o Stripe avisa a função `kv-stripe`, que libera a compra no banco. O jogo nunca vê cartão nem CPF, e a chave secreta da conta do Stripe não é usada em lugar nenhum.
 
@@ -35,8 +35,8 @@ O ambiente de teste já tem produtos, preços, os seis links e a página de canc
 ## No painel do Supabase
 Edge Functions, Secrets: guardar o segredo de assinatura do webhook (`whsec_...`) com o nome `STRIPE_WEBHOOK_SECRET_TESTE` (ambiente de teste) ou `STRIPE_WEBHOOK_SECRET` (real). Apague o de teste quando a venda abrir: com ele guardado, um pagamento de teste também libera a compra.
 
-## Ao publicar
-1. Aplicar 0119, 0120 e 0121, nessa ordem. Os preços já vêm preenchidos.
+## Para abrir a venda
+1. Feito em 01/01/2027: migrações 0119, 0120 e 0121 aplicadas, com os preços preenchidos e a venda fechada.
 2. Publicar a função `kv-stripe` com a verificação de JWT **desligada** (quem confere é a assinatura do Stripe).
 3. Pôr os links por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê os botões:
    `update kv_loja set link = '<link>' where item = 'apoio';` (e `'passe'`, `'pacote'`, `'apoio_pix'`, `'mes_pix'`, `'pacote_pix'`, `'portal'`)

@@ -1,7 +1,7 @@
 // Notas da versão. A partir da 1.0, toda atualização publicada ganha uma nota aqui, a mais nova em cima.
 export type Nota = { v: string; em: string; titulo: string; resumo: string; partes: { t: string; icon: string; l: string[]; site?: string }[] };   // site: a parte só aparece quando o jogo abre por esse endereço
 export const NOTAS: Nota[] = [
-  { v: "1.5.0", em: "2027-01-01T04:00:00Z", titulo: "Passe de batalha e apoio ao jogo", resumo: "A Temporada 1 ganhou um passe com 125 níveis, e agora dá para apoiar o KageVillage.", partes: [
+  { v: "1.5.0", em: "2027-01-01T03:30:00Z", titulo: "Passe de batalha e apoio ao jogo", resumo: "A Temporada 1 ganhou um passe com 125 níveis, e agora dá para apoiar o KageVillage.", partes: [
     { t: "Passe de batalha", icon: "passe", l: [
       "O passe vale até o fim da Temporada 1. Você sobe de nível recebendo as metas do dia e completando os 7 desafios da semana.",
       "A trilha gratuita dá recompensa a cada 3 níveis. A trilha paga dá em todos, e quem abre no meio da temporada leva também o que já passou.",
