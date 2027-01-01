@@ -46,8 +46,11 @@ export function Comprar({ item, on, loja }: { item: "apoio" | "passe"; on?: bool
 /** Apoio e trilha paga juntos. Só aparece para quem ainda não tem a trilha paga nem uma assinatura ativa. */
 export function Pacote({ loja }: { loja: Ler }) {
   const i = loja.data?.itens, c = i?.pacote, p = i?.pacote_pix, x = c ?? p, um = i?.apoio ?? i?.apoio_pix; if (!i || !x?.renova) return null;
+  const lanca = x.centavos === x.renova && !!um && x.centavos < um.centavos;   // preço de lançamento: o pacote já começa no valor mensal, menor que o do apoio sozinho. Some quando o preço em kv_loja muda
   return <section data-pacote className="panel flex flex-wrap items-center gap-4 border-orange-700/70">
-    <div className="min-w-0 flex-1 basis-60 space-y-1"><h2 className="font-semibold">Apoio e trilha paga do passe juntos</h2><p className="text-sm text-stone-200">{`${real(x.centavos)} hoje. Do mês que vem em diante, ${real(x.renova)} por mês para continuar como apoiador. A trilha paga é a desta temporada.`}</p>
+    <div className="min-w-0 flex-1 basis-60 space-y-1"><h2 className="font-semibold">Apoio e trilha paga do passe juntos</h2>
+      {lanca && <p data-lancamento className="inline-block rounded bg-orange-700 px-2.5 py-1 text-sm font-semibold text-white">{`${real(x.centavos)} para os primeiros apoiadores`}</p>}
+      <p className="text-sm text-stone-200">{lanca ? `${real(x.centavos)} por mês, com a trilha paga desta temporada já incluída.` : `${real(x.centavos)} hoje. Do mês que vem em diante, ${real(x.renova)} por mês para continuar como apoiador. A trilha paga é a desta temporada.`}</p>
       {um && i.passe && <p className="text-xs text-stone-400">{`Separados, são ${real(um.centavos + i.passe.centavos)} hoje e ${real(um.centavos)} por mês.`}</p>}</div>
     <div className="flex flex-col gap-3 max-sm:w-full sm:items-end">
       {c && <Pagar item="pacote" loja={loja} txt={`Levar os dois por ${real(c.centavos)}`} nota="No cartão. Renova todo mês, até você cancelar." />}

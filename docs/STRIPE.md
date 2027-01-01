@@ -8,24 +8,26 @@ O jogador paga na página do Stripe e o Stripe avisa a função `kv-stripe`, que
 |---|---|---|---|
 | `apoio` | R$ 15,00 | R$ 15,00 por mês | apoiador enquanto a assinatura estiver paga |
 | `passe` | R$ 10,00 | nada | trilha paga até o fim da temporada |
-| `pacote` | R$ 19,90 | R$ 11,90 por mês | os dois; os meses seguintes renovam só o apoio |
+| `pacote` | R$ 11,90 | R$ 11,90 por mês | os dois; os meses seguintes renovam só o apoio |
 | `apoio_pix` | R$ 15,00 | nada | 1 mês de apoio |
-| `pacote_pix` | R$ 19,90 | nada | 1 mês de apoio e a trilha paga |
+| `pacote_pix` | R$ 11,90 | nada | 1 mês de apoio e a trilha paga |
 | `mes_pix` | R$ 11,90 | nada | mais 1 mês, para quem veio do pacote e não deixou o apoio acabar |
 
 `apoio` e `pacote` são assinaturas, só no cartão. O Stripe não oferece Pix recorrente para contas do Brasil, então no Pix a pessoa paga um mês por vez (itens com `_pix`) e o jogo avisa quando faltam até 3 dias. O passe avulso aceita os dois.
 
+**Preço de lançamento:** desde 01/01/2027 (migração 0124) o pacote começa em R$ 11,90, e não em R$ 19,90, e a tela mostra "R$ 11,90 para os primeiros apoiadores". A frase aparece sozinha enquanto a primeira cobrança é igual à mensalidade e menor que o apoio avulso. Para acabar com o lançamento: criar outro preço e outro link no Stripe, trocar `link` e `centavos` em `kv_loja` e desativar o link antigo. Quem já assina continua em R$ 11,90.
+
 ## No painel do Stripe
-O ambiente de teste já tem produtos, preços, os seis links e a página de cancelamento. No real, repita:
+O ambiente de teste (ainda com o pacote a R$ 19,90) e a conta real já têm produtos, preços, os seis links e a página de cancelamento. Na conta real falta só o webhook. O que foi montado:
 
 1. **Conta:** pessoa física com CPF ou empresa com CNPJ, conta corrente no mesmo documento. Descreva o negócio como ele é.
-2. **Formas de pagamento:** cartão e Pix. Confira se o Pix aparece para a sua conta: a documentação do Stripe fala em liberação por convite. Sem ele, deixe os três itens com `_pix` com a venda fechada, e a tela mostra só o cartão.
-3. **Produtos e preços**, em reais: apoiador 15,00 por mês; apoiador pelo pacote 11,90 por mês; trilha paga 10,00 avulsa; trilha paga no pacote 8,00 avulsa; 1 mês de apoio 15,00 avulso; 1 mês pelo pacote 11,90 avulso.
+2. **Formas de pagamento:** cartão e Pix. Na conta real os dois estão ativos desde 01/01/2027. Se o Pix sair do ar, deixe os três itens com `_pix` com a venda fechada, e a tela mostra só o cartão.
+3. **Produtos e preços**, em reais: apoiador 15,00 por mês; trilha paga 10,00 avulsa; pacote 11,90 por mês; 1 mês de apoio 15,00 avulso; 1 mês de apoio pelo preço do pacote 11,90 avulso; pacote por 1 mês 11,90 avulso.
 4. **Seis links de pagamento**, sem quantidade ajustável e sem cupom. Cada um leva o metadado `jogo` com o nome do item:
    - `apoio`: 15,00 por mês. Volta para `https://kagevillage.com/apoie/`.
    - `passe`: 10,00 avulso. Volta para `https://kagevillage.com/passe/`.
-   - `pacote`: 11,90 por mês mais 8,00 avulso, que somam 19,90 na primeira cobrança. Volta para `https://kagevillage.com/apoie/`.
-   - `apoio_pix`: 15,00 avulso. `mes_pix`: 11,90 avulso. `pacote_pix`: 11,90 mais 8,00, avulsos. Os três aceitam **só Pix** e voltam para `https://kagevillage.com/apoie/`.
+   - `pacote`: 11,90 por mês. Volta para `https://kagevillage.com/apoie/`.
+   - `apoio_pix`: 15,00 avulso. `mes_pix`: 11,90 avulso. `pacote_pix`: 11,90 avulso. Os três aceitam **só Pix** e voltam para `https://kagevillage.com/apoie/`.
 5. **Portal do cliente** com link de entrada: cancelar no fim do período, trocar o cartão e ver faturas. Sem troca de plano.
 6. **Webhook** (Workbench, aba Webhooks, criar destino de eventos):
    - Origem: a sua conta. Formato: **Snapshot** (o "Thin" não funciona aqui).
@@ -37,7 +39,7 @@ Edge Functions, Secrets: guardar o segredo de assinatura do webhook (`whsec_...`
 
 ## Para abrir a venda
 1. Feito em 01/01/2027: migrações 0119, 0120 e 0121 aplicadas, com os preços preenchidos e a venda fechada.
-2. Publicar a função `kv-stripe` com a verificação de JWT **desligada** (quem confere é a assinatura do Stripe).
+2. Feito em 01/01/2027: função `kv-stripe` publicada com a verificação de JWT **desligada** (quem confere é a assinatura do Stripe).
 3. Pôr os links por SQL, com a venda ainda fechada. Só quem está em `kv_staff` vê os botões:
    `update kv_loja set link = '<link>' where item = 'apoio';` (e `'passe'`, `'pacote'`, `'apoio_pix'`, `'mes_pix'`, `'pacote_pix'`, `'portal'`)
 4. Testar com o cartão `4242 4242 4242 4242`, conferir a entrega, cancelar pelo portal e devolver o valor pelo painel.
